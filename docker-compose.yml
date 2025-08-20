@@ -18,6 +18,7 @@ services:
     container_name: django-docker
     ports:
       - "8000:8000"
+    # 
     # volumes:
     #   - django_data:/app/
     depends_on:
