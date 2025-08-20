@@ -10,6 +10,7 @@ python = "^3.9"
 Django = "^4.2"
 psycopg2 = "^2.9"  # For PostgreSQL
 python-dotenv = "^1.0"  # For environment variables
+django-admin-autoregister = "^1.1.0"
 
 [tool.poetry.group.dev.dependencies]
 black = "^24.0"
