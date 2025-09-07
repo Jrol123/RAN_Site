@@ -1,0 +1,73 @@
+from django.db import models
+from django.contrib.postgres.fields import ArrayField
+from core.fields import Uint1Field, Uint2Field
+from core.models import ObjectAuthors, Grant
+
+
+class Publication(models.Model):
+    PUBLICATION_TYPE_CHOICES = [
+        ("article", "Article"),
+        ("monograph", "Monograph"),
+        ("collection", "Collection"),
+        ("research_report", "Research Report"),
+    ]
+
+    id = models.IntegerField(primary_key=True)
+    authors = models.ForeignKey(
+        ObjectAuthors, on_delete=models.CASCADE, related_name="publications"
+    )
+    grant = models.ForeignKey(Grant, on_delete=models.SET_NULL, null=True, blank=True)
+    total_affiliation = models.IntegerField()
+    foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True)
+    count_foreign_work = models.IntegerField(default=0)
+    udc = models.CharField(max_length=100, blank=True, null=True)
+    annotation = models.TextField(blank=True, null=True)
+    year_publication = Uint2Field()
+    quarter_publication = Uint1Field()
+    volume_printed_sheets = Uint1Field(blank=True, null=True)
+    publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES)
+
+    class Meta:
+        db_table = "schema_public.publications"
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(
+                    publication_type__in=[
+                        "article",
+                        "monograph",
+                        "collection",
+                        "research_report",
+                    ]
+                ),
+                name="cns_publications",
+            ),
+        ]
+
+
+class Article(models.Model):
+    publication = models.OneToOneField(
+        Publication, on_delete=models.CASCADE, primary_key=True
+    )
+    journal_name = models.CharField(max_length=255)
+    issue_number = Uint1Field()
+    pages = Uint2Field()
+    doi = models.CharField(max_length=100, blank=True, null=True)
+    type_journal = models.CharField(max_length=20, blank=True, null=True)
+
+    class Meta:
+        db_table = "schema_public.articles"
+
+
+class Monograph(models.Model):
+    publication = models.OneToOneField(
+        Publication, on_delete=models.CASCADE, primary_key=True
+    )
+    isbn = models.CharField(max_length=20)
+    printing = Uint2Field(blank=True, null=True)
+    publisher = models.CharField(max_length=100)
+    authors_monographs_id = models.IntegerField()
+    chapter = models.TextField(blank=True, null=True)
+    has_stamp = models.BooleanField(blank=True, null=True)
+
+    class Meta:
+        db_table = "schema_public.monographs"

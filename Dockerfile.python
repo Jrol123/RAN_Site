@@ -28,4 +28,7 @@ RUN poetry install
 EXPOSE 8000
 
 # Run Django’s development server
-CMD ["poetry", "run", "python", "src/manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["sh", "-c", "./Docker_python.sh && exec \"$@\""]
+# CMD ["poetry", "run", "python", "src/manage.py", "runserver", "0.0.0.0:8000"]
+# RUN poetry run python src/manage.py makemigrations
+# RUN poetry run python src/manage.py migrate
