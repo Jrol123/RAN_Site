@@ -47,7 +47,14 @@
     {
       "label": "Docker[Django]: Create Superuser",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser"
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser",
+      "problemMatcher": [],
+    },
+    {
+      "label": "Docker[Django]: Create Default Superuser",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin",
+      "problemMatcher": [],
     },
     {
       "label": "Docker[Django]: Start Shell",
@@ -132,7 +139,32 @@
         "Docker: Compose Down (Volumes)",
         "Docker: Compose Up (Rebuild)"
       ],
+      "detail": "Полная перезагрузка с очисткой и перестройкой"
+    },
+    {
+      "label": "Docker: Clean Restart",
+      "type": "shell",
+      "command": "",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Docker: Compose Down (Volumes)",
+        "Docker: Compose Up"
+      ],
       "detail": "Полная перезагрузка с очисткой"
+    },
+    {
+      "label": "Docker: Restart",
+
+      "type": "shell",
+      "command": "",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Docker: Compose Down",
+        "Docker: Compose Up"
+      ],
+      "detail": "Перезагрузка"
     },
     {
       "label": "Docker: Compose Down (Annihilation)",

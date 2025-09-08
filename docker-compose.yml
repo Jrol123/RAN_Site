@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.postgres
+    container_name: ran_site-db
     # image: postgres
     restart: always
     environment:
@@ -21,7 +22,7 @@ services:
     build: 
       context: .
       dockerfile: Dockerfile.python
-    container_name: django-docker
+    container_name: ran_site-web
     ports:
       - "8000:8000"
     # volumes:
