@@ -1,0 +1,196 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Docker[Django]: Run Server",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py runserver",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Docker[Django]: Migrate and Run",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py runserver",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        // "panel": "dedicated",
+        "clear": true
+      },
+      "dependsOn": ["Django: Make Migrations", "Django: Apply Migrations"],
+      "dependsOrder": "sequence"
+    },
+    {
+      "label": "Docker[Django]: Make Migrations",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py makemigrations"
+    },
+    {
+      "label": "Docker[Django]: Apply Migrations",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py migrate"
+    },
+    {
+      "label": "Docker[Django]: Run Tests",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Docker[Django]: Create Superuser",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser",
+      "problemMatcher": [],
+    },
+    {
+      "label": "Docker[Django]: Create Default Superuser",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin --email ''",
+      "problemMatcher": [],
+    },
+    {
+      "label": "Docker[Django]: Start Shell",
+      "type": "shell",
+      "command": "docker-compose exec web poetry run python src/manage.py shell",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Docker: Compose Build",
+      "type": "shell",
+      "command": "docker compose build",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "detail": "Сборка образа web-сервиса из Dockerfile"
+    },
+    {
+      "label": "Docker: Compose Up",
+      "type": "shell",
+      "command": "docker-compose up -d",
+      "problemMatcher": [],
+      "dependsOn": ["Docker: Build Web Image"],
+      "detail": "Запуск всех сервисов в фоновом режиме"
+    },
+    {
+      "label": "Docker: Compose Up (Rebuild)",
+      "type": "shell",
+      "command": "docker-compose up -d --build",
+      "problemMatcher": [],
+      "detail": "Пересборка и запуск сервисов"
+    },
+    {
+      "label": "Docker: Compose Down",
+      "type": "shell",
+      "command": "docker-compose down",
+      "problemMatcher": [],
+      "detail": "Остановка и удаление контейнеров"
+    },
+    {
+      "label": "Docker: Compose Down (Volumes)",
+      "type": "shell",
+      "command": "docker-compose down -v",
+      "problemMatcher": [],
+      "detail": "Остановка с удалением томов"
+    },
+    {
+      "label": "Docker: View Logs",
+      "type": "shell",
+      "command": "docker-compose logs -f",
+      "problemMatcher": [],
+      "detail": "Просмотр логов в реальном времени"
+    },
+    {
+      "label": "Docker: Web Terminal",
+      "type": "shell",
+      "command": "docker-compose exec web bash",
+      "problemMatcher": [],
+      "detail": "Открыть терминал в web-контейнере"
+    },
+    {
+      "label": "Docker: PostgreSQL Shell",
+      "type": "shell",
+      "command": "docker-compose exec db psql -U dbuser -d dockerdjango",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": [],
+    },
+    {
+      "label": "Docker: Full Restart",
+      "type": "shell",
+      "command": "",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Docker: Compose Down (Volumes)",
+        "Docker: Compose Up (Rebuild)"
+      ],
+      "detail": "Полная перезагрузка с очисткой и перестройкой"
+    },
+    {
+      "label": "Docker: Clean Restart",
+      "type": "shell",
+      "command": "",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Docker: Compose Down (Volumes)",
+        "Docker: Compose Up"
+      ],
+      "detail": "Полная перезагрузка с очисткой"
+    },
+    {
+      "label": "Docker: Restart",
+
+      "type": "shell",
+      "command": "",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Docker: Compose Down",
+        "Docker: Compose Up"
+      ],
+      "detail": "Перезагрузка"
+    },
+    {
+      "label": "Docker: Compose Down (Annihilation)",
+      "type": "shell",
+      "command": "docker-compose down -v --rmi local",
+      "problemMatcher": [],
+      "dependsOrder": "sequence",
+      "detail": "Остановка с удалением томов и образов"
+    },
+    {
+      "label": "Docker: Check Services",
+      "type": "shell",
+      "command": "docker-compose ps",
+      "problemMatcher": [],
+      "detail": "Показать статус контейнеров"
+    },
+    {
+      "label": "Docker: Test Website",
+      "type": "process",
+      "command": "open",
+      "args": ["http://localhost:8000"],
+      "problemMatcher": [],
+      "detail": "Открыть сайт в браузере",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    }
+  ]
+}

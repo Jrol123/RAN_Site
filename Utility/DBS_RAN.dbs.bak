@@ -1,0 +1,571 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<project name="PostgreSQL" database="PostgreSQL" id="35189283-e27d-4127-bd8d-9aedda285677" >
+	<schema name="schema_public" >
+		<table name="articles" prior="articl" >
+			<column name="publication_id" type="integer" mandatory="y" />
+			<column name="journal_name" type="varchar" length="255" mandatory="y" />
+			<column name="issue_number" type="uint1" mandatory="y" />
+			<column name="pages" type="uint2" mandatory="y" />
+			<column name="doi" type="varchar" length="100" />
+			<column name="type_journal" type="varchar" length="20" >
+				<comment><![CDATA[Научная
+
+Вид журнала
+
+Вместо того, чтобы создавать отдельные подтаблицы, можно будет смотреть по NULL или не NULL.]]></comment>
+				<comment_tag name="TODO" value="Настроить проверку типа журнала (что он может быть только в обозначенных видах (белый список, ВАК и т. д.))" />
+			</column>
+			<index name="pk_articles" unique="PRIMARY_KEY" >
+				<column name="publication_id" />
+			</index>
+			<fk name="fk_articles_publications" to_schema="schema_public" to_table="publications" delete_action="cascade" >
+				<fk_column name="publication_id" pk="id" />
+			</fk>
+		</table>
+		<table name="authors" prior="author" >
+			<comment><![CDATA[Автор объекта (публикация, рецензирования, etc.)
+Тут только НАШИ авторы
+
+idx - индекс
+id - псевдо-номер объекта, генерируемый в `authors-obj-authors-table`]]></comment>
+			<column name="id_object" prior="id" type="integer" mandatory="y" />
+			<column name="idx" type="integer" mandatory="y" />
+			<column name="id_employee" type="integer" mandatory="y" >
+				<comment><![CDATA[Номер сотрудника в БД]]></comment>
+			</column>
+			<column name="department_at_moment" prior="departmet_" type="integer" mandatory="y" >
+				<comment><![CDATA[ID (?) департамента, в котором соостоял сотрудник на момент публикации]]></comment>
+				<comment_tag name="TODO" value="УТОЧНИТЬ" />
+			</column>
+			<column name="affiliation" type="integer" mandatory="y" >
+				<defo><![CDATA[1]]></defo>
+				<comment><![CDATA[Будет храниться как число объектов, которые указал сотрудник.
+
+До уточнения - 1]]></comment>
+			</column>
+			<column name="role" type="varchar" length="20" >
+				<comment><![CDATA[Роль]]></comment>
+				<comment_tag name="QUESTION" value="Уточнить список ролей по всей БД" />
+			</column>
+			<index name="idx_author" unique="NORMAL" >
+				<column name="idx" />
+			</index>
+			<index name="pk_author" unique="PRIMARY_KEY" >
+				<column name="id_object" />
+				<column name="idx" />
+			</index>
+			<index name="unq_author_id" unique="UNIQUE_KEY" >
+				<column name="id_object" />
+			</index>
+		</table>
+		<table name="collection" prior="collection_of_reps_articles" >
+			<column name="publication_id" type="integer" mandatory="y" />
+			<column name="name_object" prior="name" type="varchar" length="100" mandatory="y" />
+			<column name="name_conference" type="varchar" length="100" mandatory="y" />
+			<column name="count_pages" type="integer" mandatory="y" />
+			<column name="authors_pages" type="int4range" mandatory="y" />
+			<column name="annotation" type="text" />
+			<column name="url" type="varchar" length="255" />
+			<index name="pk_collection_of_reps_articles" unique="PRIMARY_KEY" >
+				<column name="publication_id" />
+			</index>
+			<fk name="fk_collection_of_reps_articles" to_schema="schema_public" to_table="publications" delete_action="cascade" >
+				<fk_column name="publication_id" pk="id" />
+			</fk>
+		</table>
+		<table name="conference_presentations" prior="conference presentations" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" />
+			<column name="conference_name" type="varchar" length="255" mandatory="y" />
+			<column name="place" type="varchar" length="255" mandatory="y" />
+			<column name="dates" type="daterange" mandatory="y" />
+			<column name="format_evet" type="varchar" length="20" mandatory="y" />
+			<column name="format_participation" type="varchar" length="20" mandatory="y" />
+			<column name="publication_type" type="varchar" length="20" mandatory="y" />
+			<column name="status" type="varchar" length="20" />
+			<column name="approx_count_participants" type="uint2" />
+			<column name="url" type="varchar" length="255" />
+			<index name="pk_conference_presentations" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="cns_conference_presentations" >
+				<string><![CDATA[status in ('Международная', 'Всероссийская', 'Региональная')]]></string>
+			</constraint>
+			<constraint name="cns_conference_presentations_0" >
+				<string><![CDATA[format_event in ('Очный', 'Онлайн')]]></string>
+			</constraint>
+			<constraint name="cns_conference_presentations_1" >
+				<string><![CDATA[format_participation in ('Очный', 'Онлайн', 'Стендовый')]]></string>
+			</constraint>
+			<constraint name="cns_conference_presentations_2" >
+				<string><![CDATA[publication_type in ('oral', 'conference')]]></string>
+			</constraint>
+			<fk name="fk_conference_presentations" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+				<comment><![CDATA[Дополнительно добавляется 'object_type = conference']]></comment>
+			</fk>
+		</table>
+		<table name="conferences" prior="conferenc" >
+			<column name="conference_id" prior="id" type="integer" mandatory="y" />
+			<index name="pk_conferences" unique="PRIMARY_KEY" >
+				<column name="conference_id" />
+			</index>
+			<fk name="fk_conferences_articles" to_schema="schema_public" to_table="conference_presentations" delete_action="cascade" update_action="cascade" >
+				<fk_column name="conference_id" pk="id" />
+			</fk>
+		</table>
+		<table name="degree_work" prior="degree_w" >
+			<column name="qualifying_work_id" type="integer" mandatory="y" />
+			<column name="degree" type="varchar" length="100" mandatory="y" />
+			<column name="type_work" type="varchar" length="255" mandatory="y" />
+			<column name="defence_date" type="DATE" mandatory="y" />
+			<column name="dissertation_council_id" prior="dissertati" type="uint1" mandatory="y" />
+			<index name="pk_degree_work" unique="PRIMARY_KEY" >
+				<column name="qualifying_work_id" />
+			</index>
+			<index name="unq_degree_work_dissertation_council_id" unique="UNIQUE_KEY" >
+				<column name="dissertation_council_id" />
+			</index>
+			<constraint name="degree" >
+				<string><![CDATA[degree in ('Доктор', 'Кандидат')]]></string>
+			</constraint>
+			<constraint name="type_work" >
+				<string><![CDATA[type_work in ('Отзыв на автореферат', 'Оппонирование', 'Подготовка заключения ведущей организации')]]></string>
+			</constraint>
+			<fk name="fk_degree_work_qualifying work" to_schema="schema_public" to_table="qualifying_work" delete_action="cascade" update_action="cascade" >
+				<fk_column name="qualifying_work_id" pk="review_id" />
+			</fk>
+		</table>
+		<table name="dissertation_council" prior="dissertation_counci" >
+			<comment_tag name="QUESTION" value="Уточнить, нужна ли вообще отдельная таблица, или же можно просто запихать всё в одну строку" />
+			<column name="council_id" prior="internal_id" type="integer" mandatory="y" />
+			<column name="id" type="integer" mandatory="y" />
+			<column name="organization" type="varchar" length="100" mandatory="y" />
+			<index name="pk_dissertation_council" unique="PRIMARY_KEY" >
+				<column name="council_id" />
+			</index>
+			<fk name="fk_dissertation_council_degree_work_0" to_schema="schema_public" to_table="degree_work" delete_action="cascade" update_action="cascade" >
+				<fk_column name="council_id" pk="dissertation_council_id" />
+			</fk>
+		</table>
+		<table name="educational_scientific_oral" prior="educational_scientific_" >
+			<comment><![CDATA[!Название == тема.
+При выводе это учесть!
+
+!без статуса!
+!без примерного количества участников!]]></comment>
+			<column name="oral_presentation_id" type="integer" mandatory="y" />
+			<column name="school" type="varchar" length="255" mandatory="y" >
+				<comment><![CDATA[Возможно, стоит оставить это просто в месте проведения]]></comment>
+			</column>
+			<column name="auditory" type="varchar" length="255" mandatory="y" />
+			<index name="pk_educational_scientific_oral" unique="PRIMARY_KEY" >
+				<column name="oral_presentation_id" />
+			</index>
+			<constraint name="cns_educational_scientific_oral" >
+				<string><![CDATA[auditory in ('Ученики', 'Учителя', 'Родители')]]></string>
+			</constraint>
+			<fk name="fk_educational_scientific_oral_author" to_schema="schema_public" to_table="oral_presentations" delete_action="cascade" update_action="cascade" >
+				<fk_column name="oral_presentation_id" pk="conference_id" />
+			</fk>
+		</table>
+		<table name="expertise" prior="reviews_0" >
+			<comment_tag name="QUESTION" value="УТОЧНИТЬ ПРО АРХЕОЛОГИЧЕСКОЕ ЭКСПЕРТНОЕ ЗАКЛЮЧЕНИЕ" />
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" prior="authors" type="integer" mandatory="y" >
+				<comment><![CDATA[!БЕЗ АФФИЛЯЦИЙ!]]></comment>
+			</column>
+			<column name="year" type="uint2" mandatory="y" />
+			<column name="material_type" type="varchar" length="255" mandatory="y" />
+			<column name="work_name" type="varchar" length="255" mandatory="y" />
+			<column name="is_commercial_base" type="bool" mandatory="y" />
+			<column name="client_type" type="varchar" length="255" mandatory="y" />
+			<index name="pk_reviews_0" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="client_type_check" options="" >
+				<string><![CDATA[client_type in ('Органы власти', 'Бюджетная организация', 'Общественная организация', 'Другое')]]></string>
+			</constraint>
+			<fk name="fk_reviews_authors_0" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+		</table>
+		<table name="field_research_report" prior="field_research_repor" >
+			<comment><![CDATA[!Нет общей аффиляции!]]></comment>
+			<comment_tag name="QUESTION" value="УТОЧНИТЬ" />
+			<column name="publication_id" type="integer" mandatory="y" />
+			<column name="place" type="varchar" length="255" mandatory="y" />
+			<column name="dates" type="daterange" mandatory="y" />
+			<column name="place_with_report" type="varchar" length="255" mandatory="y" >
+				<comment><![CDATA[URL / physical location path]]></comment>
+			</column>
+			<index name="pk_field_research_report" unique="PRIMARY_KEY" >
+				<column name="publication_id" />
+			</index>
+			<fk name="fk_field_research_report" to_schema="schema_public" to_table="publications" delete_action="cascade" >
+				<fk_column name="publication_id" pk="id" />
+			</fk>
+		</table>
+		<table name="field_study" prior="field_st" >
+			<comment><![CDATA[Продумать автодополнение информации / поиск полевых исследований]]></comment>
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" >
+				<comment><![CDATA[!один автор!
+
+(Хотя, в теории, можно добавлять новых)]]></comment>
+			</column>
+			<column name="grant_id" type="integer" />
+			<column name="goal" type="varchar" length="255" mandatory="y" />
+			<column name="region" type="varchar" length="255" mandatory="y" />
+			<column name="dates" type="daterange" mandatory="y" />
+			<column name="financing_type" type="varchar" length="100" mandatory="y" />
+			<index name="pk_field_study" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="financing_type_check" >
+				<string><![CDATA[financing_type IN ('Бюджет', 'Грант', 'Иное')]]></string>
+			</constraint>
+			<fk name="fk_field_study_object_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+			<fk name="fk_field_study_grants" to_schema="schema_public" to_table="grants" update_action="cascade" >
+				<fk_column name="grant_id" pk="id" />
+			</fk>
+		</table>
+		<table name="formulas(json)" prior="formulas(json" >
+			<comment><![CDATA[Будут храниться в формате ключ-коэффициент, где ключ - двукомпонентный (таблица + столбец)
+
+Дополнительно везде будет добавляться WHERE, если нужно]]></comment>
+			<column name="id" type="integer" mandatory="y" />
+			<index name="pk_formulas(json)" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+		</table>
+		<table name="grants" prior="gra" >
+			<comment><![CDATA[При нажатии на кнопку "добавить грант" в публикациях и полевых исследованиях, сделать автодополнение уже существующих грантов (чтобы если он уже существовал в системе, то человек мог на него просто кликнуть, а если нет - то нсоздать новый грант в системе)]]></comment>
+			<column name="id" type="integer" mandatory="y" />
+			<column name="organization_exec" type="varchar" length="100" mandatory="y" />
+			<column name="organization_giver" type="varchar" length="100" mandatory="y" />
+			<column name="index_grant" type="uint2" mandatory="y" />
+			<column name="grant_term" type="DATE" mandatory="y" >
+				<comment_tag name="TODO" value="Уточнить" />
+			</column>
+			<column name="role" type="varchar" length="20" mandatory="y" />
+			<column name="url" type="varchar" length="255" />
+			<index name="pk_grants" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="role_check" >
+				<string><![CDATA[role in ('Исполнитель', 'Руководитель')]]></string>
+			</constraint>
+		</table>
+		<table name="masters_work" prior="masters_worka" >
+			<column name="qualifying_work_id" type="integer" mandatory="y" />
+			<column name="university" type="varchar" length="100" mandatory="y" />
+			<index name="pk_masters_work" unique="PRIMARY_KEY" >
+				<column name="qualifying_work_id" />
+			</index>
+			<fk name="fk_masters_work_qualifying work" to_schema="schema_public" to_table="qualifying_work" delete_action="cascade" update_action="cascade" >
+				<fk_column name="qualifying_work_id" pk="review_id" />
+			</fk>
+		</table>
+		<table name="media_oral" prior="media_or" >
+			<comment><![CDATA[Рефакторинг(?)
+
+Так как то же название медиа, думаю, можно перенести в название конференции]]></comment>
+			<column name="oral_presentation_id" type="integer" mandatory="y" />
+			<column name="name_media" prior="name" type="varchar" length="100" mandatory="y" />
+			<column name="type_media" type="varchar" length="255" mandatory="y" />
+			<index name="pk_media_oral" unique="PRIMARY_KEY" >
+				<column name="oral_presentation_id" />
+			</index>
+			<fk name="fk_media_oral_author" to_schema="schema_public" to_table="oral_presentations" delete_action="cascade" update_action="cascade" options="" >
+				<fk_column name="oral_presentation_id" pk="conference_id" />
+			</fk>
+		</table>
+		<table name="monographs" prior="monograph" >
+			<column name="publication_id" type="integer" mandatory="y" />
+			<column name="isbn" type="varchar" length="20" mandatory="y" />
+			<column name="printing" type="uint2" />
+			<column name="publisher" type="varchar" length="100" mandatory="y" />
+			<column name="authors_monographs_id" type="integer" mandatory="y" />
+			<column name="chapter" type="text" >
+				<comment><![CDATA[Раздел]]></comment>
+			</column>
+			<column name="has_stamp" prior="has_stao" type="bool" >
+				<comment><![CDATA[Научная]]></comment>
+			</column>
+			<index name="pk_monographs" unique="PRIMARY_KEY" >
+				<column name="publication_id" />
+			</index>
+			<fk name="fk_monographs_publications" to_schema="schema_public" to_table="publications" delete_action="cascade" >
+				<fk_column name="publication_id" pk="id" />
+			</fk>
+		</table>
+		<table name="object_authors" prior="authors-obj_authors-table" >
+			<comment><![CDATA[Сопоставляет объект - набору авторов]]></comment>
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" />
+			<index name="unq_object_authors_id" unique="UNIQUE_INDEX" >
+				<column name="id" />
+			</index>
+			<index name="pk_object_authors" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="cns_object_authors" >
+				<string><![CDATA[object_type in ('publication', 'presentation')]]></string>
+			</constraint>
+			<fk name="fk_object_authors_author" to_schema="schema_public" to_table="authors" delete_action="cascade" >
+				<fk_column name="authors_id" pk="id_object" />
+			</fk>
+		</table>
+		<table name="oral_presentations" prior="oral presentations" >
+			<column name="conference_id" type="integer" mandatory="y" />
+			<index name="pk_oral_presentations" unique="PRIMARY_KEY" >
+				<column name="conference_id" />
+			</index>
+			<fk name="fk_oral_presentations_null" to_schema="schema_public" to_table="conference_presentations" delete_action="cascade" update_action="cascade" >
+				<fk_column name="conference_id" pk="id" />
+			</fk>
+		</table>
+		<table name="organizational_work" prior="organizationalwork" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" />
+			<column name="format" type="varchar" length="100" mandatory="y" />
+			<column name="city" type="varchar" length="100" mandatory="y" />
+			<column name="dates" type="daterange" mandatory="y" />
+			<column name="approx_count_participants" type="uint2" mandatory="y" />
+			<column name="status" type="varchar" length="100" mandatory="y" />
+			<column name="category" prior="work_type" type="varchar" length="100" mandatory="y" />
+			<column name="work_type" type="varchar" length="100" mandatory="y" />
+			<index name="pk_organizational_work" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="format_check" >
+				<string><![CDATA[format in ('Очный', 'Онлайн', 'Смешанный')]]></string>
+			</constraint>
+			<constraint name="status_check" >
+				<string><![CDATA[status in ('Международная', 'Всероссийская', 'Региональная')]]></string>
+			</constraint>
+			<constraint name="category_check" options="" >
+				<string><![CDATA[work_type in ('Научная', 'Учебная', 'Научно-просветительская')]]></string>
+			</constraint>
+			<constraint name="work_type_check_scientific" options="WHERE ( category in (&#039;Научная&#039;) )  " >
+				<string><![CDATA[work_type in ('Конференция', 'Семинар')]]></string>
+			</constraint>
+			<constraint name="work_type_check_educational" options="WHERE ( category in (&#039;Учебная&#039;) )  " >
+				<string><![CDATA[work_type in ('Курс лекция', 'Цикл семинаров')]]></string>
+			</constraint>
+			<constraint name="work_type_check_sci-edu" options="WHERE ( category in (&#039;Научно-просветительская&#039;) )  " >
+				<string><![CDATA[work_type in ('Лекция', 'Лекторий', 'Выставка')]]></string>
+			</constraint>
+			<fk name="fk_organizational_work_object_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+		</table>
+		<table name="pop_science_oral" prior="pop_science_ora" >
+			<comment><![CDATA[!без статуса!]]></comment>
+			<column name="oral_presentation_id" prior="oral_id" type="integer" mandatory="y" />
+			<column name="organizer" type="varchar" length="255" mandatory="y" />
+			<column name="auditory" type="varchar" length="255" mandatory="y" >
+				<comment_tag name="QUESTION" value="УТОЧНИТЬ" />
+			</column>
+			<index name="pk_pop_science_oral" unique="PRIMARY_KEY" >
+				<column name="oral_presentation_id" />
+			</index>
+			<fk name="fk_pop_science_oral_author" to_schema="schema_public" to_table="oral_presentations" delete_action="cascade" update_action="cascade" >
+				<fk_column name="oral_presentation_id" pk="conference_id" />
+			</fk>
+		</table>
+		<table name="publications" prior="publication" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" prior="authors" type="integer" mandatory="y" />
+			<column name="grant_id" type="integer" >
+				<comment><![CDATA[NULL - не по гранту]]></comment>
+			</column>
+			<column name="total_affiliation" type="integer" mandatory="y" >
+				<comment><![CDATA[Не финальная аффиляция.
+
+Сюда она записывается как 1 / real_affilation]]></comment>
+			</column>
+			<column name="foreign_work" type="varchar[]" length="255" >
+				<comment><![CDATA[Люди с нулевой аффиляцией
+
+Пишутся ФИО]]></comment>
+			</column>
+			<column name="count_foreign_work" type="integer" mandatory="y" >
+				<defo><![CDATA[0]]></defo>
+				<comment><![CDATA[Количество людей с 0-й аффиляцией]]></comment>
+			</column>
+			<column name="udc" type="varchar" length="100" >
+				<comment_tag name="QUESTION" value="Нужен ли он" />
+			</column>
+			<column name="annotation" type="text" />
+			<column name="year_publication" type="uint2" mandatory="y" />
+			<column name="quarter_publication" prior="te" type="uint1" mandatory="y" />
+			<column name="volume_printed_sheets" type="uint1" >
+				<comment_tag name="QUESTION" value="Спросить о применении" />
+			</column>
+			<column name="publication_type" type="varchar" length="20" mandatory="y" />
+			<index name="pk_publications" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="cns_publications" >
+				<string><![CDATA[publication_type IN ('article', 'monograph', 'collection', 'research_report')]]></string>
+			</constraint>
+			<fk name="fk_publications_object_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+				<comment><![CDATA[Дополнительно добавляется 'object_type = publication']]></comment>
+			</fk>
+			<fk name="fk_publications_grants" to_schema="schema_public" to_table="grants" update_action="cascade" options="" >
+				<fk_column name="grant_id" pk="id" />
+			</fk>
+		</table>
+		<table name="qualifying_work" prior="qualifying work" >
+			<column name="review_id" prior="id_revision" type="integer" mandatory="y" />
+			<column name="author" type="varchar" length="255" mandatory="y" >
+				<comment><![CDATA[Автор работы
+
+ФИО]]></comment>
+			</column>
+			<column name="work_name" type="varchar" length="100" mandatory="y" />
+			<index name="pk_qualifying work" unique="PRIMARY_KEY" >
+				<column name="review_id" />
+			</index>
+			<fk name="fk_qualifying work_reviews" to_schema="schema_public" to_table="reviews" delete_action="cascade" update_action="cascade" >
+				<fk_column name="review_id" pk="id" />
+			</fk>
+		</table>
+		<table name="reviews" prior="revie" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" prior="authors" type="integer" mandatory="y" >
+				<comment><![CDATA[!БЕЗ АФФИЛЯЦИЙ!]]></comment>
+			</column>
+			<column name="year" type="uint2" mandatory="y" />
+			<index name="pk_reviews" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<fk name="fk_reviews_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+		</table>
+		<table name="scientific_guidance" prior="scientific guidance" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" >
+				<comment><![CDATA[!Может быть лишь 1 автор!]]></comment>
+			</column>
+			<column name="work_type" prior="w" type="varchar" length="100" mandatory="y" />
+			<column name="first_name" type="varchar" length="100" mandatory="y" />
+			<column name="second_name" type="varchar" length="100" mandatory="y" />
+			<column name="last_name" type="varchar" length="100" mandatory="y" />
+			<column name="year_start" type="uint2" mandatory="y" />
+			<column name="defence_date" type="DATE" >
+				<comment><![CDATA[Если не защитил - NONE]]></comment>
+			</column>
+			<index name="pk_scientific_guidance" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="work_type_check" >
+				<string><![CDATA[work_type in ('Кандидатская', 'Докторская')]]></string>
+			</constraint>
+			<fk name="fk_scientific_guidance_object_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+		</table>
+		<table name="scientific_oral" prior="scientific" >
+			<column name="oral_presentation_id" type="integer" mandatory="y" />
+			<index name="pk_scientific" unique="PRIMARY_KEY" >
+				<column name="oral_presentation_id" />
+			</index>
+			<fk name="fk_scientific" to_schema="schema_public" to_table="oral_presentations" delete_action="cascade" update_action="cascade" >
+				<fk_column name="oral_presentation_id" pk="conference_id" />
+			</fk>
+		</table>
+		<table name="scientific_work" prior="scientific_" >
+			<comment_tag name="QUESTION" value="Уточнить, может ли быть монография или статья из другого института. + насколько важны авторы (связывать ли рецензии с нашими авторами, или делать просто список)" />
+			<column name="review_id" type="integer" mandatory="y" />
+			<column name="authors" prior="author" type="varchar" length="255" >
+				<comment><![CDATA[Не null, если монография]]></comment>
+			</column>
+			<column name="journal" type="varchar" length="255" >
+				<comment><![CDATA[Не null, если статья]]></comment>
+			</column>
+			<index name="pk_scientific_work" unique="PRIMARY_KEY" >
+				<column name="review_id" />
+			</index>
+			<constraint name="both_null" >
+				<string><![CDATA[authors IS NOT NULL or journal IS NOT NULL]]></string>
+			</constraint>
+			<fk name="fk_scientific_work_reviews" to_schema="schema_public" to_table="reviews" delete_action="cascade" update_action="cascade" >
+				<fk_column name="review_id" pk="id" />
+			</fk>
+		</table>
+		<table name="teaching_activities" prior="teaching_activit" >
+			<column name="id" type="integer" mandatory="y" />
+			<column name="authors_id" type="integer" mandatory="y" >
+				<comment><![CDATA[Может быть лишь 1 автор!]]></comment>
+			</column>
+			<column name="course_name" type="varchar" length="255" mandatory="y" />
+			<column name="count_hours" type="uint2" mandatory="y" />
+			<column name="auditory" type="varchar" length="255" mandatory="y" />
+			<column name="quartet" type="uint1" mandatory="y" />
+			<column name="activity_type" type="varchar" length="127" mandatory="y" />
+			<column name="is_inner" prior="is_ier" type="bool" mandatory="y" />
+			<column name="organization" type="varchar" length="100" >
+				<comment><![CDATA[Если внешняя]]></comment>
+			</column>
+			<index name="pk_teaching_activities" unique="PRIMARY_KEY" >
+				<column name="id" />
+			</index>
+			<constraint name="auditory_check" >
+				<string><![CDATA[auditory in ('Студенты', 'Аспиранты')]]></string>
+			</constraint>
+			<constraint name="activity_type_check" >
+				<string><![CDATA[activity_type in ('Учебная', 'Научно-просветительская')]]></string>
+			</constraint>
+			<fk name="fk_teaching_activities_object_authors" to_schema="schema_public" to_table="object_authors" delete_action="cascade" update_action="cascade" >
+				<fk_column name="authors_id" pk="id" />
+			</fk>
+		</table>
+	</schema>
+	<layout name="Diagram" id="54623a43-2e83-47d3-8493-8f96bedd5e46" show_column_type="y" show_relation="columns" >
+		<entity schema="schema_public" name="articles" color="C1D8EE" x="304" y="76" />
+		<entity schema="schema_public" name="field_research_report" color="C1D8EE" x="285" y="266" />
+		<entity schema="schema_public" name="media_oral" color="C1D8EE" x="152" y="2470" />
+		<entity schema="schema_public" name="scientific_oral" color="C1D8EE" x="152" y="2603" />
+		<entity schema="schema_public" name="pop_science_oral" color="C1D8EE" x="380" y="2603" />
+		<entity schema="schema_public" name="reviews" color="C1D8EE" x="1064" y="1235" />
+		<entity schema="schema_public" name="conference_presentations" color="C1D8EE" x="323" y="1900" />
+		<entity schema="schema_public" name="oral_presentations" color="C1D8EE" x="266" y="2280" />
+		<entity schema="schema_public" name="conferences" color="C1D8EE" x="456" y="2280" />
+		<entity schema="schema_public" name="educational_scientific_oral" color="C1D8EE" x="361" y="2470" />
+		<entity schema="schema_public" name="qualifying_work" color="C1D8EE" x="1368" y="1235" />
+		<entity schema="schema_public" name="publications" color="C1D8EE" x="323" y="589" />
+		<entity schema="schema_public" name="object_authors" color="C1D8EE" x="399" y="1425" />
+		<entity schema="schema_public" name="field_study" color="C1D8EE" x="494" y="912" />
+		<entity schema="schema_public" name="grants" color="C1D8EE" x="722" y="608" />
+		<entity schema="schema_public" name="degree_work" color="C1D8EE" x="1197" y="912" />
+		<entity schema="schema_public" name="formulas(json)" color="C1D8EE" x="1026" y="760" />
+		<entity schema="schema_public" name="organizational_work" color="C1D8EE" x="684" y="1691" />
+		<entity schema="schema_public" name="scientific_guidance" color="C1D8EE" x="969" y="1691" />
+		<entity schema="schema_public" name="teaching_activities" color="C1D8EE" x="1216" y="1691" />
+		<entity schema="schema_public" name="dissertation_council" color="C1D8EE" x="912" y="912" />
+		<entity schema="schema_public" name="scientific_work" color="C1D8EE" x="931" y="1045" />
+		<entity schema="schema_public" name="masters_work" color="C1D8EE" x="1463" y="950" />
+		<entity schema="schema_public" name="authors" color="C1D8EE" x="57" y="1425" />
+		<entity schema="schema_public" name="expertise" color="3986C1" x="589" y="1140" />
+		<entity schema="schema_public" name="monographs" color="C1D8EE" x="551" y="57" />
+		<entity schema="schema_public" name="collection" color="C1D8EE" x="551" y="266" />
+		<callout x="1102" y="532" pointer="Round" >
+			<comment><![CDATA[ФОРМУЛЫ
+Будут храниться в формате ключ-коэффициент, где ключ - двукомпонентный (таблица + столбец)
+
+Дополнительно везде будет добавляться WHERE, если нужно
+
+ОТЧЁТЫ
+Точно также и с отчётами.
+
+Просто хранить мастер-файл]]></comment>
+		</callout>
+	</layout>
+</project>

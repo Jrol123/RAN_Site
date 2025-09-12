@@ -1,0 +1,30 @@
+[tool.poetry]
+name = "ran_site"
+version = "0.0.1"
+description = "Inside-site for IHAEFE"
+authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
+license = "MIT"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+Django = "^4.2"
+psycopg2 = "^2.9"  # For PostgreSQL
+python-dotenv = "^1.0"  # For environment variables
+django-admin-autoregister = "^1.1.0"
+
+[tool.poetry.group.dev.dependencies]
+black = "^24.0"
+flake8 = "^6.1"
+django-debug-toolbar = "^4.1"
+isort = "^6.0.1"
+
+[tool.poetry.extras]
+postgres = ["psycopg2"]
+
+# [tool.poetry.scripts]
+# start = "python manage.py runserver"
+# migrate = "python manage.py migrate"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
