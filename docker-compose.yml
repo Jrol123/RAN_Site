@@ -43,6 +43,8 @@ services:
       DATABASE_PORT: ${DATABASE_PORT}
     env_file:
       - .env
+    # command: /bin/sh ./scripts/ServerLaunch.sh
+    # command: sh -c ServerLaunch.sh && exec "$@"
 volumes:
     postgres_data:
     # django_data:

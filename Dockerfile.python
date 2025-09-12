@@ -22,13 +22,17 @@ RUN pip install --no-cache-dir poetry
 # Copy the Django project to the container
 COPY . /app/
 
+RUN chmod +x ./scripts/
+
 RUN poetry install
 
 # Expose the Django port
 EXPOSE 8000
 
 # Run Django’s development server
-CMD ["sh", "-c", "./Docker_python.sh && exec \"$@\""]
+CMD ["./scripts/ServerLaunch.sh"]
+# CMD ["ls", "-ld", "./scripts/ServerLaunch.sh"]
+# CMD ["sh", "-c", "./ServerLaunch.sh"]
 # CMD ["poetry", "run", "python", "src/manage.py", "runserver", "0.0.0.0:8000"]
 # RUN poetry run python src/manage.py makemigrations
 # RUN poetry run python src/manage.py migrate
