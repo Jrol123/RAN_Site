@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.fields import ArrayField, DateRangeField
 from core.fields import Uint1Field, Uint2Field
 from core.models import ObjectAuthors, Grant
 
@@ -17,7 +17,7 @@ class Publication(models.Model):
         ObjectAuthors, on_delete=models.CASCADE, related_name="publications"
     )
     grant = models.ForeignKey(Grant, on_delete=models.SET_NULL, null=True, blank=True)
-    total_affiliation = models.IntegerField()
+    total_affiliation = Uint2Field(db_comment="1 / real_affiliation") # Записывается как 1 / real_affiliation
     foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True)
     count_foreign_work = models.IntegerField(default=0)
     udc = models.CharField(max_length=100, blank=True, null=True)
@@ -28,7 +28,6 @@ class Publication(models.Model):
     publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES)
 
     class Meta:
-        db_table = "schema_public.publications"
         constraints = [
             models.CheckConstraint(
                 check=models.Q(
@@ -54,9 +53,6 @@ class Article(models.Model):
     doi = models.CharField(max_length=100, blank=True, null=True)
     type_journal = models.CharField(max_length=20, blank=True, null=True)
 
-    class Meta:
-        db_table = "schema_public.articles"
-
 
 class Monograph(models.Model):
     publication = models.OneToOneField(
@@ -69,5 +65,19 @@ class Monograph(models.Model):
     chapter = models.TextField(blank=True, null=True)
     has_stamp = models.BooleanField(blank=True, null=True)
 
-    class Meta:
-        db_table = "schema_public.monographs"
+
+class FieldResearchReport(models.Model):
+    publication = models.OneToOneField(
+        Publication, on_delete=models.CASCADE, primary_key=True
+    )
+    place = models.CharField(max_length=20)
+    dates = DateRangeField()
+    place_with_report = models.CharField(max_length=255, null=True, blank=True)
+
+
+class Collection(models.Model):
+    publication = models.OneToOneField(
+        Publication, on_delete=models.CASCADE, primary_key=True
+    )
+    name_object = models.CharField(max_length=100)
+    name_conference = models.CharField(max_length=100)
