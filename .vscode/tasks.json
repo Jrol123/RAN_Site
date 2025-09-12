@@ -53,7 +53,7 @@
     {
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin",
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin --email ''",
       "problemMatcher": [],
     },
     {
