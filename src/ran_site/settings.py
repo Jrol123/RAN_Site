@@ -50,6 +50,8 @@ INSTALLED_APPS = [
     "core",
     "publications",
     "conferences",
+    "field_study",
+    "expertise",
     "admin_autoregister"
 ]
 
