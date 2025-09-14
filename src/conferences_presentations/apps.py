@@ -3,5 +3,5 @@ from django.apps import AppConfig
 
 class ConferencesConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "conferences"
-    verbose_name = "Конференции"
+    name = "conferences_presentations"
+    verbose_name = "Конференции / Выступления"
