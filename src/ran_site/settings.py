@@ -49,7 +49,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "publications",
-    "conferences",
+    "conferences_presentations",
+    "reviews",
+    "organizational_work",
+    "scientific_guidance",
+    "teaching_activities",
     "field_study",
     "expertise",
     "admin_autoregister"
