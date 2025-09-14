@@ -6,8 +6,8 @@ authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
 license = "MIT"
 
 [tool.poetry.dependencies]
-python = "^3.9"
-Django = "^4.2"
+python = "^3.11"
+Django = "^5.2"
 psycopg2 = "^2.9"  # For PostgreSQL
 python-dotenv = "^1.0"  # For environment variables
 django-admin-autoregister = "^1.1.0"
