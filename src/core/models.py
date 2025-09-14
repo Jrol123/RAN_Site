@@ -12,7 +12,8 @@ class Author(models.Model):
     role = models.CharField(max_length=20, blank=True, null=True)
 
     class Meta:
-        db_table = "schema_public.authors"
+        # db_table = "schema_public.authors"
+        verbose_name = "Автор работы"
         unique_together = [["id_object", "idx"]]
         constraints = [
             models.UniqueConstraint(fields=["id_object"], name="unq_author_id"),
@@ -35,7 +36,8 @@ class ObjectAuthors(models.Model):
     object_type = models.CharField(max_length=20, choices=OBJECT_TYPE_CHOICES)
 
     class Meta:
-        db_table = "schema_public.object_authors"
+        # db_table = "schema_public.object_authors"
+        verbose_name = ""
         constraints = [
             models.CheckConstraint(
                 check=models.Q(object_type__in=["publication", "presentation"]),
