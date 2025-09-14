@@ -14,6 +14,7 @@ class Author(models.Model):
     class Meta:
         # db_table = "schema_public.authors"
         verbose_name = "Автор работы"
+        verbose_name_plural = "Авторы работы"
         unique_together = [["id_object", "idx"]]
         constraints = [
             models.UniqueConstraint(fields=["id_object"], name="unq_author_id"),
@@ -37,7 +38,8 @@ class ObjectAuthors(models.Model):
 
     class Meta:
         # db_table = "schema_public.object_authors"
-        verbose_name = ""
+        verbose_name = "Автор работы *СМЕЖНАЯ*"
+        verbose_name_plural = "Авторы работы *СМЕЖНАЯ*"
         constraints = [
             models.CheckConstraint(
                 check=models.Q(object_type__in=["publication", "presentation"]),
@@ -61,7 +63,9 @@ class Grant(models.Model):
     url = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
-        db_table = "schema_public.grants"
+        # db_table = "schema_public.grants"
+        verbose_name = "Грант"
+        verbose_name_plural = "Гранты"
         constraints = [
             models.CheckConstraint(
                 check=models.Q(role__in=["Исполнитель", "Руководитель"]),
