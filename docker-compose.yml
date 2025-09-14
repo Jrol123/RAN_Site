@@ -13,7 +13,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db_volume:/var/lib/postgresql/data
+      - db:/var/lib/postgresql/data
     env_file:
       - .env
     # command: psql -U ${DATABASE_USERNAME} -d ${DATABASE_NAME} -c "CREATE EXTENSION uint;"
@@ -47,5 +47,5 @@ services:
     # command: /bin/sh ./scripts/ServerLaunch.sh
     # command: sh -c ServerLaunch.sh && exec "$@"
 volumes:
-    db_volume:
+    db:
     # django_data:
