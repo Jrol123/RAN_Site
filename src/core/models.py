@@ -1,13 +1,27 @@
 from django.db import models
+from django.conf import settings
 from django.contrib.postgres.fields import ArrayField, IntegerRangeField, DateRangeField
-from .fields import Uint1Field, Uint2Field, Uint4Field
+from core.fields import Uint1Field, Uint2Field, Uint4Field
+
+
+class Department(models.Model):
+    name = models.CharField(max_length=255, primary_key=True)
+    
+    class Meta:
+        verbose_name = "Департамент"
+        verbose_name_plural = "Департаменты"
+        
+    def __str__(self):
+        return f"{self.name}"
 
 
 class Author(models.Model):
-    id_object = models.IntegerField(primary_key=True)
-    idx = models.IntegerField()
-    id_employee = models.IntegerField()
-    department_at_moment = models.IntegerField()
+    id = models.AutoField(primary_key=True)
+    # pk = models.CompositePrimaryKey("id_object", "idx")
+    id_object = models.IntegerField()
+    idx = models.IntegerField(blank=True)
+    employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="author")
+    department_at_moment = models.ForeignKey(Department, to_field='name', on_delete=models.CASCADE, related_name="author")
     affiliation = models.IntegerField(default=1)
     role = models.CharField(max_length=20, blank=True, null=True)
 
@@ -15,10 +29,19 @@ class Author(models.Model):
         # db_table = "schema_public.authors"
         verbose_name = "Автор работы"
         verbose_name_plural = "Авторы работы"
-        unique_together = [["id_object", "idx"]]
         constraints = [
-            models.UniqueConstraint(fields=["id_object"], name="unq_author_id"),
+            models.UniqueConstraint(
+                fields=["id_object", "idx"], name="unique_author_role_per_object"
+            )
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.pk:  # Только для новых объектов, а не при обновлении
+            max_idx = Author.objects.filter(id_object=self.id_object).aggregate(
+                models.Max("idx")
+            )["idx__max"]
+            self.idx = (max_idx + 1) if max_idx is not None else 1
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Author {self.id_object}"
