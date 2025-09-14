@@ -13,27 +13,44 @@
       }
     },
     {
+      "label": "Docker[Django]: Migrate and Apply",
+      "type": "shell",
+      "command": "",
+      "group": "none",
+      "presentation": {
+        "reveal": "always",
+        // "panel": "dedicated",
+        // "clear": true
+      },
+      "problemMatcher": [],
+      "dependsOn": ["Docker[Django]: Make Migrations", "Docker[Django]: Apply Migrations"],
+      "dependsOrder": "sequence"
+    },
+    {
       "label": "Docker[Django]: Migrate and Run",
       "type": "shell",
       "command": "docker-compose exec web poetry run python src/manage.py runserver",
       "group": "none",
+      "problemMatcher": [],
       "presentation": {
         "reveal": "always",
         // "panel": "dedicated",
         "clear": true
       },
-      "dependsOn": ["Django: Make Migrations", "Django: Apply Migrations"],
+      "dependsOn": ["Docker[Django]: Migrate and Apply"],
       "dependsOrder": "sequence"
     },
     {
       "label": "Docker[Django]: Make Migrations",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py makemigrations"
+      "command": "docker-compose exec web poetry run python src/manage.py makemigrations",
+      "problemMatcher": [],
     },
     {
       "label": "Docker[Django]: Apply Migrations",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py migrate"
+      "command": "docker-compose exec web poetry run python src/manage.py migrate",
+      "problemMatcher": [],
     },
     {
       "label": "Docker[Django]: Run Tests",
