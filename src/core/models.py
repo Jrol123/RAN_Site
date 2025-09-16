@@ -5,25 +5,68 @@ from core.fields import Uint1Field, Uint2Field, Uint4Field
 
 
 class Department(models.Model):
-    name = models.CharField(max_length=255, primary_key=True)
-    
+    name = models.CharField(max_length=255, primary_key=True, verbose_name="Название")
+
     class Meta:
         verbose_name = "Департамент"
         verbose_name_plural = "Департаменты"
-        
+
     def __str__(self):
         return f"{self.name}"
+
+
+class ObjectAuthors(models.Model):
+    # OBJECT_TYPE_CHOICES = [
+    #     ("publication", "Publication"),
+    #     ("presentation", "Presentation"),
+    # ]
+
+    id = models.AutoField(primary_key=True)
+    # authors = models.ForeignKey(
+    #     Author,
+    #     to_field="id_object",
+    #     on_delete=models.CASCADE,
+    #     related_name="object_authors",
+    # )
+    # object_type = models.CharField(max_length=20, choices=OBJECT_TYPE_CHOICES)
+
+    class Meta:
+        # db_table = "schema_public.object_authors"
+        verbose_name = "Автор работы *СМЕЖНАЯ*"
+        verbose_name_plural = "Авторы работы *СМЕЖНАЯ*"
+        # constraints = [
+        #     models.CheckConstraint(
+        #         check=models.Q(object_type__in=["publication", "presentation"]),
+        #         name="cns_object_authors",
+        #     ),
+        # ]
 
 
 class Author(models.Model):
     id = models.AutoField(primary_key=True)
     # pk = models.CompositePrimaryKey("id_object", "idx")
-    id_object = models.IntegerField()
-    idx = models.IntegerField(blank=True)
-    employee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="author")
-    department_at_moment = models.ForeignKey(Department, to_field='name', on_delete=models.CASCADE, related_name="author")
-    affiliation = models.IntegerField(default=1)
-    role = models.CharField(max_length=20, blank=True, null=True)
+    id_object = models.ForeignKey(
+        ObjectAuthors, on_delete=models.CASCADE, verbose_name="id работы"
+    )
+    idx = models.IntegerField(blank=True, verbose_name="id внутри работы")
+    employee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="author",
+        verbose_name="Автор",
+    )
+    department_at_moment = models.ForeignKey(
+        Department,
+        to_field="name",
+        on_delete=models.CASCADE,
+        related_name="author",
+        verbose_name="Департамент",
+        help_text="Департамент, в котором автор был на момент работы",
+    )
+    affiliation = models.IntegerField(
+        default=1, verbose_name="Аффилиация", help_text="1 / настоящую аффилиацию"
+    )
+    role = models.CharField(max_length=20, blank=True, null=True, verbose_name="Роль")
 
     class Meta:
         # db_table = "schema_public.authors"
@@ -44,31 +87,7 @@ class Author(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Author {self.id_object}"
-
-
-class ObjectAuthors(models.Model):
-    OBJECT_TYPE_CHOICES = [
-        ("publication", "Publication"),
-        ("presentation", "Presentation"),
-    ]
-
-    id = models.IntegerField(primary_key=True)
-    authors = models.ForeignKey(
-        Author, on_delete=models.CASCADE, related_name="object_authors"
-    )
-    object_type = models.CharField(max_length=20, choices=OBJECT_TYPE_CHOICES)
-
-    class Meta:
-        # db_table = "schema_public.object_authors"
-        verbose_name = "Автор работы *СМЕЖНАЯ*"
-        verbose_name_plural = "Авторы работы *СМЕЖНАЯ*"
-        constraints = [
-            models.CheckConstraint(
-                check=models.Q(object_type__in=["publication", "presentation"]),
-                name="cns_object_authors",
-            ),
-        ]
+        return f"Автор {self.id_object}"
 
 
 class Grant(models.Model):
@@ -77,12 +96,16 @@ class Grant(models.Model):
         ("Руководитель", "Руководитель"),
     ]
 
-    id = models.IntegerField(primary_key=True)
-    organization_exec = models.CharField(max_length=100)
-    organization_giver = models.CharField(max_length=100)
-    index_grant = Uint2Field()
-    grant_term = models.DateField()
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+    id = models.AutoField(primary_key=True)
+    organization_exec = models.CharField(
+        max_length=100, verbose_name="Организация-исполнитель"
+    )
+    organization_giver = models.CharField(
+        max_length=100, verbose_name="Организация-грантодатель"
+    )
+    index_grant = Uint2Field(verbose_name="Индекс гранта")
+    grant_term = models.DateField(verbose_name="Сроки гранта")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, verbose_name="Роль")
     url = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
@@ -97,4 +120,4 @@ class Grant(models.Model):
         ]
 
     def __str__(self):
-        return f"Grant {self.id}"
+        return f"Грант {self.id}"

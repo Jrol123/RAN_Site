@@ -6,17 +6,17 @@ from core.models import ObjectAuthors, Grant
 
 class Publication(models.Model):
     PUBLICATION_TYPE_CHOICES = [
-        ("article", "Article"),
-        ("monograph", "Monograph"),
-        ("collection", "Collection"),
-        ("research_report", "Research Report"),
+        ("article", "Статья"),
+        ("monograph", "Монография"),
+        ("collection", "Сборник"),
+        ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
-    id = models.IntegerField(primary_key=True)
+    id = models.AutoField(primary_key=True)
     authors = models.ForeignKey(
-        ObjectAuthors, on_delete=models.CASCADE, related_name="publications"
+        ObjectAuthors, on_delete=models.CASCADE, related_name="publications", verbose_name="Авторы"
     )
-    grant = models.ForeignKey(Grant, on_delete=models.SET_NULL, null=True, blank=True)
+    grant = models.ForeignKey(Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант")
     total_affiliation = Uint2Field(db_comment="1 / real_affiliation") # Записывается как 1 / real_affiliation
     foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True)
     count_foreign_work = models.IntegerField(default=0)
@@ -25,9 +25,11 @@ class Publication(models.Model):
     year_publication = Uint2Field()
     quarter_publication = Uint1Field()
     volume_printed_sheets = Uint1Field(blank=True, null=True)
-    publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES)
+    publication_type = models.CharField(max_length=21, choices=PUBLICATION_TYPE_CHOICES)
 
     class Meta:
+        verbose_name = "публикация"
+        verbose_name_plural = "публикации"
         constraints = [
             models.CheckConstraint(
                 check=models.Q(
@@ -81,3 +83,7 @@ class Collection(models.Model):
     )
     name_object = models.CharField(max_length=100)
     name_conference = models.CharField(max_length=100)
+    
+    class Meta:
+        verbose_name = "сборник"
+        verbose_name_plural = "сборники"

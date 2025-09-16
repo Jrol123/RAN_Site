@@ -27,22 +27,24 @@ class ConferencePresentation(models.Model):
         ("conference", "Conference"),
     ]
 
-    id = models.IntegerField(primary_key=True)
+    id = models.AutoField(primary_key=True)
     authors = models.OneToOneField(
         ObjectAuthors, on_delete=models.CASCADE, related_name="conference_presentations"
     )
-    conference_name = models.CharField(max_length=255)
-    place = models.CharField(max_length=255)
-    dates = DateRangeField()
-    format_event = models.CharField(max_length=20, choices=FORMAT_EVENT_CHOICES)
+    conference_name = models.CharField(
+        max_length=255, verbose_name="Название"
+    )
+    place = models.CharField(max_length=255, verbose_name="Место проведения")
+    dates = DateRangeField(verbose_name="Даты проведения")
+    format_event = models.CharField(max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения")
     format_participation = models.CharField(
-        max_length=20, choices=FORMAT_PARTICIPATION_CHOICES
+        max_length=20, choices=FORMAT_PARTICIPATION_CHOICES, verbose_name="Формат участия"
     )
-    publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES)
+    publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Формат публикации")
     status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, blank=True, null=True
+        max_length=20, choices=STATUS_CHOICES, blank=True, null=True, verbose_name="Статус"
     )
-    approx_count_participants = Uint2Field(blank=True, null=True)
+    approx_count_participants = Uint2Field(blank=True, null=True, verbose_name="Приблизительное количество участников")
     url = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
@@ -81,6 +83,10 @@ class Conference(models.Model):
         primary_key=True,
     )
 
+    class Meta:
+        verbose_name = "Конференция"
+        verbose_name_plural = "Конференции"
+
 
 class Presentation(models.Model):
     conference_id = models.OneToOneField(
@@ -89,6 +95,10 @@ class Presentation(models.Model):
         related_name="presentation",
         primary_key=True,
     )
+
+    class Meta:
+        verbose_name = "Выступление"
+        verbose_name_plural = "Выступления"
 
 
 class MediaPresentation(models.Model):
@@ -101,6 +111,10 @@ class MediaPresentation(models.Model):
     name_media = models.CharField(max_length=100)
     type_media = models.CharField(max_length=255)
 
+    class Meta:
+        verbose_name = "Выступление в медиа"
+        verbose_name_plural = "Выступления в медиа"
+
 
 class EducationalScientificPresentation(models.Model):
     presentation_id = models.OneToOneField(
@@ -112,6 +126,10 @@ class EducationalScientificPresentation(models.Model):
     school = models.CharField(max_length=255)
     auditory = models.CharField(max_length=255)
 
+    class Meta:
+        verbose_name = "Выступление в школе"
+        verbose_name_plural = "Выступления в школах"
+
 
 class ScientificPresentation(models.Model):
     presentation_id = models.OneToOneField(
@@ -120,6 +138,10 @@ class ScientificPresentation(models.Model):
         related_name="scientific_presentation",
         primary_key=True,
     )
+
+    class Meta:
+        verbose_name = "Научное выступление"
+        verbose_name_plural = "Научные выступления"
 
 
 class PopScientific(models.Model):
@@ -131,3 +153,7 @@ class PopScientific(models.Model):
     )
     organizer = models.CharField(max_length=255)
     auditory = models.CharField(max_length=255)
+
+    class Meta:
+        verbose_name = "Научно-популярное выступление"
+        verbose_name_plural = "Научно-популярные выступления"
