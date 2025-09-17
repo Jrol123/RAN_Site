@@ -26,6 +26,19 @@ class Publication(models.Model):
     quarter_publication = Uint1Field()
     volume_printed_sheets = Uint1Field(blank=True, null=True)
     publication_type = models.CharField(max_length=21, choices=PUBLICATION_TYPE_CHOICES)
+    
+    def get_specific_publication(self):
+        """Возвращает конкретный объект публикации (статью, монографию и т.д.)"""
+        try:
+            if self.publication_type == 'article':
+                return self.article
+            elif self.publication_type == 'monograph':
+                return self.monograph
+            elif self.publication_type == 'collection':
+                return self.collection
+        except (Article.DoesNotExist, Monograph.DoesNotExist, Collection.DoesNotExist):
+            return None
+        return None
 
     class Meta:
         verbose_name = "публикация"
