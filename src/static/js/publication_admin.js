@@ -5,6 +5,8 @@ django.jQuery(document).ready(function($) {
         console.log(type);
         $('.article-inline').toggle(type === 'article');
         $('.monograph-inline').toggle(type === 'monograph');
+        $('.field_research_report-inline').toggle(type === 'field_research_report')
+        $('.collection-inline').toggle(type === 'collection')
     }
 
     // Вызываем при загрузке страницы

@@ -14,31 +14,46 @@ class Publication(models.Model):
 
     id = models.AutoField(primary_key=True)
     authors = models.ForeignKey(
-        ObjectAuthors, on_delete=models.CASCADE, related_name="publications", verbose_name="Авторы"
+        ObjectAuthors,
+        on_delete=models.CASCADE,
+        related_name="publications",
+        verbose_name="Авторы",
     )
-    grant = models.ForeignKey(Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант")
-    total_affiliation = Uint2Field(db_comment="1 / real_affiliation") # Записывается как 1 / real_affiliation
-    foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True)
-    count_foreign_work = models.IntegerField(default=0)
-    udc = models.CharField(max_length=100, blank=True, null=True)
-    annotation = models.TextField(blank=True, null=True)
-    year_publication = Uint2Field()
-    quarter_publication = Uint1Field()
-    volume_printed_sheets = Uint1Field(blank=True, null=True)
-    publication_type = models.CharField(max_length=21, choices=PUBLICATION_TYPE_CHOICES)
-    
-    def get_specific_publication(self):
-        """Возвращает конкретный объект публикации (статью, монографию и т.д.)"""
-        try:
-            if self.publication_type == 'article':
-                return self.article
-            elif self.publication_type == 'monograph':
-                return self.monograph
-            elif self.publication_type == 'collection':
-                return self.collection
-        except (Article.DoesNotExist, Monograph.DoesNotExist, Collection.DoesNotExist):
-            return None
-        return None
+    grant = models.ForeignKey(
+        Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
+    )
+    total_affiliation = Uint2Field(
+        verbose_name="Аффиляция", db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ"
+    )  # Записывается как 1 / real_affiliation
+    foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True, db_comment="Участники не из нашего института (с нулевой аффиляцией)")
+    count_foreign_work = models.IntegerField(
+        default=0, db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ"
+    )
+    udc = models.CharField(max_length=100, blank=True, null=True, verbose_name="УДК")
+    annotation = models.TextField(blank=True, null=True, verbose_name="Аннотация")
+    year_publication = Uint2Field(verbose_name="Год публикации")
+    quarter_publication = Uint1Field(verbose_name="Квартал публикации")
+    volume_printed_sheets = Uint1Field(
+        blank=True, null=True, verbose_name="Количество печатных страниц"
+    )
+    publication_type = models.CharField(
+        max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
+    )
+
+    # def get_specific_publication(self):
+    #     """Возвращает конкретный объект публикации (статью, монографию и т.д.)"""
+    #     try:
+    #         if self.publication_type == "article":
+    #             return self.article
+    #         elif self.publication_type == "monograph":
+    #             return self.monograph
+    #         elif self.publication_type == "collection":
+    #             return self.collection
+    #         elif self.publication_type == "field_research_report":
+    #             return self.field_research_report
+    #     except (Article.DoesNotExist, Monograph.DoesNotExist, Collection.DoesNotExist):
+    #         return None
+    #     return None
 
     class Meta:
         verbose_name = "публикация"
@@ -50,7 +65,7 @@ class Publication(models.Model):
                         "article",
                         "monograph",
                         "collection",
-                        "research_report",
+                        "field_research_report",
                     ]
                 ),
                 name="cns_publications",
@@ -59,14 +74,26 @@ class Publication(models.Model):
 
 
 class Article(models.Model):
+    TYPE_JOURNAL_CHOICES = [
+        ("ВАК", "ВАК"),
+        ("РИНЦ", "РИНЦ"),
+        ("Белый список", "Белый список"),
+        ("Другое", "Другое"),
+    ]
     publication = models.OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    journal_name = models.CharField(max_length=255)
-    issue_number = Uint1Field()
-    pages = Uint2Field()
-    doi = models.CharField(max_length=100, blank=True, null=True)
-    type_journal = models.CharField(max_length=20, blank=True, null=True)
+    journal_name = models.CharField(max_length=255, verbose_name="Журнал")
+    issue_number = Uint1Field(verbose_name="№ выпуска")
+    pages = Uint2Field(verbose_name="Страницы")
+    doi = models.CharField(max_length=100, blank=True, null=True, verbose_name="ДОИ")
+    type_journal = models.CharField(
+        max_length=20,
+        choices=TYPE_JOURNAL_CHOICES,
+        blank=True,
+        null=True,
+        verbose_name="Вид журнала",
+    )
 
 
 class Monograph(models.Model):
@@ -88,6 +115,10 @@ class FieldResearchReport(models.Model):
     place = models.CharField(max_length=20)
     dates = DateRangeField()
     place_with_report = models.CharField(max_length=255, null=True, blank=True)
+    
+    class Meta:
+        verbose_name = "отчёт о полевом исследовании"
+        verbose_name = "отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
@@ -96,7 +127,7 @@ class Collection(models.Model):
     )
     name_object = models.CharField(max_length=100)
     name_conference = models.CharField(max_length=100)
-    
+
     class Meta:
         verbose_name = "сборник"
         verbose_name_plural = "сборники"
