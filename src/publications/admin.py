@@ -1,11 +1,12 @@
 from django.contrib import admin
-from .models import (
-    Publication,
-    Article,
-    Monograph,
-    FieldResearchReport,
-    Collection,
-)  # ... и другие типы
+from nested_admin import (NestedModelAdmin, NestedStackedInline,
+                          NestedTabularInline)
+
+from core.admin import AuthorInline, ObjectAuthorsInline
+from core.models import ObjectAuthors
+
+from .models import (Article, Collection, FieldResearchReport, Monograph,
+                     Publication)
 
 
 class ArticleInline(admin.StackedInline):
@@ -43,20 +44,24 @@ class CollectionInline(admin.StackedInline):
     classes = ("collection-inline",)
 
 
-# ... инлайны для других типов ...
-
-
 @admin.register(Publication)
-class PublicationAdmin(admin.ModelAdmin):
+class PublicationAdmin(NestedModelAdmin):
 
     list_display = ("id", "publication_type", "get_authors")
 
     inlines = [
+        ObjectAuthorsInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
         CollectionInline,
     ]
+    
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj_authors = ObjectAuthors.objects.create()
+            obj.authors = obj_authors
+        return super().save_model(request, obj, form, change)
 
     def get_authors(self, obj):
         # Вспомогательный метод для отображения в списке

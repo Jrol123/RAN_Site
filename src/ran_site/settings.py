@@ -56,7 +56,8 @@ INSTALLED_APPS = [
     "teaching_activities",
     "field_study",
     "expertise",
-    "admin_autoregister"
+    "admin_autoregister",
+    "nested_admin"
 ]
 
 AUTH_USER_MODEL = 'users.CustomUser'

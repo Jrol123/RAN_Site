@@ -1,5 +1,23 @@
 from django.contrib import admin
-from .models import Department, Author
+from django.contrib.contenttypes.admin import GenericTabularInline
+from nested_admin import NestedModelAdmin, NestedStackedInline, NestedTabularInline
+from .models import Department, Author, ObjectAuthors
+
+
+class AuthorInline(NestedTabularInline):
+    model = Author
+    extra = 1
+
+    fields = ("employee", "department_at_moment", "affiliation", "role")
+    
+
+class ObjectAuthorsInline(GenericTabularInline):
+    model = ObjectAuthors
+    extra = 1
+    # Указываем inline для Author внутри ObjectAuthors
+    inlines = [AuthorInline]
+    # ct_field = 'content_type'
+    # ct_fk_field = 'object_id'
 
 
 @admin.register(Department)
@@ -10,4 +28,4 @@ class DepartmentAdmin(admin.ModelAdmin):
 
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
-    autocomplete_fields = ["department_at_moment"]  # Включение автодополнени
+    autocomplete_fields = ["department_at_moment"]  # Включение автодополнения

@@ -1,7 +1,10 @@
-from django.db import models
 from django.conf import settings
-from django.contrib.postgres.fields import ArrayField, IntegerRangeField, DateRangeField
-from core.fields import Uint1Field, Uint2Field, Uint4Field
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+from django.db import models
+
+from core.fields import Uint2Field
+# from publications.models import Publication
 
 
 class Department(models.Model):
@@ -21,7 +24,16 @@ class ObjectAuthors(models.Model):
     #     ("presentation", "Presentation"),
     # ]
 
-    id = models.AutoField(primary_key=True)
+    # id = models.AutoField(primary_key=True)
+    content_type = models.ForeignKey(
+        ContentType,
+        on_delete=models.CASCADE,
+        null=True, blank=True
+    )
+    object_id = models.PositiveIntegerField(primary_key=True, default=0)
+    content_object = GenericForeignKey('content_type', 'object_id')
+    
+    # tp = models.ForeignKey(Publication, on_delete=models.CASCADE)
     # authors = models.ForeignKey(
     #     Author,
     #     to_field="id_object",

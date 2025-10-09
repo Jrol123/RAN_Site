@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.postgres.fields import ArrayField, DateRangeField
 from core.fields import Uint1Field, Uint2Field
-from core.models import ObjectAuthors, Grant
+from core.models import Grant
 
 
 class Publication(models.Model):
@@ -13,12 +13,12 @@ class Publication(models.Model):
     ]
 
     id = models.AutoField(primary_key=True)
-    authors = models.ForeignKey(
-        ObjectAuthors,
-        on_delete=models.CASCADE,
-        related_name="publications",
-        verbose_name="Авторы",
-    )
+    # authors = models.ForeignKey(
+    #     ObjectAuthors,
+    #     on_delete=models.CASCADE,
+    #     related_name="publications",
+    #     verbose_name="Авторы",
+    # )
     grant = models.ForeignKey(
         Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
     )
