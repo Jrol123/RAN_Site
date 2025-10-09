@@ -45,9 +45,11 @@ class CollectionInline(admin.StackedInline):
 
 
 @admin.register(Publication)
-class PublicationAdmin(NestedModelAdmin):
+class PublicationAdmin(admin.ModelAdmin):
 
     list_display = ("id", "publication_type", "get_authors")
+    
+    # form = ObjectAuthorsForm
 
     inlines = [
         ObjectAuthorsInline,

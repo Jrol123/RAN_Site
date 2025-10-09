@@ -1,10 +1,11 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.contenttypes.admin import GenericTabularInline
 from nested_admin import NestedModelAdmin, NestedStackedInline, NestedTabularInline
 from .models import Department, Author, ObjectAuthors
 
 
-class AuthorInline(NestedTabularInline):
+class AuthorInline(admin.TabularInline):
     model = Author
     extra = 1
 
@@ -18,6 +19,11 @@ class ObjectAuthorsInline(GenericTabularInline):
     inlines = [AuthorInline]
     # ct_field = 'content_type'
     # ct_fk_field = 'object_id'
+
+# class ObjectAuthorsForm(forms.ModelForm):
+#     class Meta:
+#         model = ObjectAuthors
+#         fields = '__all__'  # Keep all fields 
 
 
 @admin.register(Department)
