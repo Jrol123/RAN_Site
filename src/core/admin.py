@@ -1,31 +1,18 @@
 from django.contrib import admin
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.admin import GenericStackedInline, GenericTabularInline
-from django.forms.models import BaseInlineFormSet
-
-from publications.models import Publication
+from django.contrib.contenttypes.admin import (
+    BaseGenericInlineFormSet,
+    GenericTabularInline,
+)
 
 from .models import Author, Department
 
 
-class AuthorInlineFormset(BaseInlineFormSet):
-    @classmethod
-    def get_default_prefix(cls):
-        # Заменяем cls.fk на cls.ct_field для generic-связи
-        return cls.ct_field.remote_field.get_accessor_name(model=cls.model).replace(
-            "+", ""
-        )
-
-    @property
-    def fk(self):
-        # Создаем свойство fk, которое возвращает ct_field
-        return self.ct_field
-
+class AuthorInlineFormset(BaseGenericInlineFormSet):
     def save_new(self, form, commit=True):
-        #! TODO: Нужно отдебажить
-        # Сначала сохраняем объект без коммита, чтобы получить его экземпляр
         instance = super().save_new(form, commit=False)
         
+        print(instance.employee.department)
+
         instance.department_at_moment = (
             instance.employee.department
         )  # Или другой логика
@@ -38,9 +25,6 @@ class AuthorInlineFormset(BaseInlineFormSet):
 
 
 class AuthorInline(GenericTabularInline):
-    ct_field = "content_type"  # Указываем поля GenericForeignKey
-    ct_fk_field = "object_id"
-
     model = Author
     extra = 1
 

@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from core.admin import AuthorInline
+from core.models import Author
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
@@ -43,9 +44,11 @@ class CollectionInline(admin.StackedInline):
 @admin.register(Publication)
 class PublicationAdmin(admin.ModelAdmin):
 
-    list_display = ("id", "publication_type", "get_authors")
-
-    # form = ObjectAuthorsForm
+    list_display = (
+        "id",
+        "publication_type",
+        "display_authors"  # Добавьте "display_authors" в list_display
+    )
 
     inlines = [
         AuthorInline,
@@ -55,12 +58,38 @@ class PublicationAdmin(admin.ModelAdmin):
         CollectionInline,
     ]
 
-    # def save_model(self, request, obj, form, change):
-    #     return super().save_model(request, obj, form, change)
+    # Добавьте этот метод в класс
+    # def display_authors(self, obj):
+    #     """
+    #     Возвращает строку со всеми авторами, привязанными к этой публикации.
+    #     """
+    #     # Фильтруем авторов по связанному объекту (publication) через GenericForeignKey
+    #     authors = Author.objects.filter(content_type__model='publication', object_id=obj.id)
 
-    def get_authors(self, obj):
-        # Вспомогательный метод для отображения в списке
-        return obj.authors
+    #     # Форматируем имена авторов в строку
+    #     author_names = [str(author.employee) for author in authors] # Используйте нужные поля из модели Author/Employee
+    #     return ", ".join(author_names) if author_names else "Нет авторов"
+
+    def display_authors(self, obj):
+        """
+        Возвращает строку со всеми авторами, привязанными к этой публикации.
+        """
+        # Добавьте отладочный вывод
+        authors = Author.objects.filter(
+            content_type__model="publication", object_id=obj.id
+        )
+        print(
+            f"Отладочная информация: Публикация ID={obj.id}, Найдено авторов: {authors.count()}",
+            flush=True,
+        )
+        for author in authors:
+            print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
+
+        author_names = [str(author.employee) for author in authors]
+        return ", ".join(author_names) if author_names else "Нет авторов"
+
+    # Добавьте короткое описание для заголовка столбца в админке
+    display_authors.short_description = "Авторы"
 
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
@@ -97,7 +126,6 @@ class PublicationAdmin(admin.ModelAdmin):
             "js/publication_admin.js",
         )
 
-    # Опционально: можно изменить порядок полей, чтобы publication_type был сверху
     fields = (
         "publication_type",
         "grant",
