@@ -1,7 +1,6 @@
 from django.db import models
 from django.contrib.postgres.fields import DateRangeField
 from core.fields import Uint1Field, Uint2Field
-from core.models import ObjectAuthors
 
 
 class ConferencePresentation(models.Model):
@@ -28,9 +27,6 @@ class ConferencePresentation(models.Model):
     ]
 
     id = models.AutoField(primary_key=True)
-    authors = models.OneToOneField(
-        ObjectAuthors, on_delete=models.CASCADE, related_name="conference_presentations"
-    )
     conference_name = models.CharField(
         max_length=255, verbose_name="Название"
     )

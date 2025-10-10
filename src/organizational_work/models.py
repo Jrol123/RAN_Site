@@ -1,7 +1,6 @@
 from django.db import models
 from django.contrib.postgres.fields import DateRangeField
 from core.fields import Uint2Field
-from core.models import ObjectAuthors
 
 
 class OrganizationalWork(models.Model):
@@ -34,9 +33,6 @@ class OrganizationalWork(models.Model):
     ]
 
     id = models.IntegerField(primary_key=True)
-    authors = models.OneToOneField(
-        ObjectAuthors, on_delete=models.CASCADE, related_name="organizational_work"
-    )
     format = models.CharField(max_length=100, choices=FORMAT_EVENT_CHOICES)
     city = models.CharField(max_length=100)
     dates = DateRangeField()

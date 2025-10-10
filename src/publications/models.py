@@ -22,8 +22,9 @@ class Publication(models.Model):
     grant = models.ForeignKey(
         Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
     )
-    total_affiliation = Uint2Field(
-        verbose_name="Аффиляция", db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ"
+    int_total_affiliation = Uint2Field(
+        verbose_name="Общая целочисленная Аффиляция", db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0 # костыль
     )  # Записывается как 1 / real_affiliation
     foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True, db_comment="Участники не из нашего института (с нулевой аффиляцией)")
     count_foreign_work = models.IntegerField(

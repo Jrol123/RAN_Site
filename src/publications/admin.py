@@ -1,12 +1,8 @@
 from django.contrib import admin
-from nested_admin import (NestedModelAdmin, NestedStackedInline,
-                          NestedTabularInline)
 
-from core.admin import AuthorInline, ObjectAuthorsInline
-from core.models import ObjectAuthors
+from core.admin import AuthorInline
 
-from .models import (Article, Collection, FieldResearchReport, Monograph,
-                     Publication)
+from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
 class ArticleInline(admin.StackedInline):
@@ -48,22 +44,19 @@ class CollectionInline(admin.StackedInline):
 class PublicationAdmin(admin.ModelAdmin):
 
     list_display = ("id", "publication_type", "get_authors")
-    
+
     # form = ObjectAuthorsForm
 
     inlines = [
-        ObjectAuthorsInline,
+        AuthorInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
         CollectionInline,
     ]
-    
-    def save_model(self, request, obj, form, change):
-        if not change:
-            obj_authors = ObjectAuthors.objects.create()
-            obj.authors = obj_authors
-        return super().save_model(request, obj, form, change)
+
+    # def save_model(self, request, obj, form, change):
+    #     return super().save_model(request, obj, form, change)
 
     def get_authors(self, obj):
         # Вспомогательный метод для отображения в списке
@@ -108,7 +101,7 @@ class PublicationAdmin(admin.ModelAdmin):
     fields = (
         "publication_type",
         "grant",
-        "total_affiliation",
+        "int_total_affiliation",
         "year_publication",
         "quarter_publication",
     )
