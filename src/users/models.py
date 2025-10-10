@@ -8,12 +8,10 @@ class CustomUser(AbstractUser):
     # Добавляем дополнительные поля
     department = models.ForeignKey(
         Department,
-        to_field="name",
         on_delete=models.CASCADE,
         related_name="user",
         verbose_name="Департамент",
-        null=True,
-        blank=True,
+        null=True, blank=True
     )
 
     # Можно добавить другие поля:

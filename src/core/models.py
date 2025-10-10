@@ -24,9 +24,9 @@ class Author(models.Model):
         on_delete=models.CASCADE,
         null=True, blank=True
     )
-    object_id = models.PositiveIntegerField(primary_key=True, default=0)
+    object_id = models.PositiveIntegerField()
     content_object = GenericForeignKey('content_type', 'object_id')
-    
+
     employee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -35,14 +35,14 @@ class Author(models.Model):
     )
     department_at_moment = models.ForeignKey(
         Department,
-        to_field="name",
+        # to_field="name",
         on_delete=models.CASCADE,
         related_name="author",
         verbose_name="Департамент",
         help_text="Департамент, в котором автор был на момент работы",
     )
-    affiliation = models.IntegerField(
-        default=1, verbose_name="Аффилиация", help_text="1 / настоящую аффилиацию"
+    int_affiliation = models.IntegerField(
+        default=1, verbose_name="Целочисленная аффилиация", help_text="1 / настоящую аффилиацию"
     )
     role = models.CharField(max_length=20, blank=True, null=True, verbose_name="Роль")
 
