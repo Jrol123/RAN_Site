@@ -7,6 +7,9 @@ from django.db import models
 from core.fields import Uint1Field, Uint2Field
 from core.models import Grant, Author
 
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
 
 class Publication(models.Model):
     PUBLICATION_TYPE_CHOICES = [
@@ -26,12 +29,9 @@ class Publication(models.Model):
         # Суммируем обратные значения аффилиаций авторов
         authors_sum = sum(1 / author.int_affiliation for author in authors)
 
-        # Вычитаем количество иностранных работников (проверяем на None)
-        foreign_count = len(self.foreign_work) if self.foreign_work else 0
-        
-        result = authors_sum * (authors_count / (authors_count + foreign_count))
-        
-        print(authors_count, authors_sum, foreign_count, result)
+        result = authors_sum * (authors_count / (authors_count + self.count_foreign_work))
+
+        print(authors_count, authors_sum, self.count_foreign_work, result)
 
         return result
 
@@ -40,6 +40,7 @@ class Publication(models.Model):
     total_affiliation = models.FloatField(
         verbose_name="Общая аффиляция",
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
         # editable=False
     )
     foreign_work = ArrayField(
@@ -77,11 +78,11 @@ class Publication(models.Model):
     )
 
     def save(self, *args, **kwargs):
-        self.total_affiliation = self.calculate_total_affiliation()
         if self.foreign_work:
             self.count_foreign_work = len(self.foreign_work)
         else:
             self.count_foreign_work = 0
+        self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
     class Meta:

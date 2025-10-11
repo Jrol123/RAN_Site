@@ -1,5 +1,6 @@
 from django.contrib import admin
-# from django_jsonform.forms.fields import JSONFormField 
+
+# from django_jsonform.forms.fields import JSONFormField
 from core.admin import AuthorWithoutRoleInline
 from core.models import Author
 
@@ -57,12 +58,7 @@ class CollectionInline(admin.StackedInline):
 @admin.register(Publication)
 class PublicationAdmin(admin.ModelAdmin):
 
-    list_display = (
-        "id",
-        "publication_type",
-        "display_authors",
-        "total_affiliation"
-    )
+    list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 
     inlines = [
         AuthorWithoutRoleInline,
@@ -135,5 +131,6 @@ class PublicationAdmin(admin.ModelAdmin):
         "year_publication",
         "quarter_publication",
         "foreign_work",
-        "count_foreign_work"
+        "count_foreign_work",
     )
+    readonly_fields = ("total_affiliation", "count_foreign_work")
