@@ -1,11 +1,11 @@
-import datetime
+from django_jsonform.models.fields import ArrayField
 from django.utils import timezone
 
-from django.contrib.postgres.fields import ArrayField, DateRangeField
+from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 
 from core.fields import Uint1Field, Uint2Field
-from core.models import Grant
+from core.models import Grant, Author
 
 
 class Publication(models.Model):
@@ -16,19 +16,31 @@ class Publication(models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
+    def calculate_total_affiliation(self) -> float:
+        authors = Author.objects.filter(
+            content_type__model="publication", object_id=self.id
+        )
+
+        authors_count = len(authors)
+
+        # Суммируем обратные значения аффилиаций авторов
+        authors_sum = sum(1 / author.int_affiliation for author in authors)
+
+        # Вычитаем количество иностранных работников (проверяем на None)
+        foreign_count = len(self.foreign_work) if self.foreign_work else 0
+        
+        result = authors_sum * (authors_count / (authors_count + foreign_count))
+        
+        print(authors_count, authors_sum, foreign_count, result)
+
+        return result
+
     id = models.AutoField(primary_key=True)
-    # authors = models.ForeignKey(
-    #     ObjectAuthors,
-    #     on_delete=models.CASCADE,
-    #     related_name="publications",
-    #     verbose_name="Авторы",
-    # )
-    grant = models.ForeignKey(
-        Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
-    )
-    int_total_affiliation = Uint2Field(
-        verbose_name="Общая целочисленная аффиляция",
+
+    total_affiliation = models.FloatField(
+        verbose_name="Общая аффиляция",
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        # editable=False
     )
     foreign_work = ArrayField(
         models.CharField(max_length=255),
@@ -37,14 +49,26 @@ class Publication(models.Model):
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
     count_foreign_work = models.IntegerField(
-        default=0, db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ"
+        default=0,
+        # editable=False,
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+    )
+
+    grant = models.ForeignKey(
+        Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
     )
     udc = models.CharField(max_length=100, blank=True, null=True, verbose_name="УДК")
     annotation = models.TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
         verbose_name="Год публикации", default=timezone.now().year
     )
-    quarter_publication = Uint1Field(verbose_name="Квартал публикации") #! TODO: Сделать проверку, что квартал находится от 1 до 4
+    quarter_publication = Uint1Field(
+        verbose_name="Квартал публикации",
+        # validators=[
+        #     MinValueValidator(1, message="Квартал не может быть меньше 1"),
+        #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
+        # ],
+    )
     volume_printed_sheets = Uint1Field(
         blank=True, null=True, verbose_name="Количество печатных страниц"
     )
@@ -52,20 +76,13 @@ class Publication(models.Model):
         max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
     )
 
-    # def get_specific_publication(self):
-    #     """Возвращает конкретный объект публикации (статью, монографию и т.д.)"""
-    #     try:
-    #         if self.publication_type == "article":
-    #             return self.article
-    #         elif self.publication_type == "monograph":
-    #             return self.monograph
-    #         elif self.publication_type == "collection":
-    #             return self.collection
-    #         elif self.publication_type == "field_research_report":
-    #             return self.field_research_report
-    #     except (Article.DoesNotExist, Monograph.DoesNotExist, Collection.DoesNotExist):
-    #         return None
-    #     return None
+    def save(self, *args, **kwargs):
+        self.total_affiliation = self.calculate_total_affiliation()
+        if self.foreign_work:
+            self.count_foreign_work = len(self.foreign_work)
+        else:
+            self.count_foreign_work = 0
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "публикация"
@@ -81,6 +98,11 @@ class Publication(models.Model):
                     ]
                 ),
                 name="cns_publications",
+            ),
+            models.CheckConstraint(
+                check=models.Q(quarter_publication__gte=1)
+                & models.Q(quarter_publication__lte=4),
+                name="Квартал публикации должен быть между 1 и 4",
             ),
         ]
 

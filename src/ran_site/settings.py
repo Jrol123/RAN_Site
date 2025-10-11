@@ -57,7 +57,7 @@ INSTALLED_APPS = [
     "field_study",
     "expertise",
     "admin_autoregister",
-    "nested_admin"
+    "django_jsonform",
 ]
 
 AUTH_USER_MODEL = 'users.CustomUser'

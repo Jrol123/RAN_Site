@@ -1,9 +1,22 @@
 from django.contrib import admin
-
+# from django_jsonform.forms.fields import JSONFormField 
 from core.admin import AuthorWithoutRoleInline
 from core.models import Author
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+
+
+# class PublicationForm(JSONFormField):  # Наследуемся от JSONForm
+#     class Meta:
+#         model = Publication
+#         fields = "__all__"
+#         # Определяем схему для поля foreign_work
+#         schemas = {
+#             "foreign_work": {  # Имя вашего поля в модели
+#                 "type": "array",  # Тип "массив"
+#                 "items": {"type": "string"},  # Элементы внутри массива - строки
+#             }
+#         }
 
 
 class ArticleInline(admin.StackedInline):
@@ -47,7 +60,8 @@ class PublicationAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "publication_type",
-        "display_authors",  # Добавьте "display_authors" в list_display
+        "display_authors",
+        "total_affiliation"
     )
 
     inlines = [
@@ -57,37 +71,11 @@ class PublicationAdmin(admin.ModelAdmin):
         FieldResearchReportInline,
         CollectionInline,
     ]
-    
-    # def save_model(self, request, obj, form, change):
-        
-    #     if obj.foreign_work:
-            
-    #     return super().save_model(request, obj, form, change)
-
-    # def save(self, *args, **kwargs):
-    #     if self.foreign_work:
-    #         self.count_foreign_work = len(self.foreign_work)
-    #     else:
-    #         self.count_foreign_work = 0
-    #     super().save(*args, **kwargs)
-
-    # Добавьте этот метод в класс
-    # def display_authors(self, obj):
-    #     """
-    #     Возвращает строку со всеми авторами, привязанными к этой публикации.
-    #     """
-    #     # Фильтруем авторов по связанному объекту (publication) через GenericForeignKey
-    #     authors = Author.objects.filter(content_type__model='publication', object_id=obj.id)
-
-    #     # Форматируем имена авторов в строку
-    #     author_names = [str(author.employee) for author in authors] # Используйте нужные поля из модели Author/Employee
-    #     return ", ".join(author_names) if author_names else "Нет авторов"
 
     def display_authors(self, obj):
         """
         Возвращает строку со всеми авторами, привязанными к этой публикации.
         """
-        # Добавьте отладочный вывод
         authors = Author.objects.filter(
             content_type__model="publication", object_id=obj.id
         )
@@ -143,8 +131,9 @@ class PublicationAdmin(admin.ModelAdmin):
     fields = (
         "publication_type",
         "grant",
-        "int_total_affiliation",
+        "total_affiliation",
         "year_publication",
         "quarter_publication",
         "foreign_work",
+        "count_foreign_work"
     )
