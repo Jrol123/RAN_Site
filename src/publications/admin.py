@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from core.admin import AuthorInline
+from core.admin import AuthorWithoutRoleInline
 from core.models import Author
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
@@ -47,16 +47,29 @@ class PublicationAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "publication_type",
-        "display_authors"  # Добавьте "display_authors" в list_display
+        "display_authors",  # Добавьте "display_authors" в list_display
     )
 
     inlines = [
-        AuthorInline,
+        AuthorWithoutRoleInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
         CollectionInline,
     ]
+    
+    # def save_model(self, request, obj, form, change):
+        
+    #     if obj.foreign_work:
+            
+    #     return super().save_model(request, obj, form, change)
+
+    # def save(self, *args, **kwargs):
+    #     if self.foreign_work:
+    #         self.count_foreign_work = len(self.foreign_work)
+    #     else:
+    #         self.count_foreign_work = 0
+    #     super().save(*args, **kwargs)
 
     # Добавьте этот метод в класс
     # def display_authors(self, obj):
@@ -78,12 +91,12 @@ class PublicationAdmin(admin.ModelAdmin):
         authors = Author.objects.filter(
             content_type__model="publication", object_id=obj.id
         )
-        print(
-            f"Отладочная информация: Публикация ID={obj.id}, Найдено авторов: {authors.count()}",
-            flush=True,
-        )
-        for author in authors:
-            print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
+        # print(
+        #     f"Отладочная информация: Публикация ID={obj.id}, Найдено авторов: {authors.count()}",
+        #     flush=True,
+        # )
+        # for author in authors:
+        #     print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
 
         author_names = [str(author.employee) for author in authors]
         return ", ".join(author_names) if author_names else "Нет авторов"
@@ -97,6 +110,8 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
+                if isinstance(inline, AuthorWithoutRoleInline):
+                    filtered_formsets.append((formset, inline))
                 if (
                     (
                         isinstance(inline, ArticleInline)
@@ -115,7 +130,6 @@ class PublicationAdmin(admin.ModelAdmin):
                         and obj.publication_type == "collection-inline"
                     )
                 ):
-                    print(obj.publication_type)
                     filtered_formsets.append((formset, inline))
             return filtered_formsets
         return formsets_with_inlines
@@ -132,4 +146,5 @@ class PublicationAdmin(admin.ModelAdmin):
         "int_total_affiliation",
         "year_publication",
         "quarter_publication",
+        "foreign_work",
     )

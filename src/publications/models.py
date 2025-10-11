@@ -1,5 +1,9 @@
-from django.db import models
+import datetime
+from django.utils import timezone
+
 from django.contrib.postgres.fields import ArrayField, DateRangeField
+from django.db import models
+
 from core.fields import Uint1Field, Uint2Field
 from core.models import Grant
 
@@ -23,17 +27,24 @@ class Publication(models.Model):
         Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
     )
     int_total_affiliation = Uint2Field(
-        verbose_name="Общая целочисленная Аффиляция", db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0 # костыль
-    )  # Записывается как 1 / real_affiliation
-    foreign_work = ArrayField(models.CharField(max_length=255), blank=True, null=True, db_comment="Участники не из нашего института (с нулевой аффиляцией)")
+        verbose_name="Общая целочисленная аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+    )
+    foreign_work = ArrayField(
+        models.CharField(max_length=255),
+        blank=True,
+        null=True,
+        db_comment="Участники не из нашего института (с нулевой аффиляцией)",
+    )
     count_foreign_work = models.IntegerField(
         default=0, db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ"
     )
     udc = models.CharField(max_length=100, blank=True, null=True, verbose_name="УДК")
     annotation = models.TextField(blank=True, null=True, verbose_name="Аннотация")
-    year_publication = Uint2Field(verbose_name="Год публикации")
-    quarter_publication = Uint1Field(verbose_name="Квартал публикации")
+    year_publication = Uint2Field(
+        verbose_name="Год публикации", default=timezone.now().year
+    )
+    quarter_publication = Uint1Field(verbose_name="Квартал публикации") #! TODO: Сделать проверку, что квартал находится от 1 до 4
     volume_printed_sheets = Uint1Field(
         blank=True, null=True, verbose_name="Количество печатных страниц"
     )
@@ -116,7 +127,7 @@ class FieldResearchReport(models.Model):
     place = models.CharField(max_length=20)
     dates = DateRangeField()
     place_with_report = models.CharField(max_length=255, null=True, blank=True)
-    
+
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
         verbose_name = "отчёты о полевых исследованиях"

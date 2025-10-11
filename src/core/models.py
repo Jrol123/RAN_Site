@@ -42,7 +42,7 @@ class Author(models.Model):
         help_text="Департамент, в котором автор был на момент работы",
     )
     int_affiliation = models.IntegerField(
-        default=1, verbose_name="Целочисленная аффилиация", help_text="1 / настоящую аффилиацию"
+        default=1, verbose_name="Количество аффиляций"
     )
     role = models.CharField(max_length=20, blank=True, null=True, verbose_name="Роль")
 

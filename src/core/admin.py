@@ -10,12 +10,10 @@ from .models import Author, Department
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
-        
+
         print(instance.employee.department)
 
-        instance.department_at_moment = (
-            instance.employee.department
-        )  # Или другой логика
+        instance.department_at_moment = instance.employee.department
 
         if commit:
             instance.save()
@@ -24,7 +22,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         return instance
 
 
-class AuthorInline(GenericTabularInline):
+class AuthorWithoutRoleInline(GenericTabularInline):
     model = Author
     extra = 1
 
@@ -32,9 +30,7 @@ class AuthorInline(GenericTabularInline):
 
     fields = (
         "employee",
-        #   "department_at_moment", # Сохранять автоматически
         "int_affiliation",
-        "role",
     )
 
 
