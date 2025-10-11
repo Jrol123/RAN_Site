@@ -87,6 +87,15 @@ class PublicationAdmin(admin.ModelAdmin):
 
     # Добавьте короткое описание для заголовка столбца в админке
     display_authors.short_description = "Авторы"
+    
+    def save_related(self, request, form, formsets, change):
+        """
+        Вызывается после сохранения всех инлайнов (авторов).
+        """
+        super().save_related(request, form, formsets, change)
+        
+        form.instance.total_affiliation = form.instance.calculate_total_affiliation()
+        form.instance.save(update_fields=['total_affiliation'])
 
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)

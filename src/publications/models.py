@@ -1,14 +1,12 @@
-from django_jsonform.models.fields import ArrayField
-from django.utils import timezone
-
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-
-from core.fields import Uint1Field, Uint2Field
-from core.models import Grant, Author
-
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.utils import timezone
+from django_jsonform.models.fields import ArrayField
+
+from core.fields import Uint1Field, Uint2Field
+from core.models import Author, Grant
 
 
 class Publication(models.Model):
@@ -82,7 +80,7 @@ class Publication(models.Model):
             self.count_foreign_work = len(self.foreign_work)
         else:
             self.count_foreign_work = 0
-        self.total_affiliation = self.calculate_total_affiliation()
+        # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
     class Meta:
