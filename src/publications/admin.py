@@ -1,23 +1,9 @@
 from django.contrib import admin
 
-# from django_jsonform.forms.fields import JSONFormField
-from core.admin import AuthorWithoutRoleInline
+from core.admin import AuthorWithoutRoleInline, AuthorFieldInline, AuthorInline
 from core.models import Author
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
-
-
-# class PublicationForm(JSONFormField):  # Наследуемся от JSONForm
-#     class Meta:
-#         model = Publication
-#         fields = "__all__"
-#         # Определяем схему для поля foreign_work
-#         schemas = {
-#             "foreign_work": {  # Имя вашего поля в модели
-#                 "type": "array",  # Тип "массив"
-#                 "items": {"type": "string"},  # Элементы внутри массива - строки
-#             }
-#         }
 
 
 class ArticleInline(admin.StackedInline):
@@ -62,6 +48,8 @@ class PublicationAdmin(admin.ModelAdmin):
 
     inlines = [
         AuthorWithoutRoleInline,
+        AuthorFieldInline,
+        AuthorInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
@@ -87,15 +75,15 @@ class PublicationAdmin(admin.ModelAdmin):
 
     # Добавьте короткое описание для заголовка столбца в админке
     display_authors.short_description = "Авторы"
-    
+
     def save_related(self, request, form, formsets, change):
         """
         Вызывается после сохранения всех инлайнов (авторов).
         """
         super().save_related(request, form, formsets, change)
-        
+
         form.instance.total_affiliation = form.instance.calculate_total_affiliation()
-        form.instance.save(update_fields=['total_affiliation'])
+        form.instance.save(update_fields=["total_affiliation"])
 
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
@@ -103,7 +91,7 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
-                if isinstance(inline, AuthorWithoutRoleInline):
+                if isinstance(inline, AuthorWithoutRoleInline) and obj.publication_type in ("collection", "article"):
                     filtered_formsets.append((formset, inline))
                 if (
                     (
@@ -120,7 +108,7 @@ class PublicationAdmin(admin.ModelAdmin):
                     )
                     or (
                         isinstance(inline, CollectionInline)
-                        and obj.publication_type == "collection-inline"
+                        and obj.publication_type == "collection"
                     )
                 ):
                     filtered_formsets.append((formset, inline))
@@ -140,6 +128,9 @@ class PublicationAdmin(admin.ModelAdmin):
         "year_publication",
         "quarter_publication",
         "foreign_work",
-        "count_foreign_work",
+        # "count_foreign_work",
     )
-    readonly_fields = ("total_affiliation", "count_foreign_work")
+    readonly_fields = (
+        "total_affiliation",
+        #    "count_foreign_work"
+    )
