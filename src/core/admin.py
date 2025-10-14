@@ -1,29 +1,37 @@
-from django import forms
 from django.contrib import admin
-from django.contrib.contenttypes.admin import GenericTabularInline
-from nested_admin import NestedModelAdmin, NestedStackedInline, NestedTabularInline
-from .models import Department, Author, ObjectAuthors
+from django.contrib.contenttypes.admin import (
+    BaseGenericInlineFormSet,
+    GenericTabularInline,
+)
+
+from .models import Author, Department
 
 
-class AuthorInline(admin.TabularInline):
+class AuthorInlineFormset(BaseGenericInlineFormSet):
+    def save_new(self, form, commit=True):
+        instance = super().save_new(form, commit=False)
+
+        print(instance.employee.department)
+
+        instance.department_at_moment = instance.employee.department
+
+        if commit:
+            instance.save()
+            if form.cleaned_data.get("save_m2m", True):
+                form.save_m2m()
+        return instance
+
+
+class AuthorWithoutRoleInline(GenericTabularInline):
     model = Author
     extra = 1
 
-    fields = ("employee", "department_at_moment", "affiliation", "role")
-    
+    formset = AuthorInlineFormset
 
-class ObjectAuthorsInline(GenericTabularInline):
-    model = ObjectAuthors
-    extra = 1
-    # Указываем inline для Author внутри ObjectAuthors
-    inlines = [AuthorInline]
-    # ct_field = 'content_type'
-    # ct_fk_field = 'object_id'
-
-# class ObjectAuthorsForm(forms.ModelForm):
-#     class Meta:
-#         model = ObjectAuthors
-#         fields = '__all__'  # Keep all fields 
+    fields = (
+        "employee",
+        "int_affiliation",
+    )
 
 
 @admin.register(Department)

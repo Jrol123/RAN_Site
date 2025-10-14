@@ -1,12 +1,23 @@
 from django.contrib import admin
-from nested_admin import (NestedModelAdmin, NestedStackedInline,
-                          NestedTabularInline)
 
-from core.admin import AuthorInline, ObjectAuthorsInline
-from core.models import ObjectAuthors
+# from django_jsonform.forms.fields import JSONFormField
+from core.admin import AuthorWithoutRoleInline
+from core.models import Author
 
-from .models import (Article, Collection, FieldResearchReport, Monograph,
-                     Publication)
+from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+
+
+# class PublicationForm(JSONFormField):  # Наследуемся от JSONForm
+#     class Meta:
+#         model = Publication
+#         fields = "__all__"
+#         # Определяем схему для поля foreign_work
+#         schemas = {
+#             "foreign_work": {  # Имя вашего поля в модели
+#                 "type": "array",  # Тип "массив"
+#                 "items": {"type": "string"},  # Элементы внутри массива - строки
+#             }
+#         }
 
 
 class ArticleInline(admin.StackedInline):
@@ -47,27 +58,44 @@ class CollectionInline(admin.StackedInline):
 @admin.register(Publication)
 class PublicationAdmin(admin.ModelAdmin):
 
-    list_display = ("id", "publication_type", "get_authors")
-    
-    # form = ObjectAuthorsForm
+    list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 
     inlines = [
-        ObjectAuthorsInline,
+        AuthorWithoutRoleInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
         CollectionInline,
     ]
-    
-    def save_model(self, request, obj, form, change):
-        if not change:
-            obj_authors = ObjectAuthors.objects.create()
-            obj.authors = obj_authors
-        return super().save_model(request, obj, form, change)
 
-    def get_authors(self, obj):
-        # Вспомогательный метод для отображения в списке
-        return obj.authors
+    def display_authors(self, obj):
+        """
+        Возвращает строку со всеми авторами, привязанными к этой публикации.
+        """
+        authors = Author.objects.filter(
+            content_type__model="publication", object_id=obj.id
+        )
+        # print(
+        #     f"Отладочная информация: Публикация ID={obj.id}, Найдено авторов: {authors.count()}",
+        #     flush=True,
+        # )
+        # for author in authors:
+        #     print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
+
+        author_names = [str(author.employee) for author in authors]
+        return ", ".join(author_names) if author_names else "Нет авторов"
+
+    # Добавьте короткое описание для заголовка столбца в админке
+    display_authors.short_description = "Авторы"
+    
+    def save_related(self, request, form, formsets, change):
+        """
+        Вызывается после сохранения всех инлайнов (авторов).
+        """
+        super().save_related(request, form, formsets, change)
+        
+        form.instance.total_affiliation = form.instance.calculate_total_affiliation()
+        form.instance.save(update_fields=['total_affiliation'])
 
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
@@ -75,6 +103,8 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
+                if isinstance(inline, AuthorWithoutRoleInline):
+                    filtered_formsets.append((formset, inline))
                 if (
                     (
                         isinstance(inline, ArticleInline)
@@ -93,7 +123,6 @@ class PublicationAdmin(admin.ModelAdmin):
                         and obj.publication_type == "collection-inline"
                     )
                 ):
-                    print(obj.publication_type)
                     filtered_formsets.append((formset, inline))
             return filtered_formsets
         return formsets_with_inlines
@@ -104,11 +133,13 @@ class PublicationAdmin(admin.ModelAdmin):
             "js/publication_admin.js",
         )
 
-    # Опционально: можно изменить порядок полей, чтобы publication_type был сверху
     fields = (
         "publication_type",
         "grant",
         "total_affiliation",
         "year_publication",
         "quarter_publication",
+        "foreign_work",
+        "count_foreign_work",
     )
+    readonly_fields = ("total_affiliation", "count_foreign_work")
