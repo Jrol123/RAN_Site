@@ -23,7 +23,7 @@ CREATE  TABLE schema_public.grants (
 	organization_exec    varchar(100)  NOT NULL  ,
 	organization_giver   varchar(100)  NOT NULL  ,
 	index_grant          uint2  NOT NULL  ,
-	grant_term           date  NOT NULL  ,
+	grant_term           DATE  NOT NULL  ,
 	"role"               varchar(20)  NOT NULL  ,
 	url                  varchar(255)    ,
 	CONSTRAINT pk_grants PRIMARY KEY ( id )
@@ -71,7 +71,7 @@ CREATE  TABLE schema_public.publications (
 	authors_id           integer  NOT NULL  ,
 	grant_id             integer    ,
 	total_affiliation    integer  NOT NULL  ,
-	foreign_work         varchar[]    ,
+	foreign_work         varchar[](255)    ,
 	count_foreign_work   integer DEFAULT 0 NOT NULL  ,
 	udc                  varchar(100)    ,
 	annotation           text    ,
@@ -99,7 +99,7 @@ CREATE  TABLE schema_public.scientific_guidance (
 	second_name          varchar(100)  NOT NULL  ,
 	last_name            varchar(100)  NOT NULL  ,
 	year_start           uint2  NOT NULL  ,
-	defence_date         date    ,
+	defence_date         DATE    ,
 	CONSTRAINT pk_scientific_guidance PRIMARY KEY ( id )
  );
 
@@ -122,7 +122,7 @@ CREATE  TABLE schema_public.teaching_activities (
 	auditory             varchar(255)  NOT NULL  ,
 	quartet              uint1  NOT NULL  ,
 	activity_type        varchar(127)  NOT NULL  ,
-	is_inner             boolean  NOT NULL  ,
+	is_inner             bool  NOT NULL  ,
 	organization         varchar(100)    ,
 	CONSTRAINT pk_teaching_activities PRIMARY KEY ( id )
  );
@@ -186,7 +186,7 @@ CREATE  TABLE schema_public.expertise (
 	"year"               uint2  NOT NULL  ,
 	material_type        varchar(255)  NOT NULL  ,
 	work_name            varchar(255)  NOT NULL  ,
-	is_commercial_base   boolean  NOT NULL  ,
+	is_commercial_base   bool  NOT NULL  ,
 	client_type          varchar(255)  NOT NULL  ,
 	CONSTRAINT pk_reviews_0 PRIMARY KEY ( id )
  );
@@ -221,7 +221,7 @@ CREATE  TABLE schema_public.monographs (
 	publisher            varchar(100)  NOT NULL  ,
 	authors_monographs_id integer  NOT NULL  ,
 	chapter              text    ,
-	has_stamp            boolean    ,
+	has_stamp            bool    ,
 	CONSTRAINT pk_monographs PRIMARY KEY ( publication_id )
  );
 
@@ -253,7 +253,7 @@ CREATE  TABLE schema_public.degree_work (
 	qualifying_work_id   integer  NOT NULL  ,
 	degree               varchar(100)  NOT NULL  ,
 	type_work            varchar(255)  NOT NULL  ,
-	defence_date         date  NOT NULL  ,
+	defence_date         DATE  NOT NULL  ,
 	dissertation_council_id uint1  NOT NULL  ,
 	CONSTRAINT pk_degree_work PRIMARY KEY ( qualifying_work_id ),
 	CONSTRAINT unq_degree_work_dissertation_council_id UNIQUE ( dissertation_council_id ) 
@@ -437,3 +437,4 @@ COMMENT ON COLUMN schema_public.educational_scientific_oral.school IS 'Возм�
 COMMENT ON TABLE schema_public.media_oral IS 'Рефакторинг(?)
 
 Так как то же название медиа, думаю, можно перенести в название конференции';
+
