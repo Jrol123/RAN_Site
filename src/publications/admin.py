@@ -1,9 +1,18 @@
+from django import forms
+from django.contrib.postgres.forms import DateRangeField
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminDateWidget
+from django.contrib.postgres.forms import RangeWidget
 
-from core.admin import AuthorWithoutRoleInline, AuthorFieldInline, AuthorInline
+from core.admin import AuthorFieldInline, AuthorInline, AuthorWithoutRoleInline
 from core.models import Author
 
-from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+from .models import (Article, Collection, FieldResearchReport, Monograph,
+                     Publication)
+
+
+class DateRangeForm(forms.Form):
+    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
 
 
 class ArticleInline(admin.StackedInline):
@@ -91,7 +100,9 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
-                if isinstance(inline, AuthorWithoutRoleInline) and obj.publication_type in ("collection", "article"):
+                if isinstance(
+                    inline, AuthorWithoutRoleInline
+                ) and obj.publication_type in ("collection", "article"):
                     filtered_formsets.append((formset, inline))
                 if (
                     (
