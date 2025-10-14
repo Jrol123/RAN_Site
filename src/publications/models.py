@@ -127,6 +127,10 @@ class Article(models.Model):
         null=True,
         verbose_name="Вид журнала",
     )
+    
+    class Meta:
+        verbose_name = "статья"
+        verbose_name_plural = "статьи"
 
 
 class Monograph(models.Model):
@@ -151,7 +155,7 @@ class FieldResearchReport(models.Model):
 
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
-        verbose_name = "отчёты о полевых исследованиях"
+        verbose_name_plural = "отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
