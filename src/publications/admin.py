@@ -7,12 +7,11 @@ from django.contrib.postgres.forms import RangeWidget
 from core.admin import AuthorFieldInline, AuthorInline, AuthorWithoutRoleInline
 from core.models import Author
 
-from .models import (Article, Collection, FieldResearchReport, Monograph,
-                     Publication)
+from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
-class DateRangeForm(forms.Form):
-    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
+class DateInput(forms.DateInput):
+    input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
 
 
 class ArticleInline(admin.StackedInline):
@@ -34,8 +33,17 @@ class MonographInline(admin.StackedInline):
     classes = ("monograph-inline",)
 
 
+class FieldResearchReportForm(forms.ModelForm):
+    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
+    
+    class Meta:
+        model = FieldResearchReport
+        fields = '__all__'
+
+
 class FieldResearchReportInline(admin.StackedInline):
     model = FieldResearchReport
+    form = FieldResearchReportForm
     extra = 1
     can_delete = False
 

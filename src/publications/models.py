@@ -25,7 +25,9 @@ class Publication(models.Model):
         # Суммируем обратные значения аффилиаций авторов
         authors_sum = sum(1 / author.int_affiliation for author in authors)
 
-        result = authors_sum * (authors_count / (authors_count + self.count_foreign_work))
+        result = authors_sum * (
+            authors_count / (authors_count + self.count_foreign_work)
+        )
 
         print(authors_count, authors_sum, self.count_foreign_work, result)
 
@@ -43,7 +45,7 @@ class Publication(models.Model):
         models.CharField(max_length=255),
         blank=True,
         null=True,
-        verbose_name = "Участники из других институтов",
+        verbose_name="Участники из других институтов",
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
     count_foreign_work = models.IntegerField(
@@ -127,7 +129,7 @@ class Article(models.Model):
         null=True,
         verbose_name="Вид журнала",
     )
-    
+
     class Meta:
         verbose_name = "статья"
         verbose_name_plural = "статьи"
@@ -151,7 +153,13 @@ class FieldResearchReport(models.Model):
     )
     place = models.CharField(max_length=20, verbose_name="Место")
     dates = DateRangeField(verbose_name="Даты")
-    place_with_report = models.CharField(max_length=255, null=True, blank=True, verbose_name="Где хранится отчёт", help_text="URL / архив")
+    place_with_report = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name="Где хранится отчёт",
+        help_text="URL / архив",
+    )
 
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
@@ -163,7 +171,9 @@ class Collection(models.Model):
         Publication, on_delete=models.CASCADE, primary_key=True
     )
     name_object = models.CharField(max_length=100, verbose_name="Название доклада")
-    name_conference = models.CharField(max_length=100, verbose_name="Название конференции")
+    name_conference = models.CharField(
+        max_length=100, verbose_name="Название конференции"
+    )
     count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
     count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
 
