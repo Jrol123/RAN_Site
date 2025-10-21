@@ -143,7 +143,7 @@ class PublicationAdmin(admin.ModelAdmin):
     fields = (
         "publication_type",
         "grant",
-        "total_affiliation",
+        # "total_affiliation",
         "year_publication",
         "quarter_publication",
         "foreign_work",
