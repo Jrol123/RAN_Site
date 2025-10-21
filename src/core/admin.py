@@ -8,7 +8,7 @@ from django.forms import ModelForm
 from .models import Author, Department
 
 
-class AuthorForm(ModelForm):
+class AuthorFieldForm(ModelForm):
     class Meta:
         model = Author
         fields = ("employee",)
@@ -22,7 +22,7 @@ class AuthorForm(ModelForm):
 class AuthorInlineFieldFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.form = AuthorForm
+        self.form = AuthorFieldForm
 
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
@@ -59,7 +59,7 @@ class AuthorInline(GenericTabularInline):
 
     fields = ("employee", "int_affiliation", "role")
 
-    classes = ("author-inline",)
+    classes = ("author-inline", "basic_author-inline",)
 
 
 class AuthorWithoutRoleInline(GenericTabularInline):
@@ -73,7 +73,7 @@ class AuthorWithoutRoleInline(GenericTabularInline):
         "int_affiliation",
     )
 
-    classes = ("author_no_role-inline",)
+    classes = ("author-inline", "author_no_role-inline",)
 
 
 class AuthorFieldInline(GenericTabularInline):
@@ -83,8 +83,8 @@ class AuthorFieldInline(GenericTabularInline):
     formset = AuthorInlineFieldFormset
 
     fields = ("employee",)
-    
-    classes = ("author_field-inline",)
+
+    classes = ("author-inline", "author_field-inline",)
 
 
 @admin.register(Department)

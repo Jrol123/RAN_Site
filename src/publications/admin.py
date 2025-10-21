@@ -35,10 +35,10 @@ class MonographInline(admin.StackedInline):
 
 class FieldResearchReportForm(forms.ModelForm):
     dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
-    
+
     class Meta:
         model = FieldResearchReport
-        fields = '__all__'
+        fields = "__all__"
 
 
 class FieldResearchReportInline(admin.StackedInline):
@@ -63,6 +63,8 @@ class PublicationAdmin(admin.ModelAdmin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 
+    change_form_template = "admin/publications/publication/change_form.html"
+
     inlines = [
         AuthorWithoutRoleInline,
         AuthorFieldInline,
@@ -72,6 +74,33 @@ class PublicationAdmin(admin.ModelAdmin):
         FieldResearchReportInline,
         CollectionInline,
     ]
+
+    def get_fieldsets(self, request, obj=None):
+        """Разделяем поля на две группы: до и после инлайна автора"""
+        fieldsets = (
+            (
+                "Основная информация",
+                {
+                    "fields": (
+                        "publication_type",
+                        "grant",
+                    ),
+                    # "description": "Заполните основную информацию о публикации",
+                },
+            ),
+            (
+                "Дополнительная информация",
+                {
+                    "fields": (
+                        "year_publication",
+                        "quarter_publication",
+                        "foreign_work",
+                    ),
+                    # "description": "Дополнительные параметры публикации",
+                },
+            ),
+        )
+        return fieldsets
 
     def display_authors(self, obj):
         """
