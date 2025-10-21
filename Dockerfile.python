@@ -22,7 +22,7 @@ RUN pip install --no-cache-dir poetry
 # Copy the Django project to the container
 COPY . /app/
 
-RUN chmod +x ./scripts/
+RUN chmod +x ./scripts/ && chmod +x ./scripts/*
 
 RUN poetry install
 
