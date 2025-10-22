@@ -9,6 +9,16 @@ from core.models import Author
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
+import logging
+
+logging.basicConfig(
+    filename="core.log",
+    filemode="a",
+    format="%(asctime)s,%(msecs)03d %(name)s %(levelname)s %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    level=logging.INFO,
+)
+
 
 class DateInput(forms.DateInput):
     input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
@@ -137,7 +147,6 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
-                # formset.request = request
                 if (
                     (
                         isinstance(inline, AuthorWithoutRoleInline)
