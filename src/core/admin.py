@@ -50,6 +50,10 @@ class AuthorInlineFieldFormset(BaseGenericInlineFormSet):
 
 
 class AuthorInlineFormset(BaseGenericInlineFormSet):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.form = AuthorForm
+
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
 
