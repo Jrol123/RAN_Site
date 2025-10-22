@@ -4,8 +4,6 @@ from django.contrib.contenttypes.admin import (
     GenericTabularInline,
 )
 from django.forms import ModelForm
-from django.contrib.auth import get_user_model
-
 
 from .models import Author, Department
 
@@ -15,25 +13,39 @@ class AuthorForm(ModelForm):
         model = Author
         fields = "__all__"
 
-    # Переопределяем поле, чтобы изменить его label
     def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop("request", None)
+
         super().__init__(*args, **kwargs)
+
+        if self.request and not self.instance.pk:
+            self.fields["employee"].initial = self.request.user
+
 
 class AuthorFieldForm(ModelForm):
     class Meta:
         model = Author
         fields = ("employee",)
 
-    # Переопределяем поле, чтобы изменить его label
     def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop("request", None)
+
         super().__init__(*args, **kwargs)
         self.fields["employee"].label = "составитель"
+
+        if self.request and not self.instance.pk:
+            self.fields["employee"].initial = self.request.user
 
 
 class AuthorInlineFieldFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop("request", None)
         super().__init__(*args, **kwargs)
         self.form = AuthorFieldForm
+
+    def _construct_form(self, i, **kwargs):
+        kwargs["request"] = self.request
+        return super()._construct_form(i, **kwargs)
 
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
@@ -51,8 +63,13 @@ class AuthorInlineFieldFormset(BaseGenericInlineFormSet):
 
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop("request", None)
         super().__init__(*args, **kwargs)
         self.form = AuthorForm
+
+    def _construct_form(self, i, **kwargs):
+        kwargs["request"] = self.request
+        return super()._construct_form(i, **kwargs)
 
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
@@ -79,6 +96,16 @@ class AuthorInline(GenericTabularInline):
         "basic_author-inline",
     )
 
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
+
 
 class AuthorWithoutRoleInline(GenericTabularInline):
     model = Author
@@ -96,6 +123,15 @@ class AuthorWithoutRoleInline(GenericTabularInline):
         "author_no_role-inline",
     )
 
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
 
 class AuthorFieldInline(GenericTabularInline):
@@ -111,6 +147,15 @@ class AuthorFieldInline(GenericTabularInline):
         "author_field-inline",
     )
 
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
 
 @admin.register(Department)

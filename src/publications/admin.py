@@ -137,6 +137,7 @@ class PublicationAdmin(admin.ModelAdmin):
             # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
+                # formset.request = request
                 if isinstance(
                     inline, AuthorWithoutRoleInline
                 ) and obj.publication_type in ("collection", "article"):
