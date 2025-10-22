@@ -138,9 +138,20 @@ class PublicationAdmin(admin.ModelAdmin):
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
                 # formset.request = request
-                if isinstance(
-                    inline, AuthorWithoutRoleInline
-                ) and obj.publication_type in ("collection", "article"):
+                if (
+                    (
+                        isinstance(inline, AuthorWithoutRoleInline)
+                        and obj.publication_type in ("collection", "article")
+                    )
+                    or (
+                        isinstance(inline, AuthorInline)
+                        and obj.publication_type == "monograph"
+                    )
+                    or (
+                        isinstance(inline, AuthorFieldInline)
+                        and obj.publication_type == "field_research_report"
+                    )
+                ):
                     filtered_formsets.append((formset, inline))
                 if (
                     (
