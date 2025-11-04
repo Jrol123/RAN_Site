@@ -4,9 +4,6 @@ from django.contrib.contenttypes.admin import (
     GenericTabularInline,
 )
 from django.forms import ModelForm
-from django.contrib.auth import get_user_model
-
-
 from .models import Author, Department
 
 
@@ -18,6 +15,7 @@ class AuthorForm(ModelForm):
     # Переопределяем поле, чтобы изменить его label
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
 
 class AuthorFieldForm(ModelForm):
     class Meta:
@@ -93,7 +91,6 @@ class AuthorWithoutRoleInline(GenericTabularInline):
     )
 
 
-
 class AuthorFieldInline(GenericTabularInline):
     model = Author
     extra = 1
@@ -106,7 +103,6 @@ class AuthorFieldInline(GenericTabularInline):
         "author-inline",
         "author_field-inline",
     )
-
 
 
 @admin.register(Department)
