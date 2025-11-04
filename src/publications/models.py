@@ -15,30 +15,19 @@ class Publication(models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
-    # https://github.com/Jrol123/RAN_Site/issues/10
     def calculate_total_affiliation(self) -> float:
         authors = Author.objects.filter(
             content_type__model="publication", object_id=self.id
         )
 
         authors_count = len(authors)
-        
-        sum_authors = 0
-        
-        for author in authors:
-            print("affil:", author.int_affiliation)
-            sum_authors += author.int_affiliation
-        
+
         sum_authors = sum(author.int_affiliation for author in authors)
-        print("Sum authors:", sum_authors)
-        # Суммируем обратные значения аффилиаций авторов
         self_authors_part = authors_count / sum_authors
 
         result = self_authors_part * (
             authors_count / (authors_count + self.count_foreign_work)
         )
-
-        # print(authors_count, authors_sum, self.count_foreign_work, result)
 
         return result
 
