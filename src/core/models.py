@@ -1,15 +1,20 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
-from django.db import models
 from django.contrib.postgres.fields import DateRangeField
+from django.db import models
+
 from core.fields import Uint2Field
 
 # from publications.models import Publication
 
 
 class Department(models.Model):
-    name = models.CharField(max_length=255, primary_key=True, verbose_name="Название")
+    name = models.CharField(
+        max_length=255,
+        primary_key=True,
+        verbose_name="Название",
+    )
 
     class Meta:
         verbose_name = "Департамент"

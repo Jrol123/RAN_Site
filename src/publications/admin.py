@@ -1,13 +1,13 @@
 from django import forms
-from django.contrib.postgres.forms import DateRangeField
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.postgres.forms import RangeWidget
+from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
-from core.admin import AuthorFieldInline, AuthorInline, AuthorWithoutRoleInline
+from core.admin import AuthorOnlyInline, AuthorInline, AuthorWithoutRoleInline
 from core.models import Author
 
-from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+from .models import (Article, Collection, FieldResearchReport, Monograph,
+                     Publication)
 
 
 class DateInput(forms.DateInput):
@@ -67,7 +67,7 @@ class PublicationAdmin(admin.ModelAdmin):
 
     inlines = [
         AuthorWithoutRoleInline,
-        AuthorFieldInline,
+        AuthorOnlyInline,
         AuthorInline,
         ArticleInline,
         MonographInline,
@@ -147,7 +147,7 @@ class PublicationAdmin(admin.ModelAdmin):
                         and obj.publication_type == "monograph"
                     )
                     or (
-                        isinstance(inline, AuthorFieldInline)
+                        isinstance(inline, AuthorOnlyInline)
                         and obj.publication_type == "field_research_report"
                     )
                 ):

@@ -16,6 +16,11 @@ class Publication(models.Model):
     ]
 
     def calculate_total_affiliation(self) -> float:
+        """Высчитывание `float` аффиляции
+
+        Returns:
+            float: Настоящая аффиляция объекта
+        """
         authors = Author.objects.filter(
             content_type__model="publication", object_id=self.id
         )

@@ -1,9 +1,8 @@
 from django.contrib import admin
-from django.contrib.contenttypes.admin import (
-    BaseGenericInlineFormSet,
-    GenericTabularInline,
-)
+from django.contrib.contenttypes.admin import (BaseGenericInlineFormSet,
+                                               GenericTabularInline)
 from django.forms import ModelForm
+
 from .models import Author, Department
 
 
@@ -28,7 +27,7 @@ class AuthorFieldForm(ModelForm):
         self.fields["employee"].label = "составитель"
 
 
-class AuthorInlineFieldFormset(BaseGenericInlineFormSet):
+class AuthorInlineOnlyFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.form = AuthorFieldForm
@@ -91,17 +90,17 @@ class AuthorWithoutRoleInline(GenericTabularInline):
     )
 
 
-class AuthorFieldInline(GenericTabularInline):
+class AuthorOnlyInline(GenericTabularInline):
     model = Author
     extra = 1
 
-    formset = AuthorInlineFieldFormset
+    formset = AuthorInlineOnlyFormset
 
     fields = ("employee",)
 
     classes = (
         "author-inline",
-        "author_field-inline",
+        "author_only-inline",
     )
 
 
