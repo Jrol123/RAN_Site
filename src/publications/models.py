@@ -22,11 +22,19 @@ class Publication(models.Model):
         )
 
         authors_count = len(authors)
-
+        
+        sum_authors = 0
+        
+        for author in authors:
+            print("affil:", author.int_affiliation)
+            sum_authors += author.int_affiliation
+        
+        sum_authors = sum(author.int_affiliation for author in authors)
+        print("Sum authors:", sum_authors)
         # Суммируем обратные значения аффилиаций авторов
-        authors_sum = sum(1 / author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
 
-        result = authors_sum * (
+        result = self_authors_part * (
             authors_count / (authors_count + self.count_foreign_work)
         )
 
