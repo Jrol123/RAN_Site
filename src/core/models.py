@@ -48,8 +48,8 @@ class Author(models.Model):
 
     class Meta:
         # db_table = "schema_public.authors"
-        verbose_name = "Автор работы"
-        verbose_name_plural = "Авторы работы"
+        verbose_name = "Автор работы из Вашего института"
+        verbose_name_plural = "Авторы работы из Вашего института"
         # constraints = [
         #     models.UniqueConstraint(
         #         fields=["id_object", "idx"], name="unique_author_role_per_object"

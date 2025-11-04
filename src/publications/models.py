@@ -1,7 +1,5 @@
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField
 
@@ -17,6 +15,7 @@ class Publication(models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
+    # https://github.com/Jrol123/RAN_Site/issues/10
     def calculate_total_affiliation(self) -> float:
         authors = Author.objects.filter(
             content_type__model="publication", object_id=self.id
@@ -27,7 +26,9 @@ class Publication(models.Model):
         # Суммируем обратные значения аффилиаций авторов
         authors_sum = sum(1 / author.int_affiliation for author in authors)
 
-        result = authors_sum * (authors_count / (authors_count + self.count_foreign_work))
+        result = authors_sum * (
+            authors_count / (authors_count + self.count_foreign_work)
+        )
 
         print(authors_count, authors_sum, self.count_foreign_work, result)
 
@@ -45,10 +46,12 @@ class Publication(models.Model):
         models.CharField(max_length=255),
         blank=True,
         null=True,
+        verbose_name="Участники из других институтов",
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
     count_foreign_work = models.IntegerField(
         default=0,
+        verbose_name="Количество участников из других институтов",
         # editable=False,
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
     )
@@ -128,38 +131,51 @@ class Article(models.Model):
         verbose_name="Вид журнала",
     )
 
+    class Meta:
+        verbose_name = "статья"
+        verbose_name_plural = "статьи"
+
 
 class Monograph(models.Model):
     publication = models.OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    isbn = models.CharField(max_length=20)
-    printing = Uint2Field(blank=True, null=True)
-    publisher = models.CharField(max_length=100)
-    authors_monographs_id = models.IntegerField()
-    chapter = models.TextField(blank=True, null=True)
-    has_stamp = models.BooleanField(blank=True, null=True)
+    isbn = models.CharField(max_length=20, verbose_name="ISBN")
+    printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
+    publisher = models.CharField(max_length=100, verbose_name="Издатель")
+    chapter = models.TextField(blank=True, null=True, verbose_name="Раздел")
+    has_stamp = models.BooleanField(blank=True, null=True, verbose_name="Есть гриф?")
 
 
 class FieldResearchReport(models.Model):
     publication = models.OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    place = models.CharField(max_length=20)
-    dates = DateRangeField()
-    place_with_report = models.CharField(max_length=255, null=True, blank=True)
+    place = models.CharField(max_length=20, verbose_name="Место")
+    dates = DateRangeField(verbose_name="Даты")
+    place_with_report = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name="Где хранится отчёт",
+        help_text="URL / архив",
+    )
 
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
-        verbose_name = "отчёты о полевых исследованиях"
+        verbose_name_plural = "отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
     publication = models.OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    name_object = models.CharField(max_length=100)
-    name_conference = models.CharField(max_length=100)
+    name_object = models.CharField(max_length=100, verbose_name="Название доклада")
+    name_conference = models.CharField(
+        max_length=100, verbose_name="Название конференции"
+    )
+    count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
+    count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
         verbose_name = "сборник"
