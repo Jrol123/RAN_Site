@@ -15,6 +15,7 @@ class Publication(models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
+    # https://github.com/Jrol123/RAN_Site/issues/10
     def calculate_total_affiliation(self) -> float:
         authors = Author.objects.filter(
             content_type__model="publication", object_id=self.id
@@ -142,7 +143,6 @@ class Monograph(models.Model):
     isbn = models.CharField(max_length=20, verbose_name="ISBN")
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
     publisher = models.CharField(max_length=100, verbose_name="Издатель")
-    authors_monographs_id = models.IntegerField()
     chapter = models.TextField(blank=True, null=True, verbose_name="Раздел")
     has_stamp = models.BooleanField(blank=True, null=True, verbose_name="Есть гриф?")
 
