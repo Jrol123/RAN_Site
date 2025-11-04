@@ -1,9 +1,27 @@
-from django.db import models
 from django.contrib.postgres.fields import DateRangeField
+from django.db import models
+
 from core.fields import Uint1Field, Uint2Field
+from core.models import Author
 
 
 class ConferencePresentation(models.Model):
+    def calculate_total_affiliation(self) -> float:
+        authors = Author.objects.filter(
+            content_type__model="publication", object_id=self.id
+        )
+
+        authors_count = len(authors)
+
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+
+        result = self_authors_part * (
+            authors_count / (authors_count + self.count_foreign_work)
+        )
+
+        return result
+
     STATUS_CHOICES = [
         ("Международная", "Международная"),
         ("Всероссийская", "Всероссийская"),
@@ -27,20 +45,32 @@ class ConferencePresentation(models.Model):
     ]
 
     id = models.AutoField(primary_key=True)
-    conference_name = models.CharField(
-        max_length=255, verbose_name="Название"
-    )
+    conference_name = models.CharField(max_length=255, verbose_name="Название")
     place = models.CharField(max_length=255, verbose_name="Место проведения")
     dates = DateRangeField(verbose_name="Даты проведения")
-    format_event = models.CharField(max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения")
+    format_event = models.CharField(
+        max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
+    )
     format_participation = models.CharField(
-        max_length=20, choices=FORMAT_PARTICIPATION_CHOICES, verbose_name="Формат участия"
+        max_length=20,
+        choices=FORMAT_PARTICIPATION_CHOICES,
+        verbose_name="Формат участия",
     )
-    publication_type = models.CharField(max_length=20, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Формат публикации")
+    publication_type = models.CharField(
+        max_length=20,
+        choices=PUBLICATION_TYPE_CHOICES,
+        verbose_name="Формат публикации",
+    )
     status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, blank=True, null=True, verbose_name="Статус"
+        max_length=20,
+        choices=STATUS_CHOICES,
+        blank=True,
+        null=True,
+        verbose_name="Статус",
     )
-    approx_count_participants = Uint2Field(blank=True, null=True, verbose_name="Приблизительное количество участников")
+    approx_count_participants = Uint2Field(
+        blank=True, null=True, verbose_name="Приблизительное количество участников"
+    )
     url = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
