@@ -24,7 +24,7 @@ COPY . /app/
 
 RUN chmod +x ./scripts/ && chmod +x ./scripts/*
 
-RUN poetry install
+RUN poetry install --no-dev --no-cache
 
 # Expose the Django port
 EXPOSE 8000
