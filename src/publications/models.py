@@ -30,7 +30,7 @@ class Publication(models.Model):
             authors_count / (authors_count + self.count_foreign_work)
         )
 
-        print(authors_count, authors_sum, self.count_foreign_work, result)
+        # print(authors_count, authors_sum, self.count_foreign_work, result)
 
         return result
 
