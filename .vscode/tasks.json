@@ -18,12 +18,13 @@
       "command": "",
       "group": "none",
       "presentation": {
-        "reveal": "always",
-        // "panel": "dedicated",
-        // "clear": true
+        "reveal": "always"
       },
       "problemMatcher": [],
-      "dependsOn": ["Docker[Django]: Make Migrations", "Docker[Django]: Apply Migrations"],
+      "dependsOn": [
+        "Docker[Django]: Make Migrations",
+        "Docker[Django]: Apply Migrations"
+      ],
       "dependsOrder": "sequence"
     },
     {
@@ -34,23 +35,24 @@
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        // "panel": "dedicated",
         "clear": true
       },
-      "dependsOn": ["Docker[Django]: Migrate and Apply"],
+      "dependsOn": [
+        "Docker[Django]: Migrate and Apply"
+      ],
       "dependsOrder": "sequence"
     },
     {
       "label": "Docker[Django]: Make Migrations",
       "type": "shell",
       "command": "docker-compose exec web poetry run python src/manage.py makemigrations",
-      "problemMatcher": [],
+      "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Apply Migrations",
       "type": "shell",
       "command": "docker-compose exec web poetry run python src/manage.py migrate",
-      "problemMatcher": [],
+      "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Run Tests",
@@ -65,13 +67,13 @@
       "label": "Docker[Django]: Create Superuser",
       "type": "shell",
       "command": "docker-compose exec web poetry run python src/manage.py createsuperuser",
-      "problemMatcher": [],
+      "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
       "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin --email ''",
-      "problemMatcher": [],
+      "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Start Shell",
@@ -80,7 +82,8 @@
       "presentation": {
         "reveal": "always",
         "panel": "dedicated"
-      }
+      },
+      "problemMatcher": []
     },
     {
       "label": "Docker: Compose Build",
@@ -98,7 +101,9 @@
       "type": "shell",
       "command": "docker-compose up -d",
       "problemMatcher": [],
-      "dependsOn": ["Docker: Build Web Image"],
+      "dependsOn": [
+        "Docker: Build Web Image"
+      ],
       "detail": "Запуск всех сервисов в фоновом режиме"
     },
     {
@@ -144,7 +149,7 @@
         "reveal": "always",
         "panel": "dedicated"
       },
-      "problemMatcher": [],
+      "problemMatcher": []
     },
     {
       "label": "Docker: Full Restart",
@@ -172,7 +177,6 @@
     },
     {
       "label": "Docker: Restart",
-
       "type": "shell",
       "command": "",
       "problemMatcher": [],
@@ -202,7 +206,9 @@
       "label": "Docker: Test Website",
       "type": "process",
       "command": "open",
-      "args": ["http://localhost:8000"],
+      "args": [
+        "http://localhost:8000"
+      ],
       "problemMatcher": [],
       "detail": "Открыть сайт в браузере",
       "options": {
