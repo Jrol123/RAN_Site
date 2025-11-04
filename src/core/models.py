@@ -2,8 +2,9 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
-
+from django.contrib.postgres.fields import DateRangeField
 from core.fields import Uint2Field
+
 # from publications.models import Publication
 
 
@@ -18,14 +19,12 @@ class Department(models.Model):
         return f"{self.name}"
 
 
-class Author(models.Model):    
+class Author(models.Model):
     content_type = models.ForeignKey(
-        ContentType,
-        on_delete=models.CASCADE,
-        null=True, blank=True
+        ContentType, on_delete=models.CASCADE, null=True, blank=True
     )
     object_id = models.PositiveIntegerField()
-    content_object = GenericForeignKey('content_type', 'object_id')
+    content_object = GenericForeignKey("content_type", "object_id")
 
     employee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -82,7 +81,7 @@ class Grant(models.Model):
         max_length=100, verbose_name="Организация-грантодатель"
     )
     index_grant = Uint2Field(verbose_name="Индекс гранта")
-    grant_term = models.DateField(verbose_name="Сроки гранта")
+    grant_term = DateRangeField(verbose_name="Сроки гранта")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, verbose_name="Роль")
     url = models.URLField(max_length=255, blank=True, null=True)
 
