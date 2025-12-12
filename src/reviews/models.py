@@ -1,3 +1,160 @@
 from django.db import models
+from django.core.exceptions import ValidationError
+from django.contrib.postgres.fields import ArrayField, RangeField, IntegerRangeField
+from django.db.models import Q
+from core.fields import Uint1Field, Uint2Field
+import uuid
+from django_jsonform.models.fields import ArrayField
 
-# Create your models here.
+
+# Основная модель Review
+class Review(models.Model):
+    REVIEW_TYPE_CHOICES = [
+        ("scientific", "Научная"),
+        ("qualifying", "Квалификационная"),
+    ]
+    review_type = models.CharField(
+        max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
+    )
+    id = models.AutoField(primary_key=True)
+    # authors = models.ForeignKey(
+    #     ObjectAuthors,
+    #     on_delete=models.CASCADE,
+    #     db_column="authors_id",
+    #     related_name="reviews",
+    # )
+    year: Uint2Field = Uint2Field(verbose_name="Год публикации")
+
+    class Meta:
+        verbose_name = "Рецензия"
+        verbose_name_plural = "Рецензии"
+
+    def __str__(self):
+        return f"Рецензия {self.id} ({self.year})"
+
+
+# Модель ScientificWork (связана с Review через OneToOne)
+class ScientificWork(models.Model):
+    review: models.OneToOneField = models.OneToOneField(
+        Review,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="scientific_work",
+    )
+    journal: models.CharField = models.CharField(max_length=255, null=True, blank=True)
+
+    authors: ArrayField = ArrayField(
+        models.CharField(max_length=255),
+        blank=True,
+        null=True,
+        verbose_name="Авторы",
+    )
+
+    class Meta:
+        verbose_name = "Научная работа"
+        verbose_name_plural = "Научные работы"
+
+    # def __str__(self):
+    #     return f"ScientificWork for Review {self.review}"
+
+
+# Модель QualifyingWork (связана с Review через OneToOne)
+class QualifyingWork(models.Model):
+    review: models.OneToOneField = models.OneToOneField(
+        Review,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="qualifying_work",
+    )
+    author: models.CharField = models.CharField(max_length=255)
+    work_name: models.CharField = models.CharField(max_length=100)
+
+    TYPE_WORD_CHOICES = [
+        ("degree", "Диссертация"),
+        ("masters", "Магистерская"),
+    ]
+
+    class Meta:
+        verbose_name = "Квалификационная работа"
+        verbose_name_plural = "Квалификационные работы"
+
+    def __str__(self):
+        return f"QualifyingWork: {self.work_name} by {self.author}"
+
+
+# Модель DissertationCouncil (связана с DegreeWork)
+class DissertationCouncil(models.Model):
+    id = models.AutoField(primary_key=True)
+    id_council = models.IntegerField(
+        verbose_name="№ Совета", help_text="Внутренний номер совета", unique=True
+    )
+    organization: models.CharField = models.CharField(
+        max_length=100, verbose_name="Организация"
+    )
+
+    class Meta:
+        verbose_name = "Диссертационный совет"
+        verbose_name_plural = "Диссертационные советы"
+
+    def __str__(self):
+        return f"Диссертационный советэ {self.id} из {self.organization}"
+
+
+# Модель DegreeWork (наследуется от QualifyingWork)
+class DegreeWork(models.Model):
+    DEGREE_CHOICES = [
+        ("doctor", "Доктор"),
+        ("candidat", "Кандидат"),
+    ]
+
+    TYPE_WORK_CHOICES = [
+        ("Отзыв на автореферат", "Отзыв на автореферат"),
+        ("Оппонирование", "Оппонирование"),
+        (
+            "Подготовка заключения ведущей организации",
+            "Подготовка заключения ведущей организации",
+        ),
+    ]
+
+    qualifying_work: models.OneToOneField = models.OneToOneField(
+        QualifyingWork,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="degree_work",
+    )
+    degree: models.CharField = models.CharField(max_length=100, choices=DEGREE_CHOICES)
+    type_work: models.CharField = models.CharField(
+        max_length=255, choices=TYPE_WORK_CHOICES
+    )
+    defence_date: models.DateField = models.DateField()
+    dissertation_council_id = models.ForeignKey(
+        DissertationCouncil,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="dissertation_council",
+    )
+
+    class Meta:
+        verbose_name = "Диссертационная работа"
+        verbose_name_plural = "Диссертационные работы"
+
+    def __str__(self):
+        return f"DegreeWork: {self.degree} - {self.type_work}"
+
+
+# Модель MastersWork (наследуется от QualifyingWork)
+class MastersWork(models.Model):
+    qualifying_work: models.OneToOneField = models.OneToOneField(
+        QualifyingWork,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="masters_work",
+    )
+    university: models.CharField = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name = "Магистерская работа"
+        verbose_name_plural = "Магистерские работы"
+
+    def __str__(self):
+        return f"MastersWork at {self.university}"
