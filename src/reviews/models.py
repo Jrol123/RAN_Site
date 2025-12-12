@@ -41,7 +41,9 @@ class ScientificWork(models.Model):
         primary_key=True,
         related_name="scientific_work",
     )
-    journal: models.CharField = models.CharField(max_length=255, null=True, blank=True)
+    journal: models.CharField = models.CharField(
+        "Журнал", max_length=255, null=True, blank=True
+    )
 
     authors: ArrayField = ArrayField(
         models.CharField(max_length=255),
