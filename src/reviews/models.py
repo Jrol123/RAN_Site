@@ -70,12 +70,11 @@ class QualifyingWork(models.Model):
         primary_key=True,
         related_name="qualifying_work",
     )
-    author: models.CharField = models.CharField(max_length=255)
-    work_name: models.CharField = models.CharField(max_length=100)
-    
-    work_type = models.CharField(max_length=255, choices=TYPE_WORK_CHOICES)
-    
-    
+    author: models.CharField = models.CharField("Автор работы", max_length=255)
+    work_name: models.CharField = models.CharField("Название работы", max_length=100)
+    work_type: models.CharField = models.CharField(
+        "Вид работы", max_length=255, choices=TYPE_WORK_CHOICES
+    )
 
     class Meta:
         verbose_name = "Квалификационная работа"
@@ -100,7 +99,7 @@ class DissertationCouncil(models.Model):
         verbose_name_plural = "Диссертационные советы"
 
     def __str__(self):
-        return f"Диссертационный советэ {self.id} из {self.organization}"
+        return f"Диссертационный совет {self.id} из {self.organization}"
 
 
 # Модель DegreeWork (наследуется от QualifyingWork)
@@ -125,13 +124,16 @@ class DegreeWork(models.Model):
         primary_key=True,
         related_name="degree_work",
     )
-    degree: models.CharField = models.CharField(max_length=100, choices=DEGREE_CHOICES)
-    type_work: models.CharField = models.CharField(
-        max_length=255, choices=TYPE_WORK_CHOICES
+    degree: models.CharField = models.CharField(
+        "Степень", max_length=100, choices=DEGREE_CHOICES
     )
-    defence_date: models.DateField = models.DateField()
-    dissertation_council_id = models.ForeignKey(
+    type_work: models.CharField = models.CharField(
+        "Вид работы", max_length=255, choices=TYPE_WORK_CHOICES
+    )
+    defence_date: models.DateField = models.DateField("Дата защиты")
+    dissertation_council = models.ForeignKey(
         DissertationCouncil,
+        verbose_name="Диссертационный совет",
         on_delete=models.SET_NULL,
         null=True,
         related_name="dissertation_council",
@@ -153,7 +155,7 @@ class MastersWork(models.Model):
         primary_key=True,
         related_name="masters_work",
     )
-    university: models.CharField = models.CharField(max_length=100)
+    university: models.CharField = models.CharField("Университет", max_length=100)
 
     class Meta:
         verbose_name = "Магистерская работа"

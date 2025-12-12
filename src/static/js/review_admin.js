@@ -1,25 +1,32 @@
-// static/admin/js/publication_inlines.js
-django.jQuery(document).ready(function ($) {
-    function toggleInlines() {
-        var type = $('#id_publication_type').val();
-        console.log(type);
-        $('.article-inline').toggle(type === 'article');
+(function ($) {
+    $(document).ready(function () {
+        function toggleInlines() {
+            var reviewType = $('#id_review_type').val();
 
-        $('.monograph-inline').toggle(type === 'monograph');
-        $('.basic_author-inline').toggle(type === 'monograph');
+            // Показываем/скрываем инлайны научных работ
+            $('.scientific-work-inline').toggle(reviewType === 'scientific');
 
-        $('.field_research_report-inline').toggle(type === 'field_research_report');
-        $('.author_field-inline').toggle(type === 'field_research_report');
+            // Показываем/скрываем инлайны квалификационных работ
+            var qualifyingVisible = reviewType === 'qualifying';
+            $('.qualifying-work-inline').toggle(qualifyingVisible);
 
-        $('.collection-inline').toggle(type === 'collection');
+            // Если есть QualifyingWork, проверяем его тип
+            if (qualifyingVisible) {
+                var workType = $('#id_qualifying_work-0-work_type').val();
+                $('.degree-work-inline').toggle(workType === 'degree');
+                $('.masters-work-inline').toggle(workType === 'masters');
+            } else {
+                $('.degree-work-inline, .masters-work-inline').hide();
+            }
+        }
 
+        // Обработчик изменения типа рецензии
+        $('#id_review_type').change(toggleInlines);
 
-        $('.author_no_role-inline').toggle(['collection', 'article'].includes(type));
-    }
+        // Обработчик изменения типа квалификационной работы
+        $(document).on('change', '#id_qualifying_work-0-work_type', toggleInlines);
 
-    // Вызываем при загрузке страницы
-    toggleInlines();
-
-    // И при изменении поля type
-    $('#id_publication_type').change(toggleInlines);
-});
+        // Инициализация при загрузке
+        toggleInlines();
+    });
+})(django.jQuery);

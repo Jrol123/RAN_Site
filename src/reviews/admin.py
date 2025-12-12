@@ -2,6 +2,10 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from django.core.exceptions import ValidationError
+from django.utils.html import format_html
+
+from core.admin import AuthorInline
 
 from .models import (
     Review,
@@ -18,41 +22,93 @@ class DateInput(forms.DateInput):
 
 
 class ScientificWorkForm(forms.ModelForm):
-    """Форма для научной работы с валидацией"""
+    year = forms.IntegerField(
+        label="Год публикации",
+        min_value=2022,
+        max_value=2122,
+        help_text="Год публикации рецензируемой работы",
+    )
 
     class Meta:
         model = ScientificWork
-        fields = "__all__"
+        fields = ("year", "authors", "journal")
+        widgets = {
+            "authors": forms.Textarea(attrs={"rows": 3, "cols": 80}),
+        }
 
-    # def clean(self):
-    #     cleaned_data = super().clean()
-    #     authors = cleaned_data.get("authors")
-    #     journal = cleaned_data.get("journal")
+    def clean(self):
+        cleaned_data = super().clean()
+        authors = cleaned_data.get("authors")
+        journal = cleaned_data.get("journal")
 
-    #     # Проверка, что заполнено хотя бы одно поле
-    #     if not authors and not journal:
-    #         raise forms.ValidationError(
-    #             "Необходимо указать либо авторов (для монографии), "
-    #             "либо журнал (для статьи)"
-    #         )
+        if not authors and not journal:
+            raise ValidationError("Необходимо указать либо авторов, либо журнал")
 
-    # return cleaned_data
+        return cleaned_data
 
 
-class QualifyingWorkInline(admin.StackedInline):
-    """Инлайн для квалификационной работы"""
+@admin.register(ScientificWork)
+class ScientificWorkAdmin(admin.ModelAdmin):
+    form = ScientificWorkForm
+    list_display = ("get_review_id", "get_year", "get_authors_preview", "journal")
+    search_fields = ("journal",)
+    list_filter = ("review__year",)
 
-    model = QualifyingWork
-    extra = 1
-    can_delete = False
-    fields = ("author", "work_name")
+    fieldsets = (
+        (
+            "Информация о научной работе",
+            {
+                "fields": ("year", "authors", "journal"),
+                "description": "Заполните информацию о рецензируемой научной работе",
+            },
+        ),
+    )
 
-    classes = ("qualifying-work-inline",)
+    def get_review_id(self, obj):
+        return f"Рецензия #{obj.review.id}"
+
+    get_review_id.short_description = "ID рецензии"
+
+    def get_year(self, obj):
+        return obj.review.year
+
+    get_year.short_description = "Год"
+
+    def get_authors_preview(self, obj):
+        if obj.authors:
+            # Берем первых 50 символов для предпросмотра
+            return obj.authors[:50] + "..." if len(obj.authors) > 50 else obj.authors
+        return "Нет авторов"
+
+    get_authors_preview.short_description = "Авторы (предпросмотр)"
+
+    def save_model(self, request, obj, form, change):
+        """Создаем или обновляем связанный Review при сохранении ScientificWork"""
+        year = form.cleaned_data.get("year")
+
+        if not change:  # Создание нового объекта
+            # Создаем Review
+            review = Review.objects.create(review_type="scientific", year=year)
+            obj.review = review
+        else:  # Обновление существующего объекта
+            # Обновляем год в связанном Review
+            if obj.review:
+                obj.review.year = year
+                obj.review.save()
+
+        super().save_model(request, obj, form, change)
+
+    def delete_model(self, request, obj):
+        """Удаляем связанный Review при удалении ScientificWork"""
+        if obj.review:
+            obj.review.delete()
+        super().delete_model(request, obj)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("review")
 
 
 class DegreeWorkForm(forms.ModelForm):
-    """Форма для диссертационной работы"""
-
     class Meta:
         model = DegreeWork
         fields = "__all__"
@@ -62,275 +118,203 @@ class DegreeWorkForm(forms.ModelForm):
 
 
 class DegreeWorkInline(admin.StackedInline):
-    """Инлайн для диссертационной работы"""
-
     model = DegreeWork
     form = DegreeWorkForm
     extra = 1
-    can_delete = False
-    fields = ("degree", "type_work", "defence_date", "dissertation_council_id")
-
+    max_num = 1
+    can_delete = True
+    fields = (
+        "degree",
+        "type_work",
+        "defence_date",
+        "dissertation_council",
+    )
     classes = ("degree-work-inline",)
 
 
-class DissertationCouncilInline(admin.StackedInline):
-    """Инлайн для диссертационного совета"""
-
-    model = DissertationCouncil
-    extra = 1
-    can_delete = False
-    fields = ("council_id", "organization")
-
-    classes = ("dissertation-council-inline",)
+class MastersWorkForm(forms.ModelForm):
+    class Meta:
+        model = MastersWork
+        fields = "__all__"
 
 
 class MastersWorkInline(admin.StackedInline):
-    """Инлайн для магистерской работы"""
-
     model = MastersWork
+    form = MastersWorkForm
     extra = 1
-    can_delete = False
+    max_num = 1
+    can_delete = True
     fields = ("university",)
-
     classes = ("masters-work-inline",)
 
 
-class ScientificWorkInline(admin.StackedInline):
-    """Инлайн для научной работы (статья/монография)"""
+class QualifyingWorkForm(forms.ModelForm):
+    year = forms.IntegerField(
+        label="Год публикации",
+        min_value=1900,
+        max_value=2100,
+        help_text="Год публикации рецензируемой работы",
+    )
 
-    model = ScientificWork
-    form = ScientificWorkForm
-    # inlines = [MastersWorkInline]
-    extra = 1
-    can_delete = False
-    fields = ("authors", "journal")
+    class Meta:
+        model = QualifyingWork
+        fields = ("year", "work_type", "author", "work_name")
 
-    classes = ("scientific-work-inline",)
-
-
-# @admin.register(Review)
-# class ReviewAdmin(admin.ModelAdmin):
-#     """Админка для рецензий"""
-
-#     # list_display = ("id", "year", "get_review_type", "get_work_info")
-#     list_filter = ("year",)
-#     search_fields = (
-#         "scientificwork__authors",
-#         "scientificwork__journal",
-#         "qualifyingwork__author",
-#         "qualifyingwork__work_name",
-#     )
-
-#     # Шаблон для изменения формы
-#     # change_form_template = "admin/reviews/review/change_form.html"
-
-#     # Определяем инлайны
-#     inlines = [
-#         ScientificWorkInline,
-#         QualifyingWorkInline,
-#         # MastersWorkInline
-#     ]
-
-#     # def get_fieldsets(self, request, obj=None):
-#     #     """Разделяем поля на группы"""
-#     #     fieldsets = (
-#     #         (
-#     #             "Основная информация",
-#     #             {
-#     #                 "fields": ("year",),
-#     #                 "description": "Укажите год рецензии",
-#     #             },
-#     #         ),
-#     #     )
-#     #     return fieldsets
-
-#     def get_work_info(self, obj):
-#         """Возвращает информацию о работе, на которую написана рецензия"""
-#         try:
-#             if hasattr(obj, "scientificwork"):
-#                 sci_work = obj.scientificwork
-#                 if sci_work.authors:
-#                     return f"Монография: {sci_work.authors[:50]}..."
-#                 elif sci_work.journal:
-#                     return f"Статья: {sci_work.journal[:50]}..."
-#         except ScientificWork.DoesNotExist:
-#             pass
-
-#         try:
-#             if hasattr(obj, "qualifyingwork"):
-#                 qual_work = obj.qualifyingwork
-#                 return f"{qual_work.work_name[:50]}... ({qual_work.author})"
-#         except QualifyingWork.DoesNotExist:
-#             pass
-
-#         return "Не указана"
-
-#     get_work_info.short_description = "Работа"
-
-#     def get_review_type(self, obj):
-#         """Определяет тип рецензии"""
-#         if hasattr(obj, "scientificwork"):
-#             return "Научная работа"
-#         elif hasattr(obj, "qualifyingwork"):
-#             qual_work = obj.qualifyingwork
-#             if hasattr(qual_work, "degreework"):
-#                 return "Диссертация"
-#             elif hasattr(qual_work, "masterswork"):
-#                 return "Магистерская работа"
-#             return "Квалификационная работа"
-#         return "Не определен"
-
-#     get_review_type.short_description = "Тип рецензии"
-
-#     def get_formsets_with_inlines(self, request, obj=None):
-#         """Фильтруем инлайн-формы в зависимости от существующих связей"""
-#         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
-
-#         if obj:
-#             # Если есть научная работа, скрываем квалификационную и наоборот
-#             filtered_formsets = []
-
-#             has_scientific = hasattr(obj, "scientificwork")
-#             has_qualifying = hasattr(obj, "qualifyingwork")
-
-#             for formset, inline in formsets_with_inlines:
-#                 if isinstance(inline, ScientificWorkInline) and not has_qualifying:
-#                     filtered_formsets.append((formset, inline))
-#                 elif isinstance(inline, QualifyingWorkInline) and not has_scientific:
-#                     filtered_formsets.append((formset, inline))
-
-#             return filtered_formsets
-
-#         return formsets_with_inlines
-
-#     class Media:
-#         js = (
-#             "admin/js/jquery.init.js",
-#             # "js/review_admin.js",
-#         )
-
-#     # fields = ("year",)
-
-#     # def save_related(self, request, form, formsets, change):
-#     #     """
-#     #     Вызывается после сохранения всех инлайнов.
-#     #     Можно добавить дополнительную логику обработки связей.
-#     #     """
-#     #     super().save_related(request, form, formsets, change)
-
-#     # Здесь можно добавить дополнительную логику,
-#     # например, проверку корректности данных
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Если объект уже существует, заполняем поле year из связанного Review
+        if self.instance and self.instance.pk and self.instance.review:
+            self.fields["year"].initial = self.instance.review.year
 
 
 @admin.register(QualifyingWork)
 class QualifyingWorkAdmin(admin.ModelAdmin):
-    """Админка для квалификационных работ"""
+    form = QualifyingWorkForm
+    list_display = ("get_review_id", "get_year", "work_type", "author", "work_name")
+    list_filter = ("work_type", "review__year")
+    search_fields = ("author", "work_name")
 
-    # list_display = ("id", "author", "work_name", "get_review_year")
-    list_filter = ("review__year",)
-    search_fields = ("author", "work_name", "review__id")
-
-    # Определяем инлайны для связанных моделей
-    inlines = [
-        DegreeWorkInline,
-        MastersWorkInline,
-    ]
-
-    def get_review_year(self, obj):
-        """Возвращает год рецензии"""
-        return obj.review.year if obj.review else "—"
-
-    get_review_year.short_description = "Год рецензии"
+    inlines = [DegreeWorkInline, MastersWorkInline]
 
     def get_formsets_with_inlines(self, request, obj=None):
-        """Фильтруем инлайн-формы в зависимости от типа работы"""
+        """Показываем только соответствующий инлайн в зависимости от work_type"""
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
 
         if obj:
             filtered_formsets = []
-
-            has_degree = hasattr(obj, "degreework")
-            has_masters = hasattr(obj, "masterswork")
-
             for formset, inline in formsets_with_inlines:
-                if isinstance(inline, DegreeWorkInline) and not has_masters:
+                if isinstance(inline, DegreeWorkInline) and obj.work_type == "degree":
                     filtered_formsets.append((formset, inline))
-                elif isinstance(inline, MastersWorkInline) and not has_degree:
+                elif (
+                    isinstance(inline, MastersWorkInline) and obj.work_type == "masters"
+                ):
                     filtered_formsets.append((formset, inline))
-
             return filtered_formsets
 
         return formsets_with_inlines
 
-    def get_fieldsets(self, request, obj=None):
-        """Разделяем поля на группы"""
-        fieldsets = (
-            (
-                "Основная информация",
-                {
-                    "fields": ("review", "author", "work_name"),
-                    "description": "Основная информация о квалификационной работе",
-                },
-            ),
+    def get_review_id(self, obj):
+        return f"Рецензия #{obj.review.id}"
+
+    get_review_id.short_description = "ID рецензии"
+
+    def get_year(self, obj):
+        return obj.review.year
+
+    get_year.short_description = "Год"
+
+    def save_model(self, request, obj, form, change):
+        """Создаем или обновляем связанный Review при сохранении QualifyingWork"""
+        year = form.cleaned_data.get("year")
+
+        if not change:  # Создание нового объекта
+            # Создаем Review
+            review = Review.objects.create(review_type="qualifying", year=year)
+            obj.review = review
+        else:  # Обновление существующего объекта
+            # Обновляем год в связанном Review
+            if obj.review:
+                obj.review.year = year
+                obj.review.save()
+
+        super().save_model(request, obj, form, change)
+
+    def delete_model(self, request, obj):
+        """Удаляем связанный Review при удалении QualifyingWork"""
+        if obj.review:
+            obj.review.delete()
+        super().delete_model(request, obj)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("review")
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/qualifying_work_admin.js",
         )
-        return fieldsets
-
-    fields = ("review", "author", "work_name")
-
-
-# @admin.register(DegreeWork)
-class DegreeWorkAdmin(admin.ModelAdmin):
-    """Админка для диссертационных работ"""
-
-    # list_display = (
-    #     "id",
-    #     "degree",
-    #     "type_work",
-    #     "defence_date",
-    #     "dissertation_council_id",
-    #     "get_author",
-    # )
-    list_filter = ("degree", "type_work", "defence_date")
-    search_fields = ("qualifyingwork__author", "qualifyingwork__work_name")
-
-    def get_author(self, obj):
-        """Возвращает автора работы"""
-        return obj.qualifyingwork.author if obj.qualifyingwork else "—"
-
-    get_author.short_description = "Автор"
-
-    form = DegreeWorkForm
-
-
-# @admin.register(MastersWork)
-class MastersWorkAdmin(admin.ModelAdmin):
-    """Админка для магистерских работ"""
-
-    # list_display = ("id", "university", "get_author", "get_work_name")
-    list_filter = ("university",)
-    search_fields = (
-        "qualifyingwork__author",
-        "qualifyingwork__work_name",
-        "university",
-    )
-
-    def get_author(self, obj):
-        """Возвращает автора работы"""
-        return obj.qualifyingwork.author if obj.qualifyingwork else "—"
-
-    get_author.short_description = "Автор"
-
-    def get_work_name(self, obj):
-        """Возвращает название работы"""
-        return obj.qualifyingwork.work_name if obj.qualifyingwork else "—"
-
-    get_work_name.short_description = "Название работы"
 
 
 @admin.register(DissertationCouncil)
 class DissertationCouncilAdmin(admin.ModelAdmin):
-    """Админка для диссертационных советов"""
-
-    # list_display = ("council", "council_id", "organization")
+    list_display = ("id_council", "organization")
+    search_fields = ("id_council", "organization")
     list_filter = ("organization",)
-    search_fields = ("organization", "council_id")
+
+    fieldsets = (
+        (
+            "Информация о диссертационном совете",
+            {
+                "fields": ("id_council", "organization"),
+                "description": "Заполните информацию о диссертационном совете",
+            },
+        ),
+    )
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("id", "review_type", "year", "get_linked_object")
+    list_filter = ("review_type", "year")
+    search_fields = ("year",)
+    readonly_fields = ("id", "review_type", "year", "get_linked_object_link")
+
+    def get_linked_object(self, obj):
+        """Отображает связанный объект в списке"""
+        if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
+            return f"Научная работа: {obj.scientific_work.journal or 'Монография'}"
+        elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
+            return f"Квалификационная работа: {obj.qualifying_work.work_name}"
+        return "Нет связанного объекта"
+
+    get_linked_object.short_description = "Связанный объект"
+
+    def get_linked_object_link(self, obj):
+        """Ссылка на редактирование связанного объекта"""
+        if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
+            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/change/"
+            return format_html('<a href="{}">Редактировать научную работу</a>', url)
+        elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
+            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/change/"
+            return format_html(
+                '<a href="{}">Редактировать квалификационную работу</a>', url
+            )
+        return "Нет связанного объекта"
+
+    get_linked_object_link.short_description = "Действие"
+
+    def has_add_permission(self, request):
+        """Запрещаем создание Review напрямую"""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Запрещаем изменение Review напрямую"""
+        return False
+
+    fieldsets = (
+        (
+            "Информация о рецензии",
+            {
+                "fields": ("id", "review_type", "year", "get_linked_object_link"),
+            },
+        ),
+    )
+
+
+@admin.register(MastersWork)
+class MastersWorkAdmin(admin.ModelAdmin):
+    form = MastersWorkForm
+    list_display = ("get_qualifying_work", "university")
+    search_fields = (
+        "qualifying_work__author",
+        "qualifying_work__work_name",
+        "university",
+    )
+
+    def get_qualifying_work(self, obj):
+        return f"{obj.qualifying_work.work_name} ({obj.qualifying_work.author})"
+
+    get_qualifying_work.short_description = "Квалификационная работа"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("qualifying_work__review")
