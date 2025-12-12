@@ -36,19 +36,7 @@ class ScientificWorkForm(forms.ModelForm):
     #             "либо журнал (для статьи)"
     #         )
 
-        # return cleaned_data
-
-
-class ScientificWorkInline(admin.StackedInline):
-    """Инлайн для научной работы (статья/монография)"""
-
-    model = ScientificWork
-    form = ScientificWorkForm
-    extra = 1
-    can_delete = False
-    fields = ("authors", "journal")
-
-    classes = ("scientific-work-inline",)
+    # return cleaned_data
 
 
 class QualifyingWorkInline(admin.StackedInline):
@@ -107,117 +95,131 @@ class MastersWorkInline(admin.StackedInline):
     classes = ("masters-work-inline",)
 
 
-@admin.register(Review)
-class ReviewAdmin(admin.ModelAdmin):
-    """Админка для рецензий"""
+class ScientificWorkInline(admin.StackedInline):
+    """Инлайн для научной работы (статья/монография)"""
 
-    # list_display = ("id", "year", "get_review_type", "get_work_info")
-    list_filter = ("year",)
-    search_fields = (
-        "scientificwork__authors",
-        "scientificwork__journal",
-        "qualifyingwork__author",
-        "qualifyingwork__work_name",
-    )
+    model = ScientificWork
+    form = ScientificWorkForm
+    # inlines = [MastersWorkInline]
+    extra = 1
+    can_delete = False
+    fields = ("authors", "journal")
 
-    # Шаблон для изменения формы
-    # change_form_template = "admin/reviews/review/change_form.html"
+    classes = ("scientific-work-inline",)
 
-    # Определяем инлайны
-    inlines = [
-        ScientificWorkInline,
-        QualifyingWorkInline,
-    ]
 
-    # def get_fieldsets(self, request, obj=None):
-    #     """Разделяем поля на группы"""
-    #     fieldsets = (
-    #         (
-    #             "Основная информация",
-    #             {
-    #                 "fields": ("year",),
-    #                 "description": "Укажите год рецензии",
-    #             },
-    #         ),
-    #     )
-    #     return fieldsets
+# @admin.register(Review)
+# class ReviewAdmin(admin.ModelAdmin):
+#     """Админка для рецензий"""
 
-    def get_work_info(self, obj):
-        """Возвращает информацию о работе, на которую написана рецензия"""
-        try:
-            if hasattr(obj, "scientificwork"):
-                sci_work = obj.scientificwork
-                if sci_work.authors:
-                    return f"Монография: {sci_work.authors[:50]}..."
-                elif sci_work.journal:
-                    return f"Статья: {sci_work.journal[:50]}..."
-        except ScientificWork.DoesNotExist:
-            pass
+#     # list_display = ("id", "year", "get_review_type", "get_work_info")
+#     list_filter = ("year",)
+#     search_fields = (
+#         "scientificwork__authors",
+#         "scientificwork__journal",
+#         "qualifyingwork__author",
+#         "qualifyingwork__work_name",
+#     )
 
-        try:
-            if hasattr(obj, "qualifyingwork"):
-                qual_work = obj.qualifyingwork
-                return f"{qual_work.work_name[:50]}... ({qual_work.author})"
-        except QualifyingWork.DoesNotExist:
-            pass
+#     # Шаблон для изменения формы
+#     # change_form_template = "admin/reviews/review/change_form.html"
 
-        return "Не указана"
+#     # Определяем инлайны
+#     inlines = [
+#         ScientificWorkInline,
+#         QualifyingWorkInline,
+#         # MastersWorkInline
+#     ]
 
-    get_work_info.short_description = "Работа"
+#     # def get_fieldsets(self, request, obj=None):
+#     #     """Разделяем поля на группы"""
+#     #     fieldsets = (
+#     #         (
+#     #             "Основная информация",
+#     #             {
+#     #                 "fields": ("year",),
+#     #                 "description": "Укажите год рецензии",
+#     #             },
+#     #         ),
+#     #     )
+#     #     return fieldsets
 
-    def get_review_type(self, obj):
-        """Определяет тип рецензии"""
-        if hasattr(obj, "scientificwork"):
-            return "Научная работа"
-        elif hasattr(obj, "qualifyingwork"):
-            qual_work = obj.qualifyingwork
-            if hasattr(qual_work, "degreework"):
-                return "Диссертация"
-            elif hasattr(qual_work, "masterswork"):
-                return "Магистерская работа"
-            return "Квалификационная работа"
-        return "Не определен"
+#     def get_work_info(self, obj):
+#         """Возвращает информацию о работе, на которую написана рецензия"""
+#         try:
+#             if hasattr(obj, "scientificwork"):
+#                 sci_work = obj.scientificwork
+#                 if sci_work.authors:
+#                     return f"Монография: {sci_work.authors[:50]}..."
+#                 elif sci_work.journal:
+#                     return f"Статья: {sci_work.journal[:50]}..."
+#         except ScientificWork.DoesNotExist:
+#             pass
 
-    get_review_type.short_description = "Тип рецензии"
+#         try:
+#             if hasattr(obj, "qualifyingwork"):
+#                 qual_work = obj.qualifyingwork
+#                 return f"{qual_work.work_name[:50]}... ({qual_work.author})"
+#         except QualifyingWork.DoesNotExist:
+#             pass
 
-    def get_formsets_with_inlines(self, request, obj=None):
-        """Фильтруем инлайн-формы в зависимости от существующих связей"""
-        formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
+#         return "Не указана"
 
-        if obj:
-            # Если есть научная работа, скрываем квалификационную и наоборот
-            filtered_formsets = []
+#     get_work_info.short_description = "Работа"
 
-            has_scientific = hasattr(obj, "scientificwork")
-            has_qualifying = hasattr(obj, "qualifyingwork")
+#     def get_review_type(self, obj):
+#         """Определяет тип рецензии"""
+#         if hasattr(obj, "scientificwork"):
+#             return "Научная работа"
+#         elif hasattr(obj, "qualifyingwork"):
+#             qual_work = obj.qualifyingwork
+#             if hasattr(qual_work, "degreework"):
+#                 return "Диссертация"
+#             elif hasattr(qual_work, "masterswork"):
+#                 return "Магистерская работа"
+#             return "Квалификационная работа"
+#         return "Не определен"
 
-            for formset, inline in formsets_with_inlines:
-                if isinstance(inline, ScientificWorkInline) and not has_qualifying:
-                    filtered_formsets.append((formset, inline))
-                elif isinstance(inline, QualifyingWorkInline) and not has_scientific:
-                    filtered_formsets.append((formset, inline))
+#     get_review_type.short_description = "Тип рецензии"
 
-            return filtered_formsets
+#     def get_formsets_with_inlines(self, request, obj=None):
+#         """Фильтруем инлайн-формы в зависимости от существующих связей"""
+#         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
 
-        return formsets_with_inlines
+#         if obj:
+#             # Если есть научная работа, скрываем квалификационную и наоборот
+#             filtered_formsets = []
 
-    class Media:
-        js = (
-            "admin/js/jquery.init.js",
-            # "js/review_admin.js",
-        )
+#             has_scientific = hasattr(obj, "scientificwork")
+#             has_qualifying = hasattr(obj, "qualifyingwork")
 
-    # fields = ("year",)
+#             for formset, inline in formsets_with_inlines:
+#                 if isinstance(inline, ScientificWorkInline) and not has_qualifying:
+#                     filtered_formsets.append((formset, inline))
+#                 elif isinstance(inline, QualifyingWorkInline) and not has_scientific:
+#                     filtered_formsets.append((formset, inline))
 
-    # def save_related(self, request, form, formsets, change):
-    #     """
-    #     Вызывается после сохранения всех инлайнов.
-    #     Можно добавить дополнительную логику обработки связей.
-    #     """
-    #     super().save_related(request, form, formsets, change)
+#             return filtered_formsets
 
-        # Здесь можно добавить дополнительную логику,
-        # например, проверку корректности данных
+#         return formsets_with_inlines
+
+#     class Media:
+#         js = (
+#             "admin/js/jquery.init.js",
+#             # "js/review_admin.js",
+#         )
+
+#     # fields = ("year",)
+
+#     # def save_related(self, request, form, formsets, change):
+#     #     """
+#     #     Вызывается после сохранения всех инлайнов.
+#     #     Можно добавить дополнительную логику обработки связей.
+#     #     """
+#     #     super().save_related(request, form, formsets, change)
+
+#     # Здесь можно добавить дополнительную логику,
+#     # например, проверку корректности данных
 
 
 @admin.register(QualifyingWork)
@@ -276,7 +278,7 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
     fields = ("review", "author", "work_name")
 
 
-@admin.register(DegreeWork)
+# @admin.register(DegreeWork)
 class DegreeWorkAdmin(admin.ModelAdmin):
     """Админка для диссертационных работ"""
 
@@ -300,7 +302,7 @@ class DegreeWorkAdmin(admin.ModelAdmin):
     form = DegreeWorkForm
 
 
-@admin.register(MastersWork)
+# @admin.register(MastersWork)
 class MastersWorkAdmin(admin.ModelAdmin):
     """Админка для магистерских работ"""
 

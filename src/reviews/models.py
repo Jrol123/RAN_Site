@@ -60,6 +60,10 @@ class ScientificWork(models.Model):
 
 # Модель QualifyingWork (связана с Review через OneToOne)
 class QualifyingWork(models.Model):
+    TYPE_WORK_CHOICES = [
+        ("degree", "Диссертация"),
+        ("masters", "Магистерская"),
+    ]
     review: models.OneToOneField = models.OneToOneField(
         Review,
         on_delete=models.CASCADE,
@@ -68,11 +72,10 @@ class QualifyingWork(models.Model):
     )
     author: models.CharField = models.CharField(max_length=255)
     work_name: models.CharField = models.CharField(max_length=100)
-
-    TYPE_WORD_CHOICES = [
-        ("degree", "Диссертация"),
-        ("masters", "Магистерская"),
-    ]
+    
+    work_type = models.CharField(max_length=255, choices=TYPE_WORK_CHOICES)
+    
+    
 
     class Meta:
         verbose_name = "Квалификационная работа"
