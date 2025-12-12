@@ -75,7 +75,6 @@ class ScientificWorkForm(forms.ModelForm):
         label="Год публикации",
         min_value=2022,
         max_value=2122,
-        help_text="Год публикации рецензируемой работы",
     )
 
     class Meta:
@@ -85,15 +84,21 @@ class ScientificWorkForm(forms.ModelForm):
         #     "authors": forms.Textarea(attrs={"rows": 3, "cols": 80}),
         # }
 
-    def clean(self):
-        cleaned_data = super().clean()
-        authors = cleaned_data.get("authors")
-        journal = cleaned_data.get("journal")
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Если объект уже существует, заполняем поле year из связанного Review
+        if self.instance and self.instance.pk and self.instance.review:
+            self.fields["year"].initial = self.instance.review.year
 
-        if not authors and not journal:
-            raise ValidationError("Необходимо указать либо авторов, либо журнал")
+    # def clean(self):
+    #     cleaned_data = super().clean()
+    #     authors = cleaned_data.get("authors")
+    #     journal = cleaned_data.get("journal")
 
-        return cleaned_data
+    #     if not authors and not journal:
+    #         raise ValidationError("Необходимо указать либо авторов, либо журнал")
+
+    #     return cleaned_data
 
 
 @admin.register(ScientificWork)
@@ -117,7 +122,6 @@ class ScientificWorkAdmin(admin.ModelAdmin):
             "Информация о научной работе",
             {
                 "fields": ("year", "authors", "journal"),
-                "description": "Заполните информацию о рецензируемой научной работе",
             },
         ),
     )
