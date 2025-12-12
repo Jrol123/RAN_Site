@@ -15,15 +15,18 @@ class Publication(models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
+    def _get_authors(self):
+        return Author.objects.filter(
+            content_type__model="publication", object_id=self.id
+        )
+
     def calculate_total_affiliation(self) -> float:
         """Высчитывание `float` аффиляции
 
         Returns:
             float: Настоящая аффиляция объекта
         """
-        authors = Author.objects.filter(
-            content_type__model="publication", object_id=self.id
-        )
+        authors = self._get_authors()
 
         authors_count = len(authors)
 
