@@ -410,9 +410,14 @@ class ReviewAdmin(admin.ModelAdmin):
     def get_linked_object(self, obj):
         """Отображает связанный объект в списке"""
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            return f"Научная работа: {obj.scientific_work.journal or 'Монография'}"
+            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/change/"
+            text = f"Научная работа: {obj.scientific_work.journal or 'Монография'}"
+            return format_html('<a href="{}">{}</a>', url, text)
+            # return f""
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            return f"Квалификационная работа: {obj.qualifying_work.work_name}"
+            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/change/"
+            text = f"Квалификационная работа: {obj.qualifying_work.work_name}"
+            return format_html('<a href="{}">{}</a>', url, text)
         return "Нет связанного объекта"
 
     get_linked_object.short_description = "Связанный объект"
