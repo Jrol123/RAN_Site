@@ -388,7 +388,10 @@ class ReviewAdmin(admin.ModelAdmin):
 
     def get_authors_count(self, obj):
         """Количество авторов, привязанных к Review"""
-        content_type = ContentType.objects.get_for_model(obj)
+        if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
+            content_type = ContentType.objects.get_for_model(ScientificWork)
+        elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
+            content_type = ContentType.objects.get_for_model(QualifyingWork)
         return Author.objects.filter(
             content_type=content_type, object_id=obj.id
         ).count()
