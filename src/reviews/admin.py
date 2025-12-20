@@ -4,19 +4,15 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 from core.admin import AuthorInline as BaseAuthorInline
 from core.models import Author
 
-from .models import (
-    DegreeWork,
-    DissertationCouncil,
-    MastersWork,
-    QualifyingWork,
-    Review,
-    ScientificWork,
-)
+from .models import (DegreeWork, DissertationCouncil, MastersWork,
+                     QualifyingWork, Review, ScientificWork)
 
 
 class DateInput(forms.DateInput):
