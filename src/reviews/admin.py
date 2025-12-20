@@ -425,12 +425,12 @@ class ReviewAdmin(admin.ModelAdmin):
     def get_linked_object(self, obj):
         """Отображает связанный объект в списке"""
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/change/"
+            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/"
             text = f"Научная работа: {obj.scientific_work.journal or 'Монография'}"
             return format_html('<a href="{}">{}</a>', url, text)
             # return f""
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/change/"
+            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/"
             text = f"Квалификационная работа: {obj.qualifying_work.work_name}"
             return format_html('<a href="{}">{}</a>', url, text)
         return "Нет связанного объекта"
@@ -440,12 +440,12 @@ class ReviewAdmin(admin.ModelAdmin):
     def get_linked_object_link(self, obj):
         """Ссылка на редактирование связанного объекта"""
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/change/"
+            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/"
             return format_html(
                 '<a href="{}" class="button">Редактировать научную работу</a>', url
             )
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/change/"
+            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/"
             return format_html(
                 '<a href="{}" class="button">Редактировать квалификационную работу</a>',
                 url,
