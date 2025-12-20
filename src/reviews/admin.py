@@ -29,45 +29,45 @@ class ReviewAuthorInline(BaseAuthorInline):
     но отображается в админках ScientificWork и QualifyingWork
     """
 
-    def get_formset(self, request, obj=None, **kwargs):
-        """
-        Переопределяем formset, чтобы он работал с Review как content_object
-        """
-        formset = super().get_formset(request, obj, **kwargs)
+    # def get_formset(self, request, obj=None, **kwargs):
+    #     """
+    #     Переопределяем formset, чтобы он работал с Review как content_object
+    #     """
+    #     formset = super().get_formset(request, obj, **kwargs)
 
-        # Если у нас есть объект (ScientificWork или QualifyingWork), получаем связанный Review
-        if obj and hasattr(obj, "review"):
-            self.parent_obj = obj.review
-        else:
-            self.parent_obj = None
+    #     # Если у нас есть объект (ScientificWork или QualifyingWork), получаем связанный Review
+    #     if obj and hasattr(obj, "review"):
+    #         self.parent_obj = obj.review
+    #     else:
+    #         self.parent_obj = None
 
-        return formset
+    #     return formset
 
-    def save_new_instance(self, request, instance, form, commit=True):
-        """
-        Сохраняем новую запись Author, привязывая её к Review
-        """
-        if self.parent_obj:
-            # Привязываем автора к Review
-            instance.content_type = ContentType.objects.get_for_model(self.parent_obj)
-            instance.object_id = self.parent_obj.id
+    # def save_new_instance(self, request, instance, form, commit=True):
+    #     """
+    #     Сохраняем новую запись Author, привязывая её к Review
+    #     """
+    #     if self.parent_obj:
+    #         # Привязываем автора к Review
+    #         instance.content_type = ContentType.objects.get_for_model(self.parent_obj)
+    #         instance.object_id = self.parent_obj.id
 
-        if commit:
-            instance.save()
+    #     if commit:
+    #         instance.save()
 
-        form.save_m2m()
-        return instance
+    #     form.save_m2m()
+    #     return instance
 
-    def get_queryset(self, request):
-        """
-        Возвращаем авторов, привязанных к Review
-        """
-        if hasattr(self, "parent_obj") and self.parent_obj:
-            content_type = ContentType.objects.get_for_model(self.parent_obj)
-            return Author.objects.filter(
-                content_type=content_type, object_id=self.parent_obj.id
-            )
-        return Author.objects.none()
+    # def get_queryset(self, request):
+    #     """
+    #     Возвращаем авторов, привязанных к Review
+    #     """
+    #     if hasattr(self, "parent_obj") and self.parent_obj:
+    #         content_type = ContentType.objects.get_for_model(self.parent_obj)
+    #         return Author.objects.filter(
+    #             content_type=content_type, object_id=self.parent_obj.id
+    #         )
+    #     return Author.objects.none()
 
 
 class ScientificWorkForm(forms.ModelForm):
@@ -410,7 +410,7 @@ class ReviewAdmin(admin.ModelAdmin):
             return format_html(
                 "<ul>{}</ul>",
                 *[
-                    format_html("<li><a href='{}'>{}</a></li>", f"/admin/users/customuser/{author.employee.pk}", author.employee)
+                    format_html("<li><a href='{}'class='button'>{}</a></li>", f"/admin/users/customuser/{author.employee.pk}", author.employee)
                     for author in authors
                 ],
             )
