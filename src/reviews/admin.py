@@ -389,14 +389,16 @@ class ReviewAdmin(admin.ModelAdmin):
     def _get_work_content_type(self, obj):
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
             content_type = ContentType.objects.get_for_model(ScientificWork)
+            work_id = obj.scientific_work.pk
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
             content_type = ContentType.objects.get_for_model(QualifyingWork)
-        return content_type
+            work_id = obj.qualifying_work.pk
+        return content_type, work_id
 
     def get_authors(self, obj):
         """`AuthorObject` привязанные к `Review`"""
-        content_type = self._get_work_content_type(obj)
-        return Author.objects.filter(content_type=content_type, object_id=obj.id)
+        content_type, work_id = self._get_work_content_type(obj)
+        return Author.objects.filter(content_type=content_type, object_id=work_id)
 
     def get_authors_count(self, obj):
         """Количество `AuthorObject`, привязанных к `Review`"""
@@ -406,8 +408,7 @@ class ReviewAdmin(admin.ModelAdmin):
 
     def get_authors_list(self, obj):
         """Список авторов, привязанных к Review"""
-        content_type = self._get_work_content_type(obj)
-        authors = Author.objects.filter(content_type=content_type, object_id=obj.id)
+        authors = self.get_authors(obj)
         if authors.exists():
             return format_html(
                 "<ul>{}</ul>",
