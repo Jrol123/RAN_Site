@@ -406,17 +406,18 @@ class ReviewAdmin(admin.ModelAdmin):
         """Список авторов, привязанных к Review"""
         authors = self.get_authors(obj)
         if authors.exists():
-            return format_html(
-                "<ul>{}</ul>",
-                *[
-                    format_html(
-                        "<li><a href='{}'class='button'>{}</a></li>",
-                        f"/admin/users/customuser/{author.employee.pk}",
-                        author.employee,
-                    )
-                    for author in authors
-                ],
-            )
+            author_items = []
+            for author in authors:
+                if hasattr(author, 'employee') and author.employee:
+                    url = reverse('admin:users_customuser_change', args=[author.employee.pk])
+                    item_html = f'<li><a href="{url}">{author.employee}</a></li>'
+                else:
+                    item_html = f'<li>{author}</li>'
+                author_items.append(item_html)
+            
+            # Объединяем все элементы в одну строку
+            all_items = "".join(author_items)
+            return mark_safe(f"<ul>{all_items}</ul>")
         return "Нет авторов"
 
     get_authors_list.short_description = "Авторы рецензии"
