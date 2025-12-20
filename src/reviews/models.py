@@ -1,10 +1,14 @@
+from typing import Any
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.postgres.fields import ArrayField, RangeField, IntegerRangeField
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from core.fields import Uint1Field, Uint2Field
 import uuid
 from django_jsonform.models.fields import ArrayField
+
+from core.models import Author
 
 
 # Основная модель Review
@@ -31,6 +35,19 @@ class Review(models.Model):
 
     def __str__(self):
         return f"Рецензия {self.id} ({self.year})"
+    
+    def delete(self, *args, **kwargs):        
+        if self.review_type == "scientific":
+            content_type = ContentType.objects.get_for_model(ScientificWork)
+            work_id = self.scientific_work.pk
+        elif self.review_type == "qualifying":
+            content_type = ContentType.objects.get_for_model(QualifyingWork)
+            work_id = self.qualifying_work.pk
+            
+        authors = Author.objects.filter(content_type=content_type, object_id=self.id)
+        authors.delete()
+        
+        return super().delete(*args, **kwargs)
 
 
 # Модель ScientificWork (связана с Review через OneToOne)

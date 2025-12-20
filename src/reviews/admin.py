@@ -11,8 +11,17 @@ from django.utils.safestring import mark_safe
 from core.admin import AuthorInline as BaseAuthorInline
 from core.models import Author
 
-from .models import (DegreeWork, DissertationCouncil, MastersWork,
-                     QualifyingWork, Review, ScientificWork)
+from .models import (
+    DegreeWork,
+    DissertationCouncil,
+    MastersWork,
+    QualifyingWork,
+    Review,
+    ScientificWork,
+)
+
+MIN_YEAR = 2000
+MAX_YEAR = 9999
 
 
 class DateInput(forms.DateInput):
@@ -69,8 +78,8 @@ class ReviewAuthorInline(BaseAuthorInline):
 class ScientificWorkForm(forms.ModelForm):
     year = forms.IntegerField(
         label="Год публикации",
-        min_value=2022,
-        max_value=2122,
+        min_value=MIN_YEAR,
+        max_value=MAX_YEAR,
     )
 
     class Meta:
@@ -189,9 +198,24 @@ class ScientificWorkAdmin(admin.ModelAdmin):
         if obj.review:
             obj.review.delete()
         super().delete_model(request, obj)
+        
+    def delete_queryset(self, request, queryset):
+        """
+        Удаляем несколько объектов Review и всех связанных авторов
+        (при массовом удалении из админки)
+        """
+        for obj in queryset:
+            content_type = ContentType.objects.get_for_model(obj)
+            Author.objects.filter(
+                content_type=content_type,
+                object_id=obj.id
+            ).delete()
+        
+        # Удаляем все Review
+        super().delete_queryset(request, queryset)
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("review")
+    # def get_queryset(self, request):
+    #     return super().get_queryset(request).select_related("review")
 
 
 class DegreeWorkForm(forms.ModelForm):
@@ -237,8 +261,8 @@ class MastersWorkInline(admin.StackedInline):
 class QualifyingWorkForm(forms.ModelForm):
     year = forms.IntegerField(
         label="Год публикации",
-        min_value=1900,
-        max_value=2100,
+        min_value=MIN_YEAR,
+        max_value=MAX_YEAR,
         help_text="Год публикации рецензируемой работы",
     )
 
@@ -408,13 +432,15 @@ class ReviewAdmin(admin.ModelAdmin):
         if authors.exists():
             author_items = []
             for author in authors:
-                if hasattr(author, 'employee') and author.employee:
-                    url = reverse('admin:users_customuser_change', args=[author.employee.pk])
+                if hasattr(author, "employee") and author.employee:
+                    url = reverse(
+                        "admin:users_customuser_change", args=[author.employee.pk]
+                    )
                     item_html = f'<li><a href="{url}">{author.employee}</a></li>'
                 else:
-                    item_html = f'<li>{author}</li>'
+                    item_html = f"<li>{author}</li>"
                 author_items.append(item_html)
-            
+
             # Объединяем все элементы в одну строку
             all_items = "".join(author_items)
             return mark_safe(f"<ul>{all_items}</ul>")
