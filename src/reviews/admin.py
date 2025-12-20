@@ -1,8 +1,8 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.forms import DateRangeField, RangeWidget
 from django.core.exceptions import ValidationError
 from django.utils.html import format_html
 
@@ -10,12 +10,12 @@ from core.admin import AuthorInline as BaseAuthorInline
 from core.models import Author
 
 from .models import (
-    Review,
-    ScientificWork,
-    QualifyingWork,
     DegreeWork,
     DissertationCouncil,
     MastersWork,
+    QualifyingWork,
+    Review,
+    ScientificWork,
 )
 
 
@@ -458,7 +458,7 @@ class ReviewAdmin(admin.ModelAdmin):
             "Авторы рецензии",
             {
                 "fields": ("get_authors_list",),
-                "classes": ("collapse",),
+                # "classes": ("collapse",),
             },
         ),
     )
