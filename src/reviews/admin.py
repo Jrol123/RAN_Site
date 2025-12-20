@@ -386,12 +386,16 @@ class ReviewAdmin(admin.ModelAdmin):
         "get_authors_list",
     )
 
-    def get_authors_count(self, obj):
-        """Количество авторов, привязанных к Review"""
+    def _get_work_content_type(self, obj):
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
             content_type = ContentType.objects.get_for_model(ScientificWork)
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
             content_type = ContentType.objects.get_for_model(QualifyingWork)
+        return content_type
+
+    def get_authors_count(self, obj):
+        """Количество авторов, привязанных к Review"""
+        content_type = self._get_work_content_type(obj)
         return Author.objects.filter(
             content_type=content_type, object_id=obj.id
         ).count()
@@ -400,11 +404,15 @@ class ReviewAdmin(admin.ModelAdmin):
 
     def get_authors_list(self, obj):
         """Список авторов, привязанных к Review"""
-        content_type = ContentType.objects.get_for_model(obj)
+        content_type = self._get_work_content_type(obj)
         authors = Author.objects.filter(content_type=content_type, object_id=obj.id)
         if authors.exists():
             return format_html(
-                "<ul>{}</ul>", "".join([f"<li>{author}</li>" for author in authors])
+                "<ul>{}</ul>",
+                *[
+                    format_html("<li><a href='{}'>{}</a></li>", f"/admin/users/customuser/{author.employee.pk}", author.employee)
+                    for author in authors
+                ],
             )
         return "Нет авторов"
 
