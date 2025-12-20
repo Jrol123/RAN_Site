@@ -393,12 +393,14 @@ class ReviewAdmin(admin.ModelAdmin):
             content_type = ContentType.objects.get_for_model(QualifyingWork)
         return content_type
 
-    def get_authors_count(self, obj):
-        """Количество авторов, привязанных к Review"""
+    def get_authors(self, obj):
+        """`AuthorObject` привязанные к `Review`"""
         content_type = self._get_work_content_type(obj)
-        return Author.objects.filter(
-            content_type=content_type, object_id=obj.id
-        ).count()
+        return Author.objects.filter(content_type=content_type, object_id=obj.id)
+
+    def get_authors_count(self, obj):
+        """Количество `AuthorObject`, привязанных к `Review`"""
+        return self.get_authors(obj).count()
 
     get_authors_count.short_description = "Кол-во авторов"
 
