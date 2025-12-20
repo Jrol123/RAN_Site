@@ -412,7 +412,11 @@ class ReviewAdmin(admin.ModelAdmin):
             return format_html(
                 "<ul>{}</ul>",
                 *[
-                    format_html("<li><a href='{}'class='button'>{}</a></li>", f"/admin/users/customuser/{author.employee.pk}", author.employee)
+                    format_html(
+                        "<li><a href='{}'class='button'>{}</a></li>",
+                        f"/admin/users/customuser/{author.employee.pk}",
+                        author.employee,
+                    )
                     for author in authors
                 ],
             )
