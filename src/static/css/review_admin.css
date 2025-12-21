@@ -1,0 +1,36 @@
+/* Стили для админки рецензий */
+
+/* Плавное появление/скрытие инлайнов */
+.inline-group {
+    transition: opacity 0.3s ease;
+}
+
+/* Стили для скрытых инлайнов */
+.inline-group.hidden {
+    display: none;
+    opacity: 0;
+}
+
+/* Стили для видимых инлайнов */
+.inline-group.visible {
+    display: block;
+    opacity: 1;
+}
+
+/* Отступы для различных типов инлайнов */
+.scientific-work-inline fieldset,
+.qualifying-work-inline fieldset,
+.degree-work-inline fieldset,
+.masters-work-inline fieldset {
+    margin-bottom: 20px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+/* Подсветка активного типа */
+.form-row.field-review_type {
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-left: 4px solid #007bff;
+}
