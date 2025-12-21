@@ -13,7 +13,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql/data
     env_file:
       - .env
     # command: psql -U ${DATABASE_USERNAME} -d ${DATABASE_NAME} -c "CREATE EXTENSION uint;"
@@ -25,9 +25,8 @@ services:
     container_name: ran_site-web
     ports:
       - "8000:8000"
-    volumes:
-      - .:/app/
-      - .:/instance:/app/instance
+    # volumes:
+    #   - django_data:/app/
     depends_on:
       - db
     environment:
@@ -44,8 +43,6 @@ services:
       DATABASE_PORT: ${DATABASE_PORT}
     env_file:
       - .env
-    # command: /bin/sh ./scripts/ServerLaunch.sh
-    # command: sh -c ServerLaunch.sh && exec "$@"
 volumes:
-    db:
+    postgres_data:
     # django_data:
