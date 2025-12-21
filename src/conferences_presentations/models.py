@@ -137,8 +137,8 @@ class Presentation(PolymorphicModel):
 
 
 class MediaPresentation(Presentation):
-    name_media: CharField = CharField(max_length=100)
-    type_media: CharField = CharField(max_length=255)
+    name_media: CharField = CharField(max_length=100, verbose_name="Название программы / передачи")
+    type_media: CharField = CharField(max_length=255, verbose_name="Вид медиа", help_text="Радио, ТВ и т.д.")
 
     class Meta:
         verbose_name = "Выступление в медиа"
@@ -146,8 +146,8 @@ class MediaPresentation(Presentation):
 
 
 class EducationalScientificPresentation(Presentation):
-    school: CharField = CharField(max_length=255)
-    auditory: CharField = CharField(max_length=255)
+    school: CharField = CharField(max_length=255, verbose_name="Школ")
+    auditory: CharField = CharField(max_length=255, verbose_name="Вид аудитории", help_text="Школьники, Родители, Учителя и т.д.")
 
     class Meta:
         verbose_name = "Выступление в школе"

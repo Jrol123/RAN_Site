@@ -1,16 +1,12 @@
+# conferences/admin.py
 from django import forms
 from django.contrib import admin
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
 from django.contrib.admin.widgets import AdminDateWidget
-from polymorphic.admin import (
-    PolymorphicInlineSupportMixin,
-    StackedPolymorphicInline,
-    PolymorphicParentModelAdmin,
-    PolymorphicChildModelAdmin,
-    PolymorphicChildModelFilter,
-)
+from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 
-from core.admin import AuthorOnlyInline, AuthorInline, AuthorWithoutRoleInline
+from core.admin import AuthorWithoutRoleInline
+
 from .models import (
     ConferencePresentation,
     Conference,
@@ -22,13 +18,8 @@ from .models import (
 )
 
 
-# class ConferencePresentationDateRangeWidget(RangeWidget):
-#     def __init__(self, attrs=None):
-#         widgets = (
-#             forms.DateInput(attrs={"type": "date"}),
-#             forms.DateInput(attrs={"type": "date"}),
-#         )
-#         super().__init__(widgets, attrs)
+class DateInput(forms.DateInput):
+    input_type = "date"
 
 
 class ConferencePresentationForm(forms.ModelForm):
@@ -43,28 +34,29 @@ class ConferenceInline(admin.StackedInline):
     model = Conference
     extra = 1
     can_delete = False
-    max_num = 1  # Только одна конференция может быть связана
+    fields = ()  # Нет дополнительных полей у Conference
 
     classes = ("conference-inline",)
 
 
-class PresentationPolymorphicInline(StackedPolymorphicInline):
+# Полиморфные инлайны для Presentation
+PRESENTATION_COMMON_FIELDS = ["presentation_type"]
+class PresentationInline(StackedPolymorphicInline):
     class MediaPresentationInline(StackedPolymorphicInline.Child):
         model = MediaPresentation
-        fields = ("name_media", "type_media")
+        fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]
 
     class EducationalScientificPresentationInline(StackedPolymorphicInline.Child):
         model = EducationalScientificPresentation
-        fields = ("school", "auditory")
+        fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]
 
     class ScientificPresentationInline(StackedPolymorphicInline.Child):
         model = ScientificPresentation
-        # Если у ScientificPresentation нет специфичных полей, можно оставить пустым
-        fields = ()
+        fields = PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей
 
     class PopScientificPresentationInline(StackedPolymorphicInline.Child):
         model = PopScientificPresentation
-        fields = ("organizer", "auditory")
+        fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]
 
     model = Presentation
     child_inlines = (
@@ -75,7 +67,8 @@ class PresentationPolymorphicInline(StackedPolymorphicInline):
     )
     extra = 1
     can_delete = False
-    max_num = 1  # Только одно выступление может быть связано
+    max_num = 1
+    
 
     classes = ("presentation-inline",)
 
@@ -88,182 +81,141 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
         "id",
         "conference_name",
         "place",
-        "get_dates_range",
+        "display_dates",
         "publication_type",
         "status",
     )
+    list_filter = ("publication_type", "status", "format_event")
+    search_fields = ("conference_name", "place")
 
-    list_filter = (
-        "publication_type",
-        "status",
-        "format_event",
-        "format_participation",
+    fieldsets = (
+        (
+            "Основная информация",
+            {
+                "fields": (
+                    "conference_name",
+                    "place",
+                    "dates",
+                    "url",
+                )
+            },
+        ),
+        (
+            "Форматы участия",
+            {
+                "fields": (
+                    "format_event",
+                    "format_participation",
+                    "publication_type",
+                )
+            },
+        ),
+        (
+            "Дополнительная информация",
+            {
+                "fields": (
+                    "status",
+                    "approx_count_participants",
+                )
+            },
+        ),
     )
 
-    search_fields = (
-        "conference_name",
-        "place",
-    )
+    inlines = [AuthorWithoutRoleInline, PresentationInline, ConferenceInline]
 
-    # change_form_template = "admin/conferences/conference_presentation/change_form.html"
-
-    inlines = [
-        AuthorWithoutRoleInline, PresentationPolymorphicInline, ConferenceInline
-    ]
-
-    def get_dates_range(self, obj):
-        """Форматирование DateRangeField для отображения в списке"""
+    def display_dates(self, obj):
+        """Отображение дат в читаемом формате"""
         if obj.dates:
             return f"{obj.dates.lower} - {obj.dates.upper}"
-        return ""
+        return "-"
 
-    get_dates_range.short_description = "Даты проведения"
-
-    def get_fieldsets(self, request, obj=None):
-        """Разделяем поля на логические группы"""
-        fieldsets = (
-            (
-                "Основная информация",
-                {
-                    "fields": (
-                        "conference_name",
-                        "place",
-                        "dates",
-                        "status",
-                    ),
-                    "description": "Основные сведения о мероприятии",
-                },
-            ),
-            (
-                "Формат проведения",
-                {
-                    "fields": (
-                        "format_event",
-                        "format_participation",
-                        "publication_type",
-                    ),
-                    "description": "Форматы проведения и участия",
-                },
-            ),
-            (
-                "Дополнительная информация",
-                {
-                    "fields": (
-                        "approx_count_participants",
-                        "url",
-                    ),
-                    "description": "Дополнительные параметры",
-                },
-            ),
-        )
-        return fieldsets
+    display_dates.short_description = "Даты проведения"
 
     def get_formsets_with_inlines(self, request, obj=None):
-        """
-        Динамически показываем нужные inline в зависимости от publication_type
-        """
+        """Динамически показываем нужные инлайны в зависимости от типа публикации"""
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
 
         if obj:
-            # Если объект уже существует, фильтруем инлайны по типу публикации
+            # Для существующего объекта фильтруем инлайны
             filtered_formsets = []
-
             for formset, inline in formsets_with_inlines:
-                # Всегда показываем инлайн авторов
-                if isinstance(
-                    inline, (AuthorWithoutRoleInline, AuthorInline, AuthorOnlyInline)
-                ):
-                    filtered_formsets.append((formset, inline))
-
-                # В зависимости от типа публикации показываем соответствующий инлайн
-                elif (
+                if (
                     isinstance(inline, ConferenceInline)
                     and obj.publication_type == "conference"
                 ):
                     filtered_formsets.append((formset, inline))
-
                 elif (
-                    isinstance(inline, PresentationPolymorphicInline)
+                    isinstance(inline, PresentationInline)
                     and obj.publication_type == "oral"
                 ):
                     filtered_formsets.append((formset, inline))
-
             return filtered_formsets
 
-        # При создании нового объекта показываем все инлайны
+        # Для нового объекта определяем по данным из запроса
+        if request.method == "POST":
+            publication_type = request.POST.get("publication_type")
+            if publication_type == "conference":
+                return [
+                    (formset, inline)
+                    for formset, inline in formsets_with_inlines
+                    if isinstance(inline, ConferenceInline)
+                ]
+            elif publication_type == "oral":
+                return [
+                    (formset, inline)
+                    for formset, inline in formsets_with_inlines
+                    if isinstance(inline, PresentationInline)
+                ]
+
         return formsets_with_inlines
 
     def save_related(self, request, form, formsets, change):
         """
-        Сохраняем связанные объекты и обновляем расчетные поля
+        Автоматически обновляем presentation_type в дочерних моделях Presentation
+        на основе выбранного подтипа
         """
         super().save_related(request, form, formsets, change)
 
-        # Здесь можно добавить расчеты, если они понадобятся
-        # Например, расчет total_affiliation из твоего комментария в модели
+        # Обновляем presentation_type для всех связанных Presentation
+        if form.instance.publication_type == "oral":
+            presentations = form.instance.ConferencePresentation  # через related_name
 
-        # Пример:
-        # form.instance.total_affiliation = form.instance.calculate_total_affiliation()
-        # form.instance.save(update_fields=["total_affiliation"])
+            if hasattr(presentations, "specific"):  # Используем полимофную связь
+                presentation = presentations.specific
+                if isinstance(presentation, MediaPresentation):
+                    presentations.presentation_type = "media"
+                elif isinstance(presentation, EducationalScientificPresentation):
+                    presentations.presentation_type = "school"
+                elif isinstance(presentation, ScientificPresentation):
+                    presentations.presentation_type = "scientific"
+                elif isinstance(presentation, PopScientificPresentation):
+                    presentations.presentation_type = "popscientific"
+                presentations.save(update_fields=["presentation_type"])
 
     class Media:
-        # css = {"all": ("css/conference_admin.css",)}
         js = (
             "admin/js/jquery.init.js",
-            "js/conference_admin.js",
+            "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
         )
+        # css = {"all": ("css/conference_admin.css",)}
 
 
-# Админки для дочерних моделей Presentation (если нужен отдельный доступ)
+# Дополнительная админка для отдельных типов Presentation (опционально)
 @admin.register(MediaPresentation)
-class MediaPresentationAdmin(PolymorphicChildModelAdmin):
-    base_model = MediaPresentation
+class MediaPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")
-    list_filter = ("type_media",)
 
 
 @admin.register(EducationalScientificPresentation)
-class EducationalScientificPresentationAdmin(PolymorphicChildModelAdmin):
-    base_model = EducationalScientificPresentation
+class EducationalScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "school", "auditory")
 
 
 @admin.register(ScientificPresentation)
-class ScientificPresentationAdmin(PolymorphicChildModelAdmin):
-    base_model = ScientificPresentation
+class ScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation",)
 
 
 @admin.register(PopScientificPresentation)
-class PopScientificPresentationAdmin(PolymorphicChildModelAdmin):
-    base_model = PopScientificPresentation
+class PopScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "organizer", "auditory")
-
-
-# Родительская админка для всех типов Presentation (опционально)
-@admin.register(Presentation)
-class PresentationParentAdmin(PolymorphicParentModelAdmin):
-    base_model = Presentation
-    child_models = (
-        MediaPresentation,
-        EducationalScientificPresentation,
-        ScientificPresentation,
-        PopScientificPresentation,
-    )
-    list_display = (
-        "conferencePresentation",
-        "presentation_type",
-        "get_conference_name",
-        "get_conference_dates",
-    )
-    list_filter = (PolymorphicChildModelFilter, "presentation_type")
-
-    def get_conference_name(self, obj):
-        return obj.conferencePresentation.conference_name
-
-    get_conference_name.short_description = "Конференция"
-
-    def get_conference_dates(self, obj):
-        return obj.conferencePresentation.dates
-
-    get_conference_dates.short_description = "Даты конференции"

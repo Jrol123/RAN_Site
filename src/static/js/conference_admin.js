@@ -2,47 +2,33 @@
     'use strict';
 
     $(document).ready(function () {
-        // Скрываем/показываем инлайны в зависимости от выбранного типа публикации
+        // Функция для показа/скрытия инлайнов в зависимости от типа публикации
         function toggleInlines() {
             var publicationType = $('#id_publication_type').val();
 
-            // Скрываем все инлайны сначала
-            $('.conference-inline').closest('.inline-group').hide();
-            $('.presentation-inline').closest('.inline-group').hide();
-
-            // Показываем нужные в зависимости от типа
             if (publicationType === 'conference') {
-                $('.conference-inline').closest('.inline-group').show();
+                console.log('conference has been chosen')
+                $('.conference-inline').show();
+                $('.presentation-inline').hide();
             } else if (publicationType === 'oral') {
-                $('.presentation-inline').closest('.inline-group').show();
+                $('.conference-inline').hide();
+                $('.presentation-inline').show();
+            } else {
+                // Если тип не выбран, скрываем все
+                $('.conference-inline, .presentation-inline').hide();
             }
         }
 
-        // Инициализация при загрузке
+        // Привязываем изменение поля publication_type
+        $('#id_publication_type').on('change', toggleInlines);
+
+        // Вызываем при загрузке страницы
         toggleInlines();
 
-        // Обновление при изменении поля
-        $('#id_publication_type').change(toggleInlines);
-
-        // Для полиморфных инлайнов - показываем только выбранный тип
-        function handlePolymorphicTypeChange() {
-            var selectedType = $(this).val();
-            var inlineDiv = $(this).closest('.inline-related');
-
-            // Скрываем все дочерние секции
-            inlineDiv.find('.polymorphic_child').hide();
-
-            // Показываем только выбранную
-            inlineDiv.find('.polymorphic_child_' + selectedType).show();
-        }
-
-        // Привязываем обработчик для селектора типа в полиморфном инлайне
-        $(document).on('change', '.polymorphic_type_selector', handlePolymorphicTypeChange);
-
-        // Инициализация при загрузке существующих полиморфных инлайнов
-        $('.polymorphic_type_selector').each(function () {
-            handlePolymorphicTypeChange.call(this);
-        });
+        // // Также обрабатываем динамически добавленные формы
+        // $(document).on('formset:added', function (event, $row, formsetName) {
+        //     toggleInlines();
+        // });
     });
 
 })(django.jQuery);
