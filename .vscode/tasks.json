@@ -4,7 +4,7 @@
     {
       "label": "Docker[Django]: Run Server",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py runserver",
+      "command": "docker-compose exec web python src/manage.py runserver",
       "group": "none",
       "presentation": {
         "reveal": "always",
@@ -30,7 +30,7 @@
     {
       "label": "Docker[Django]: Migrate and Run",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py runserver",
+      "command": "docker-compose exec web python src/manage.py runserver",
       "group": "none",
       "problemMatcher": [],
       "presentation": {
@@ -45,19 +45,19 @@
     {
       "label": "Docker[Django]: Make Migrations",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py makemigrations",
+      "command": "docker-compose exec web python src/manage.py makemigrations",
       "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Apply Migrations",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py migrate",
+      "command": "docker-compose exec web python src/manage.py migrate",
       "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Run Tests",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py test",
+      "command": "docker-compose exec web python src/manage.py test",
       "group": {
         "kind": "test",
         "isDefault": true
@@ -66,19 +66,19 @@
     {
       "label": "Docker[Django]: Create Superuser",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser",
+      "command": "docker-compose exec web python src/manage.py createsuperuser",
       "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin --email ''",
+      "command": "docker-compose exec web python src/manage.py createsuperuser --user admin --email ''",
       "problemMatcher": []
     },
     {
       "label": "Docker[Django]: Start Shell",
       "type": "shell",
-      "command": "docker-compose exec web poetry run python src/manage.py shell",
+      "command": "docker-compose exec web python src/manage.py shell",
       "presentation": {
         "reveal": "always",
         "panel": "dedicated"

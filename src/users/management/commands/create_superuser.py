@@ -1,5 +1,7 @@
 from django.core.management.base import BaseCommand
+from django.core.management import call_command
 from django.contrib.auth import get_user_model
+from core.models import Department
 import os
 
 
@@ -12,8 +14,12 @@ class Command(BaseCommand):
         if not User.objects.filter(
             username=os.getenv("SUPERUSER_USERNAME", "admin")
         ).exists():
+            call_command("create_super_department")
             User.objects.create_superuser(
                 username=os.getenv("SUPERUSER_USERNAME", "admin"),
+                department=Department.objects.filter(
+                    name=os.getenv("SUPERDEPARTMENT_NAME", "dep1")
+                ).first(),
                 email=os.getenv("SUPERUSER_EMAIL", ""),
                 password=os.getenv("SUPERUSER_PASSWORD", "123"),
             )

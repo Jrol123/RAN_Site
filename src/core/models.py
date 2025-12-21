@@ -3,6 +3,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
+from django.db.models import ForeignKey, CharField, AutoField
 
 from core.fields import Uint2Field
 
@@ -10,7 +11,7 @@ from core.fields import Uint2Field
 
 
 class Department(models.Model):
-    name = models.CharField(
+    name: CharField = CharField(
         max_length=255,
         primary_key=True,
         verbose_name="Название",
@@ -25,19 +26,19 @@ class Department(models.Model):
 
 
 class Author(models.Model):
-    content_type = models.ForeignKey(
+    content_type: ForeignKey = ForeignKey(
         ContentType, on_delete=models.CASCADE, null=True, blank=True
     )
-    object_id = models.PositiveIntegerField()
+    object_id: models.PositiveIntegerField = models.PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
 
-    employee = models.ForeignKey(
+    employee: ForeignKey = ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="author",
         verbose_name="Автор",
     )
-    department_at_moment = models.ForeignKey(
+    department_at_moment: ForeignKey = ForeignKey(
         Department,
         # to_field="name",
         on_delete=models.CASCADE,
@@ -45,10 +46,12 @@ class Author(models.Model):
         verbose_name="Департамент",
         help_text="Департамент, в котором автор был на момент работы",
     )
-    int_affiliation = models.IntegerField(
+    int_affiliation: models.IntegerField = models.IntegerField(
         default=1, verbose_name="Количество аффиляций"
     )
-    role = models.CharField(max_length=20, blank=True, null=True, verbose_name="Роль")
+    role: CharField = CharField(
+        max_length=20, blank=True, null=True, verbose_name="Роль"
+    )
 
     class Meta:
         # db_table = "schema_public.authors"
@@ -78,17 +81,19 @@ class Grant(models.Model):
         ("Руководитель", "Руководитель"),
     ]
 
-    id = models.AutoField(primary_key=True)
-    organization_exec = models.CharField(
+    id: AutoField = AutoField(primary_key=True)
+    organization_exec: CharField = CharField(
         max_length=100, verbose_name="Организация-исполнитель"
     )
-    organization_giver = models.CharField(
+    organization_giver: CharField = CharField(
         max_length=100, verbose_name="Организация-грантодатель"
     )
-    index_grant = Uint2Field(verbose_name="Индекс гранта")
-    grant_term = DateRangeField(verbose_name="Сроки гранта")
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, verbose_name="Роль")
-    url = models.URLField(max_length=255, blank=True, null=True)
+    index_grant: Uint2Field = Uint2Field(verbose_name="Индекс гранта")
+    grant_term: DateRangeField = DateRangeField(verbose_name="Сроки гранта")
+    role: CharField = CharField(
+        max_length=20, choices=ROLE_CHOICES, verbose_name="Роль"
+    )
+    url: models.URLField = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
         # db_table = "schema_public.grants"
