@@ -1,26 +1,28 @@
 from django.contrib.postgres.fields import DateRangeField
+from django.db.models import Model, OneToOneField, AutoField, CharField
 from django.db import models
+from polymorphic.models import PolymorphicModel
 
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(models.Model):
-    def calculate_total_affiliation(self) -> float:
-        authors = Author.objects.filter(
-            content_type__model="publication", object_id=self.id
-        )
+class ConferencePresentation(Model):
+    # def calculate_total_affiliation(self) -> float:
+    #     authors = Author.objects.filter(
+    #         content_type__model="publication", object_id=self.id
+    #     )
 
-        authors_count = len(authors)
+    #     authors_count = len(authors)
 
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
+    #     sum_authors = sum(author.int_affiliation for author in authors)
+    #     self_authors_part = authors_count / sum_authors
 
-        result = self_authors_part * (
-            authors_count / (authors_count + self.count_foreign_work)
-        )
+    #     result = self_authors_part * (
+    #         authors_count / (authors_count + self.count_foreign_work)
+    #     )
 
-        return result
+    #     return result
 
     STATUS_CHOICES = [
         ("Международная", "Международная"),
@@ -44,24 +46,24 @@ class ConferencePresentation(models.Model):
         ("conference", "Conference"),
     ]
 
-    id = models.AutoField(primary_key=True)
-    conference_name = models.CharField(max_length=255, verbose_name="Название")
-    place = models.CharField(max_length=255, verbose_name="Место проведения")
-    dates = DateRangeField(verbose_name="Даты проведения")
-    format_event = models.CharField(
+    id: AutoField = AutoField(primary_key=True)
+    conference_name: CharField = CharField(max_length=255, verbose_name="Название")
+    place: CharField = CharField(max_length=255, verbose_name="Место проведения")
+    dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
+    format_event: CharField = CharField(
         max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
     )
-    format_participation = models.CharField(
+    format_participation: CharField = CharField(
         max_length=20,
         choices=FORMAT_PARTICIPATION_CHOICES,
         verbose_name="Формат участия",
     )
-    publication_type = models.CharField(
+    publication_type: CharField = CharField(
         max_length=20,
         choices=PUBLICATION_TYPE_CHOICES,
         verbose_name="Формат публикации",
     )
-    status = models.CharField(
+    status: CharField = CharField(
         max_length=20,
         choices=STATUS_CHOICES,
         blank=True,
@@ -71,7 +73,7 @@ class ConferencePresentation(models.Model):
     approx_count_participants = Uint2Field(
         blank=True, null=True, verbose_name="Приблизительное количество участников"
     )
-    url = models.URLField(max_length=255, blank=True, null=True)
+    url: models.URLField = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
         # db_table = 'schema_public.conference_presentations'
@@ -101,8 +103,8 @@ class ConferencePresentation(models.Model):
         ]
 
 
-class Conference(models.Model):
-    conference_id = models.OneToOneField(
+class Conference(Model):
+    conference: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
         related_name="conference",
@@ -114,71 +116,53 @@ class Conference(models.Model):
         verbose_name_plural = "Конференции"
 
 
-class Presentation(models.Model):
-    conference_id = models.OneToOneField(
+class Presentation(PolymorphicModel):
+    conferencePresentation: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
-        related_name="presentation",
+        related_name="ConferencePresentation",
         primary_key=True,
     )
+    PRESENTATION_CHOICES = [
+        ("media", "Медиа"),
+        ("school", "Образовательное"),
+        ("scientific", "Научное"),
+        ("popscientific", "Научно-популярное"),
+    ]
+    presentation_type: CharField = CharField(max_length=50, choices=PRESENTATION_CHOICES, verbose_name="Вид выступления")
 
     class Meta:
         verbose_name = "Выступление"
         verbose_name_plural = "Выступления"
 
 
-class MediaPresentation(models.Model):
-    presentation_id = models.OneToOneField(
-        Presentation,
-        on_delete=models.CASCADE,
-        related_name="media_presentation",
-        primary_key=True,
-    )
-    name_media = models.CharField(max_length=100)
-    type_media = models.CharField(max_length=255)
+class MediaPresentation(Presentation):
+    name_media: CharField = CharField(max_length=100)
+    type_media: CharField = CharField(max_length=255)
 
     class Meta:
         verbose_name = "Выступление в медиа"
         verbose_name_plural = "Выступления в медиа"
 
 
-class EducationalScientificPresentation(models.Model):
-    presentation_id = models.OneToOneField(
-        Presentation,
-        on_delete=models.CASCADE,
-        related_name="educational_scientific_presentation",
-        primary_key=True,
-    )
-    school = models.CharField(max_length=255)
-    auditory = models.CharField(max_length=255)
+class EducationalScientificPresentation(Presentation):
+    school: CharField = CharField(max_length=255)
+    auditory: CharField = CharField(max_length=255)
 
     class Meta:
         verbose_name = "Выступление в школе"
         verbose_name_plural = "Выступления в школах"
 
 
-class ScientificPresentation(models.Model):
-    presentation_id = models.OneToOneField(
-        Presentation,
-        on_delete=models.CASCADE,
-        related_name="scientific_presentation",
-        primary_key=True,
-    )
-
+class ScientificPresentation(Presentation):
     class Meta:
         verbose_name = "Научное выступление"
         verbose_name_plural = "Научные выступления"
 
 
-class PopScientific(models.Model):
-    presentation_id = models.OneToOneField(
-        Presentation,
-        on_delete=models.CASCADE,
-        related_name="pop_scientific_presentation",
-        primary_key=True,
-    )
-    organizer = models.CharField(max_length=255)
-    auditory = models.CharField(max_length=255)
+class PopScientificPresentation(Presentation):
+    organizer: CharField = CharField(max_length=255)
+    auditory: CharField = CharField(max_length=255)
 
     class Meta:
         verbose_name = "Научно-популярное выступление"
