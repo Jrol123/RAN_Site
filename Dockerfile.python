@@ -14,7 +14,7 @@ ENV PYTHONUNBUFFERED=1
 RUN pip install --upgrade pip 
 
 # Copy the Django project  and install dependencies
-COPY pyproject.toml poetry.lock  /app/
+COPY pyproject.toml  /app/
 
 # run this command to install all dependencies 
 RUN pip install --no-cache-dir poetry
@@ -22,17 +22,13 @@ RUN pip install --no-cache-dir poetry
 # Copy the Django project to the container
 COPY . /app/
 
-RUN chmod +x ./scripts/ && chmod +x ./scripts/*
-
-RUN poetry config virtualenvs.create false && poetry install --without dev --all-extras --no-cache
+RUN poetry install
 
 # Expose the Django port
 EXPOSE 8000
 
 # Run Django’s development server
-CMD ["./scripts/ServerLaunch.sh"]
-# CMD ["ls", "-ld", "./scripts/ServerLaunch.sh"]
-# CMD ["sh", "-c", "./ServerLaunch.sh"]
+CMD ["sh", "-c", "./Docker_python.sh && exec \"$@\""]
 # CMD ["poetry", "run", "python", "src/manage.py", "runserver", "0.0.0.0:8000"]
 # RUN poetry run python src/manage.py makemigrations
 # RUN poetry run python src/manage.py migrate
