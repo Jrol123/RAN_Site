@@ -2,19 +2,20 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 
 from core.admin import AuthorWithoutRoleInline
 
 from .models import (
-    ConferencePresentation,
     Conference,
-    Presentation,
-    MediaPresentation,
+    ConferencePresentation,
     EducationalScientificPresentation,
-    ScientificPresentation,
+    MediaPresentation,
     PopScientificPresentation,
+    Presentation,
+    ScientificPresentation,
 )
 
 
@@ -41,22 +42,76 @@ class ConferenceInline(admin.StackedInline):
 
 # Полиморфные инлайны для Presentation
 PRESENTATION_COMMON_FIELDS = ["presentation_type"]
+
+
 class PresentationInline(StackedPolymorphicInline):
     class MediaPresentationInline(StackedPolymorphicInline.Child):
         model = MediaPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]
 
+        def get_fieldsets(self, request, obj=None):
+            return (
+                (None, {"fields": ("presentation_type",)}),
+                (
+                    "Медиа",
+                    {
+                        "fields": ("name_media", "type_media"),
+                        "classes": ("specific-fields", "media-fields"),
+                        "description": "Параметры",
+                    },
+                ),
+            )
+
     class EducationalScientificPresentationInline(StackedPolymorphicInline.Child):
         model = EducationalScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]
+
+        def get_fieldsets(self, request, obj=None):
+            return (
+                (None, {"fields": ("presentation_type",)}),
+                (
+                    "Образовательное",
+                    {
+                        "fields": ("school", "auditory"),
+                        "classes": ("specific-fields", "school-fields"),
+                        "description": "Параметры",
+                    },
+                ),
+            )
 
     class ScientificPresentationInline(StackedPolymorphicInline.Child):
         model = ScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей
 
+        def get_fieldsets(self, request, obj=None):
+            return (
+                (None, {"fields": ("presentation_type",)}),
+                (
+                    "Научное",
+                    {
+                        "fields": (),
+                        "classes": ("specific-fields", "scientific-fields"),
+                        "description": "Научное выступление не требует дополнительных параметров",
+                    },
+                ),
+            )
+
     class PopScientificPresentationInline(StackedPolymorphicInline.Child):
         model = PopScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]
+
+        def get_fieldsets(self, request, obj=None):
+            return (
+                (None, {"fields": ("presentation_type",)}),
+                (
+                    "Научно-популярное",
+                    {
+                        "fields": ("organizer", "auditory"),
+                        "classes": ("specific-fields", "popscientific-fields"),
+                        "description": "Параметры",
+                    },
+                ),
+            )
 
     model = Presentation
     child_inlines = (
@@ -68,7 +123,12 @@ class PresentationInline(StackedPolymorphicInline):
     extra = 1
     can_delete = False
     max_num = 1
-    
+
+    # class Media:
+    #     js = (
+    #         "admin/js/jquery.init.js",
+    #         "js/conference_admin.js",  # Основной JS файл
+    #     )
 
     classes = ("presentation-inline",)
 
@@ -191,6 +251,27 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
                 elif isinstance(presentation, PopScientificPresentation):
                     presentations.presentation_type = "popscientific"
                 presentations.save(update_fields=["presentation_type"])
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        # Добавляем mapping типов в контекст для JavaScript
+
+        if "add" not in request.path and "change" in request.path:
+            obj = context.get("original")
+            if obj and obj.publication_type == "oral":
+                # Получаем mapping ID content types
+                content_types = {}
+                for model_class in [
+                    MediaPresentation,
+                    EducationalScientificPresentation,
+                    ScientificPresentation,
+                    PopScientificPresentation,
+                ]:
+                    ct = ContentType.objects.get_for_model(model_class)
+                    content_types[model_class.__name__.lower()] = str(ct.id)
+
+                context["presentation_type_mapping"] = content_types
+
+        return super().render_change_form(request, context, *args, **kwargs)
 
     class Media:
         js = (
