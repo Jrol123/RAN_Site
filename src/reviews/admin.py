@@ -1,15 +1,10 @@
 from django import forms
 from django.contrib import admin
-from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
-from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from core.admin import AuthorInline as BaseAuthorInline
-from core.models import Author
 
 from .models import (
     DegreeWork,
@@ -76,24 +71,9 @@ class ReviewAuthorInline(BaseAuthorInline):
 
 
 class ScientificWorkForm(forms.ModelForm):
-    year = forms.IntegerField(
-        label="Год публикации",
-        min_value=MIN_YEAR,
-        max_value=MAX_YEAR,
-    )
-
     class Meta:
         model = ScientificWork
-        fields = ("year", "authors", "journal")
-        # widgets = {
-        #     "authors": forms.Textarea(attrs={"rows": 3, "cols": 80}),
-        # }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Если объект уже существует, заполняем поле year из связанного Review
-        if self.instance and self.instance.pk and self.instance.review:
-            self.fields["year"].initial = self.instance.review.year
+        fields = ("journal", "authors")
 
     # def clean(self):
     #     cleaned_data = super().clean()
@@ -101,100 +81,21 @@ class ScientificWorkForm(forms.ModelForm):
     #     journal = cleaned_data.get("journal")
 
     #     if not authors and not journal:
-    #         raise ValidationError("Необходимо указать либо авторов, либо журнал")
+    #         raise ValidationError(
+    #             "Для научной работы необходимо указать либо авторов, либо журнал"
+    #         )
 
     #     return cleaned_data
 
 
-@admin.register(ScientificWork)
-class ScientificWorkAdmin(admin.ModelAdmin):
+class ScientificWorkInline(admin.StackedInline):
+    model = ScientificWork
     form = ScientificWorkForm
-    list_display = (
-        "get_review_id",
-        "get_year",
-        "get_authors_preview",
-        "journal",
-        "get_review_authors_count",
-    )
-    search_fields = ("journal",)
-    list_filter = ("review__year",)
-
-    # Используем кастомный AuthorInline для Review
-    inlines = [ReviewAuthorInline]
-
-    fieldsets = (
-        (
-            "Информация о научной работе",
-            {
-                "fields": ("year", "authors", "journal"),
-            },
-        ),
-    )
-
-    def get_review_authors_count(self, obj):
-        """Количество авторов рецензии"""
-        obj.review.get_authors().count()
-        return 0
-
-    get_review_authors_count.short_description = "Авторов рецензии"
-
-    def get_review_id(self, obj):
-        if obj.review:
-            return f"Рецензия #{obj.review.id}"
-        return "Нет рецензии"
-
-    get_review_id.short_description = "ID рецензии"
-
-    def get_year(self, obj):
-        if obj.review:
-            return obj.review.year
-        return "Нет года"
-
-    get_year.short_description = "Год"
-
-    def get_authors_preview(self, obj):
-        if obj.authors:
-            # Берем первых 50 символов для предпросмотра
-            return obj.authors[:50] + "..." if len(obj.authors) > 50 else obj.authors
-        return "Нет авторов"
-
-    get_authors_preview.short_description = "Авторы работы"
-
-    def save_model(self, request, obj, form, change):
-        """Создаем или обновляем связанный `Review` при сохранении `ScientificWork`"""
-        year = form.cleaned_data.get("year")
-
-        if not change:  # Создание нового объекта
-            # Создаем Review
-            review = Review.objects.create(review_type="scientific", year=year)
-            obj.review = review
-        else:  # Обновление существующего объекта
-            # Обновляем год в связанном Review
-            if obj.review:
-                obj.review.year = year
-                obj.review.save()
-
-        super().save_model(request, obj, form, change)
-
-    def delete_model(self, request, obj):
-        """Удаление связанного `Review` при удалении `ScientificWork`"""
-        if obj.review:
-            obj.review.delete()
-        super().delete_model(request, obj)
-
-    def delete_queryset(self, request, queryset):
-        """
-        Удаляем несколько объектов `Review`
-        (при массовом удалении из админки)
-        """
-        for obj in queryset:
-            obj.review.delete()
-
-        # Удаляем все Review
-        super().delete_queryset(request, queryset)
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("review")
+    extra = 1
+    max_num = 1
+    can_delete = True
+    fields = ("journal", "authors")
+    classes = ("scientific-work-inline",)
 
 
 class DegreeWorkForm(forms.ModelForm):
@@ -255,104 +156,14 @@ class QualifyingWorkForm(forms.ModelForm):
             self.fields["year"].initial = self.instance.review.year
 
 
-@admin.register(QualifyingWork)
-class QualifyingWorkAdmin(admin.ModelAdmin):
+class QualifyingWorkInline(admin.StackedInline):
+    model = QualifyingWork
     form = QualifyingWorkForm
-    list_display = (
-        "get_review_id",
-        "get_year",
-        "work_type",
-        "author",
-        "work_name",
-        "get_review_authors_count",
-    )
-    list_filter = ("work_type", "review__year")
-    search_fields = ("author", "work_name")
-
-    # Используем кастомный AuthorInline для Review
-    inlines = [ReviewAuthorInline, DegreeWorkInline, MastersWorkInline]
-
-    def get_review_authors_count(self, obj):
-        """Количество авторов рецензии"""
-        return obj.review.get_authors().count()
-
-    get_review_authors_count.short_description = "Авторов рецензии"
-
-    def get_formsets_with_inlines(self, request, obj=None):
-        """Показываем только соответствующий инлайн в зависимости от work_type"""
-        formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
-
-        if obj:
-            filtered_formsets = []
-            for formset, inline in formsets_with_inlines:
-                # Всегда показываем ReviewAuthorInline
-                if isinstance(inline, ReviewAuthorInline):
-                    filtered_formsets.append((formset, inline))
-                elif isinstance(inline, DegreeWorkInline) and obj.work_type == "degree":
-                    filtered_formsets.append((formset, inline))
-                elif (
-                    isinstance(inline, MastersWorkInline) and obj.work_type == "masters"
-                ):
-                    filtered_formsets.append((formset, inline))
-            return filtered_formsets
-
-        return formsets_with_inlines
-
-    def get_review_id(self, obj):
-        if obj.review:
-            return f"Рецензия #{obj.review.id}"
-        return "Нет рецензии"
-
-    get_review_id.short_description = "ID рецензии"
-
-    def get_year(self, obj):
-        if obj.review:
-            return obj.review.year
-        return "Нет года"
-
-    get_year.short_description = "Год"
-
-    def save_model(self, request, obj, form, change):
-        """Создаем или обновляем связанный `Review` при сохранении `QualifyingWork`"""
-        year = form.cleaned_data.get("year")
-
-        if not change:  # Создание нового объекта
-            # Создаем Review
-            review = Review.objects.create(review_type="qualifying", year=year)
-            obj.review = review
-        else:  # Обновление существующего объекта
-            # Обновляем год в связанном Review
-            if obj.review:
-                obj.review.year = year
-                obj.review.save()
-
-        super().save_model(request, obj, form, change)
-
-    def delete_model(self, request, obj):
-        """Удаление связанного `Review` при удалении `QualifyingWork`"""
-        if obj.review:
-            obj.review.delete()
-        super().delete_model(request, obj)
-
-    def delete_queryset(self, request, queryset):
-        """
-        Удаляем несколько объектов `Review`
-        (при массовом удалении из админки)
-        """
-        for obj in queryset:
-            obj.review.delete()
-
-        # Удаляем все Review
-        super().delete_queryset(request, queryset)
-
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("review")
-
-    class Media:
-        js = (
-            "admin/js/jquery.init.js",
-            "js/qualifying_work_admin.js",
-        )
+    extra = 1
+    max_num = 1
+    can_delete = True
+    fields = ("work_type", "author", "work_name")
+    classes = ("qualifying-work-inline",)
 
 
 @admin.register(DissertationCouncil)
@@ -372,8 +183,21 @@ class DissertationCouncilAdmin(admin.ModelAdmin):
     )
 
 
+class ReviewForm(forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ("review_type", "year")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Делаем поле review_type обязательным при создании
+        if not self.instance.pk:
+            self.fields["review_type"].required = True
+
+
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
+    form = ReviewForm
     list_display = (
         "id",
         "review_type",
@@ -383,113 +207,125 @@ class ReviewAdmin(admin.ModelAdmin):
     )
     list_filter = ("review_type", "year")
     search_fields = ("year",)
-    readonly_fields = (
-        "id",
-        "review_type",
-        "year",
-        "get_linked_object_link",
-        "get_authors_list",
-    )
+
+    inlines = [
+        ScientificWorkInline,
+        QualifyingWorkInline,
+        DegreeWorkInline,
+        MastersWorkInline,
+    ]
+
+    # Поля, которые можно редактировать
+    fields = ("review_type", "year")
+
+    def get_inlines(self, request, obj=None):
+        """
+        Возвращаем инлайны в зависимости от типа Review
+        """
+        if not obj:
+            return [ScientificWorkInline, QualifyingWorkInline]
+
+        if obj.review_type == "scientific":
+            return [ScientificWorkInline]
+        elif obj.review_type == "qualifying":
+            return [QualifyingWorkInline, DegreeWorkInline, MastersWorkInline]
+
+        return []
+
+    def get_formsets_with_inlines(self, request, obj=None):
+        """
+        Фильтруем инлайны внутри QualifyingWork в зависимости от work_type
+        """
+        formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
+        if not obj:
+            return formsets_with_inlines
+
+        if obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
+            filtered_formsets = []
+            for formset, inline in formsets_with_inlines:
+                if isinstance(inline, ScientificWorkInline):
+                    # Не показываем ScientificWork для qualifying рецензий
+                    continue
+                elif isinstance(inline, DegreeWorkInline):
+                    # Показываем только если work_type == 'degree'
+                    if obj.qualifying_work.work_type == "degree":
+                        filtered_formsets.append((formset, inline))
+                elif isinstance(inline, MastersWorkInline):
+                    # Показываем только если work_type == 'masters'
+                    if obj.qualifying_work.work_type == "masters":
+                        filtered_formsets.append((formset, inline))
+                else:
+                    # Все остальные инлайны показываем
+                    filtered_formsets.append((formset, inline))
+
+            return filtered_formsets
+
+    def save_model(self, request, obj, form, change):
+        """Сохранение модели Review"""
+        super().save_model(request, obj, form, change)
+
+        # Если это новая рецензия и у нас уже есть inline данные,
+        # нужно связать их с этим Review
+        if not change:
+            # Эта логика будет обработана автоматически через inline forms
+            pass
+
+    def save_formset(self, request, form, formset, change):
+        """
+        Сохранение inline форм
+        """
+        instances = formset.save(commit=False)
+
+        for instance in instances:
+            if isinstance(instance, (ScientificWork, QualifyingWork)):
+                # Связываем работу с Review
+                instance.review = form.instance
+                instance.save()
+            elif isinstance(instance, (DegreeWork, MastersWork)):
+                # Для DegreeWork и MastersWork связь уже установлена через QualifyingWork
+                instance.save()
+
+        formset.save_m2m()
+
+        # Удаляем отмеченные для удаления объекты
+        for obj in formset.deleted_objects:
+            obj.delete()
 
     def get_authors_count(self, obj):
-        """Количество `AuthorObject`, привязанных к `Review`"""
+        """Количество авторов, привязанных к Review"""
         return obj.get_authors().count()
 
     get_authors_count.short_description = "Кол-во авторов"
 
-    def get_authors_list(self, obj):
-        """Список авторов, привязанных к `Review`"""
-        authors = obj.get_authors()
-        if authors.exists():
-            author_items = []
-            for author in authors:
-                if hasattr(author, "employee") and author.employee:
-                    url = reverse(
-                        "admin:users_customuser_change", args=[author.employee.pk]
-                    )
-                    item_html = f'<li><a href="{url}">{author.employee}</a></li>'
-                else:
-                    item_html = f"<li>{author}</li>"
-                author_items.append(item_html)
-
-            # Объединяем все элементы в одну строку
-            all_items = "".join(author_items)
-            return mark_safe(f"<ul>{all_items}</ul>")
-        return "Нет авторов"
-
-    get_authors_list.short_description = "Авторы рецензии"
-
     def get_linked_object(self, obj):
         """Отображает связанный объект в списке"""
         if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/"
+            url = reverse(
+                "admin:reviews_scientificwork_change", args=[obj.scientific_work.pk]
+            )
             text = f"Научная работа: {obj.scientific_work.journal or 'Монография'}"
             return format_html('<a href="{}">{}</a>', url, text)
-            # return f""
         elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/"
+            url = reverse(
+                "admin:reviews_qualifyingwork_change", args=[obj.qualifying_work.pk]
+            )
             text = f"Квалификационная работа: {obj.qualifying_work.work_name}"
             return format_html('<a href="{}">{}</a>', url, text)
         return "Нет связанного объекта"
 
     get_linked_object.short_description = "Связанный объект"
 
-    def get_linked_object_link(self, obj):
-        """Ссылка на редактирование связанного объекта"""
-        if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            url = f"/admin/reviews/scientificwork/{obj.scientific_work.pk}/"
-            return format_html(
-                '<a href="{}" class="button">Редактировать научную работу</a>', url
-            )
-        elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            url = f"/admin/reviews/qualifyingwork/{obj.qualifying_work.pk}/"
-            return format_html(
-                '<a href="{}" class="button">Редактировать квалификационную работу</a>',
-                url,
-            )
-        return "Нет связанного объекта"
-
-    get_linked_object_link.short_description = "Действие"
-
-    def has_add_permission(self, request):
-        """Запрещаем создание `Review` напрямую"""
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение `Review` напрямую"""
-        return False
-
-    fieldsets = (
-        (
-            "Информация о рецензии",
-            {
-                "fields": ("id", "review_type", "year", "get_linked_object_link"),
-            },
-        ),
-        (
-            "Авторы рецензии",
-            {
-                "fields": ("get_authors_list",),
-                # "classes": ("collapse",),
-            },
-        ),
-    )
-
-
-@admin.register(MastersWork)
-class MastersWorkAdmin(admin.ModelAdmin):
-    form = MastersWorkForm
-    list_display = ("get_qualifying_work", "university")
-    search_fields = (
-        "qualifying_work__author",
-        "qualifying_work__work_name",
-        "university",
-    )
-
-    def get_qualifying_work(self, obj):
-        return f"{obj.qualifying_work.work_name} ({obj.qualifying_work.author})"
-
-    get_qualifying_work.short_description = "Квалификационная работа"
-
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("qualifying_work__review")
+        return (
+            super()
+            .get_queryset(request)
+            .prefetch_related("scientific_work", "qualifying_work")
+        )
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/review_admin.js",  # Будет управлять видимостью инлайнов
+        )
+
+# Возможно, это поможет: https://bhomnick.net/django-admin-inlines-for-non-related-models/
