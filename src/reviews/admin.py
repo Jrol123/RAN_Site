@@ -30,8 +30,8 @@ class DateInput(forms.DateInput):
 
 class ReviewAuthorInline(BaseAuthorInline):
     """
-    Кастомный AuthorInline, который работает с Review,
-    но отображается в админках ScientificWork и QualifyingWork
+    Кастомный `AuthorInline`, который работает с `Review`,
+    но отображается в админках `ScientificWork` и `QualifyingWork`
     """
 
     # def get_formset(self, request, obj=None, **kwargs):
@@ -133,11 +133,7 @@ class ScientificWorkAdmin(admin.ModelAdmin):
 
     def get_review_authors_count(self, obj):
         """Количество авторов рецензии"""
-        if obj.review:
-            content_type = ContentType.objects.get_for_model(obj)
-            return Author.objects.filter(
-                content_type=content_type, object_id=obj.review.id
-            ).count()
+        obj.review.get_authors().count()
         return 0
 
     get_review_authors_count.short_description = "Авторов рецензии"
@@ -156,19 +152,6 @@ class ScientificWorkAdmin(admin.ModelAdmin):
 
     get_year.short_description = "Год"
 
-    def _get_work_authors(self, obj):
-        сontent_type = ContentType.objects.get_for_model(obj)
-        authors = Author.objects.filter(
-            content_type=сontent_type, object_id=obj.review.id
-        )
-        print(
-            f"Отладочная информация: Отзыв ID={obj.review.id}, Найдено авторов: {authors.count()}",
-            flush=True,
-        )
-        for author in authors:
-            print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
-        return authors
-
     def get_authors_preview(self, obj):
         if obj.authors:
             # Берем первых 50 символов для предпросмотра
@@ -178,7 +161,7 @@ class ScientificWorkAdmin(admin.ModelAdmin):
     get_authors_preview.short_description = "Авторы работы"
 
     def save_model(self, request, obj, form, change):
-        """Создаем или обновляем связанный Review при сохранении ScientificWork"""
+        """Создаем или обновляем связанный `Review` при сохранении `ScientificWork`"""
         year = form.cleaned_data.get("year")
 
         if not change:  # Создание нового объекта
@@ -194,28 +177,24 @@ class ScientificWorkAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
     def delete_model(self, request, obj):
-        """Удаляем связанный Review при удалении ScientificWork"""
+        """Удаление связанного `Review` при удалении `ScientificWork`"""
         if obj.review:
             obj.review.delete()
         super().delete_model(request, obj)
-        
+
     def delete_queryset(self, request, queryset):
         """
-        Удаляем несколько объектов Review и всех связанных авторов
+        Удаляем несколько объектов `Review`
         (при массовом удалении из админки)
         """
         for obj in queryset:
-            content_type = ContentType.objects.get_for_model(obj)
-            Author.objects.filter(
-                content_type=content_type,
-                object_id=obj.id
-            ).delete()
-        
+            obj.review.delete()
+
         # Удаляем все Review
         super().delete_queryset(request, queryset)
 
-    # def get_queryset(self, request):
-    #     return super().get_queryset(request).select_related("review")
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("review")
 
 
 class DegreeWorkForm(forms.ModelForm):
@@ -295,12 +274,7 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
 
     def get_review_authors_count(self, obj):
         """Количество авторов рецензии"""
-        if obj.review:
-            content_type = ContentType.objects.get_for_model(obj.review)
-            return Author.objects.filter(
-                content_type=content_type, object_id=obj.review.id
-            ).count()
-        return 0
+        return obj.review.get_authors().count()
 
     get_review_authors_count.short_description = "Авторов рецензии"
 
@@ -339,7 +313,7 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
     get_year.short_description = "Год"
 
     def save_model(self, request, obj, form, change):
-        """Создаем или обновляем связанный Review при сохранении QualifyingWork"""
+        """Создаем или обновляем связанный `Review` при сохранении `QualifyingWork`"""
         year = form.cleaned_data.get("year")
 
         if not change:  # Создание нового объекта
@@ -355,10 +329,21 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
     def delete_model(self, request, obj):
-        """Удаляем связанный Review при удалении QualifyingWork"""
+        """Удаление связанного `Review` при удалении `QualifyingWork`"""
         if obj.review:
             obj.review.delete()
         super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        """
+        Удаляем несколько объектов `Review`
+        (при массовом удалении из админки)
+        """
+        for obj in queryset:
+            obj.review.delete()
+
+        # Удаляем все Review
+        super().delete_queryset(request, queryset)
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("review")
@@ -406,29 +391,15 @@ class ReviewAdmin(admin.ModelAdmin):
         "get_authors_list",
     )
 
-    def _get_work_content_type(self, obj):
-        if obj.review_type == "scientific" and hasattr(obj, "scientific_work"):
-            content_type = ContentType.objects.get_for_model(ScientificWork)
-            work_id = obj.scientific_work.pk
-        elif obj.review_type == "qualifying" and hasattr(obj, "qualifying_work"):
-            content_type = ContentType.objects.get_for_model(QualifyingWork)
-            work_id = obj.qualifying_work.pk
-        return content_type, work_id
-
-    def get_authors(self, obj):
-        """`AuthorObject` привязанные к `Review`"""
-        content_type, work_id = self._get_work_content_type(obj)
-        return Author.objects.filter(content_type=content_type, object_id=work_id)
-
     def get_authors_count(self, obj):
         """Количество `AuthorObject`, привязанных к `Review`"""
-        return self.get_authors(obj).count()
+        return obj.get_authors().count()
 
     get_authors_count.short_description = "Кол-во авторов"
 
     def get_authors_list(self, obj):
-        """Список авторов, привязанных к Review"""
-        authors = self.get_authors(obj)
+        """Список авторов, привязанных к `Review`"""
+        authors = obj.get_authors()
         if authors.exists():
             author_items = []
             for author in authors:
@@ -481,11 +452,11 @@ class ReviewAdmin(admin.ModelAdmin):
     get_linked_object_link.short_description = "Действие"
 
     def has_add_permission(self, request):
-        """Запрещаем создание Review напрямую"""
+        """Запрещаем создание `Review` напрямую"""
         return False
 
     def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение Review напрямую"""
+        """Запрещаем изменение `Review` напрямую"""
         return False
 
     fieldsets = (
