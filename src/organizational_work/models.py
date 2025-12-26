@@ -1,0 +1,127 @@
+from django.contrib.postgres.fields import DateRangeField
+from django.db import models
+
+from core.fields import Uint2Field
+
+
+class OrganizationalWork(models.Model):
+    STATUS_CHOICES = [
+        ("Международная", "Международная"),
+        ("Всероссийская", "Всероссийская"),
+        ("Региональная", "Региональная"),
+    ]
+
+    FORMAT_EVENT_CHOICES = [
+        ("Очный", "Очный"),
+        ("Онлайн", "Онлайн"),
+        ("Смешанный", "Смешанный"),
+    ]
+
+    FORMAT_CATEGORY_CHOICES = [
+        ("Научная", "Научная"),
+        ("Учебная", "Учебная"),
+        ("Научно-просветительская", "Научно-просветительская"),
+    ]
+
+    WORK_TYPE_CHOICES = [
+        ("Конференция", "Конференция"),
+        ("Семинар", "Семинар"),
+        ("Лекция", "Лекция"),
+        ("Лекторий", "Лекторий"),
+        ("Выставка", "Выставка"),
+        ("Курс лекций", "Курс лекций"),
+        ("Цикл семинаров", "Цикл семинаров"),
+    ]
+
+    SCIENTIFIC_WORK_TYPE_CHOICES = [
+        ("Конференция", "Конференция"),
+        ("Семинар", "Семинар"),
+    ]
+
+    POP_SCIENTIFIC_WORK_TYPE_CHOICES = [
+        ("Лекция", "Лекция"),
+        ("Лекторий", "Лекторий"),
+        ("Выставка", "Выставка"),
+    ]
+
+    EDUCATIONAL_WORK_TYPE_CHOICES = [
+        ("Курс лекций", "Курс лекций"),
+        ("Цикл семинаров", "Цикл семинаров"),
+    ]
+
+    id: models.AutoField = models.AutoField(primary_key=True)
+    format_event: models.CharField = models.CharField(
+        max_length=100, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
+    )
+    city: models.CharField = models.CharField(
+        max_length=100, verbose_name="Город проведения"
+    )
+    dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
+    single_date: models.DateField = models.DateField(null=True, blank=True)
+    approx_count_participants = Uint2Field(
+        blank=True, null=True, verbose_name="Приблизительное количество участников"
+    )
+    status: models.CharField = models.CharField(
+        max_length=100, choices=STATUS_CHOICES, verbose_name="Статус"
+    )
+    category: models.CharField = models.CharField(
+        max_length=100, choices=FORMAT_CATEGORY_CHOICES, verbose_name="Категория"
+    )
+    work_type: models.CharField = models.CharField(
+        max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
+    )
+
+    def save(self, *args, **kwargs):
+        # Нормализуем даты перед сохранением
+        if self.dates and self.dates.lower and self.dates.upper:
+            # Если обе даты одинаковые, создаем корректный DateRange
+            if self.dates.lower == self.dates.upper:
+                print("we got the same date!")
+                self.single_date = self.dates.lower
+                # Используем тот же день для обеих границ
+                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+
+        super().save(*args, **kwargs)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(format_event__in=["Очный", "Онлайн", "Смешанный"]),
+                name="cns_format_event",
+            ),
+            models.CheckConstraint(
+                check=models.Q(
+                    status__in=["Международная", "Всероссийская", "Региональная"]
+                ),
+                name="cns_status",
+            ),
+            models.CheckConstraint(
+                check=models.Q(
+                    category__in=["Научная", "Учебная", "Научно_просветительская"]
+                ),
+                name="cns_category",
+            ),
+            models.CheckConstraint(
+                check=(
+                    ~models.Q(category="Научная")
+                    | models.Q(work_type__in=["Конференция", "Семинар"])
+                ),
+                name="cns_work_type_scientific",
+            ),
+            models.CheckConstraint(
+                check=(
+                    ~models.Q(category="Учебная")
+                    | models.Q(work_type__in=["Курс лекций", "Цикл семинаров"])
+                ),
+                name="cns_work_type_educational",
+            ),
+            models.CheckConstraint(
+                check=(
+                    ~models.Q(category="Научно-просветительская")
+                    | models.Q(work_type__in=["Лекция", "Лекторий", "Выставка"])
+                ),
+                name="cns_work_type_sciedu",
+            ),
+        ]
+        verbose_name = "Организационная работа"
+        verbose_name_plural = "Организационные работы"

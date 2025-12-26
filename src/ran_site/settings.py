@@ -10,14 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-from os import getenv
+from os import getenv, path
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
-
-BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = getenv("DJANGO_SECRET_KEY")
@@ -28,6 +26,8 @@ DEBUG = getenv("DJANGO_DEBUG") == "True"
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+ROOT_DIR = Path(__file__).resolve().parent
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -35,11 +35,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # 'DJANGO_ALLOWED_HOSTS' should be a single string of hosts with a , between each.
 # For example: 'DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1,[::1]'
-ALLOWED_HOSTS = getenv("DJANGO_ALLOWED_HOSTS","127.0.0.1").split(",")
+ALLOWED_HOSTS = getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1").split(",")
 
 # Application definition
 
 INSTALLED_APPS = [
+    "polymorphic",
     "users",
     "django.contrib.admin",
     "django.contrib.auth",
@@ -49,11 +50,18 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "publications",
-    "conferences",
-    "admin_autoregister"
+    "conferences_presentations",
+    "reviews",
+    "organizational_work",
+    "scientific_guidance",
+    "teaching_activities",
+    "field_study",
+    "expertise",
+    "admin_autoregister",
+    "django_jsonform",
 ]
 
-AUTH_USER_MODEL = 'users.CustomUser'
+AUTH_USER_MODEL = "users.CustomUser"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -70,7 +78,7 @@ ROOT_URLCONF = "ran_site.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [path.join(ROOT_DIR, "templates")],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -134,7 +142,11 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = path.join(ROOT_DIR, "static/")
+STATICFILES_DIRS = [
+    path.join(BASE_DIR, "static/"),
+]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
