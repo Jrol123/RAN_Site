@@ -4,7 +4,7 @@
     {
       "label": "Docker[Django]: Run Server",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py runserver",
+      "command": "docker-compose exec web poetry run python src/manage.py runserver",
       "group": "none",
       "presentation": {
         "reveal": "always",
@@ -13,51 +13,32 @@
       }
     },
     {
-      "label": "Docker[Django]: Migrate and Apply",
-      "type": "shell",
-      "command": "",
-      "group": "none",
-      "presentation": {
-        "reveal": "always"
-      },
-      "problemMatcher": [],
-      "dependsOn": [
-        "Docker[Django]: Make Migrations",
-        "Docker[Django]: Apply Migrations"
-      ],
-      "dependsOrder": "sequence"
-    },
-    {
       "label": "Docker[Django]: Migrate and Run",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py runserver",
+      "command": "docker-compose exec web poetry run python src/manage.py runserver",
       "group": "none",
-      "problemMatcher": [],
       "presentation": {
         "reveal": "always",
+        // "panel": "dedicated",
         "clear": true
       },
-      "dependsOn": [
-        "Docker[Django]: Migrate and Apply"
-      ],
+      "dependsOn": ["Django: Make Migrations", "Django: Apply Migrations"],
       "dependsOrder": "sequence"
     },
     {
       "label": "Docker[Django]: Make Migrations",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py makemigrations",
-      "problemMatcher": []
+      "command": "docker-compose exec web poetry run python src/manage.py makemigrations"
     },
     {
       "label": "Docker[Django]: Apply Migrations",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py migrate",
-      "problemMatcher": []
+      "command": "docker-compose exec web poetry run python src/manage.py migrate"
     },
     {
       "label": "Docker[Django]: Run Tests",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py test",
+      "command": "docker-compose exec web poetry run python src/manage.py test",
       "group": {
         "kind": "test",
         "isDefault": true
@@ -66,24 +47,23 @@
     {
       "label": "Docker[Django]: Create Superuser",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py createsuperuser",
-      "problemMatcher": []
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser",
+      "problemMatcher": [],
     },
     {
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py createsuperuser --user admin --email ''",
-      "problemMatcher": []
+      "command": "docker-compose exec web poetry run python src/manage.py createsuperuser --user admin --email ''",
+      "problemMatcher": [],
     },
     {
       "label": "Docker[Django]: Start Shell",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py shell",
+      "command": "docker-compose exec web poetry run python src/manage.py shell",
       "presentation": {
         "reveal": "always",
         "panel": "dedicated"
-      },
-      "problemMatcher": []
+      }
     },
     {
       "label": "Docker: Compose Build",
@@ -101,9 +81,7 @@
       "type": "shell",
       "command": "docker-compose up -d",
       "problemMatcher": [],
-      "dependsOn": [
-        "Docker: Build Web Image"
-      ],
+      "dependsOn": ["Docker: Build Web Image"],
       "detail": "Запуск всех сервисов в фоновом режиме"
     },
     {
@@ -149,7 +127,7 @@
         "reveal": "always",
         "panel": "dedicated"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
     },
     {
       "label": "Docker: Full Restart",
@@ -177,6 +155,7 @@
     },
     {
       "label": "Docker: Restart",
+
       "type": "shell",
       "command": "",
       "problemMatcher": [],
@@ -206,9 +185,7 @@
       "label": "Docker: Test Website",
       "type": "process",
       "command": "open",
-      "args": [
-        "http://localhost:8000"
-      ],
+      "args": ["http://localhost:8000"],
       "problemMatcher": [],
       "detail": "Открыть сайт в браузере",
       "options": {

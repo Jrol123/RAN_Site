@@ -1,4 +1,3 @@
 /.venv
-# poetry.lock
+poetry.lock
 .vscode
-.mypy_cache
