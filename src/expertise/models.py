@@ -13,32 +13,32 @@ class Expertise(Model):
         ("other", "Другое"),
     ]
 
-    def calculate_total_affiliation(self) -> float:
-        """Высчитывание `float` аффиляции
+    # def calculate_total_affiliation(self) -> float:
+    #     """Высчитывание `float` аффиляции
 
-        Returns:
-            float: Настоящая аффиляция объекта
-        """
-        authors = Author.objects.filter(
-            content_type__model="publication", object_id=self.id
-        )
+    #     Returns:
+    #         float: Настоящая аффиляция объекта
+    #     """
+    #     authors = Author.objects.filter(
+    #         content_type__model="publication", object_id=self.id
+    #     )
 
-        authors_count = len(authors)
+    #     authors_count = len(authors)
 
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
+    #     sum_authors = sum(author.int_affiliation for author in authors)
+    #     self_authors_part = authors_count / sum_authors
 
-        result = self_authors_part * (
-            authors_count / (authors_count + self.count_foreign_work)
-        )
+    #     result = self_authors_part * (
+    #         authors_count / (authors_count + self.count_foreign_work)
+    #     )
 
-        return result
+    #     return result
 
     id: AutoField = AutoField(primary_key=True)
 
-    year: Uint2Field = Uint2Field(verbose_name="Год ???", default=timezone.now().year)
     material_type: CharField = CharField(verbose_name="Тип работы")
     work_name: CharField = CharField(verbose_name="Название работы")
+    year: Uint2Field = Uint2Field(verbose_name="Год (выпуска работы?)", default=timezone.now().year)
     is_commercial_base: BooleanField = BooleanField(
         verbose_name="Сделано ли на коммерческой основе"
     )
