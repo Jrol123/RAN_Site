@@ -1,3 +1,3 @@
 from django.contrib import admin
+from core.admin import AuthorOnlyInline
 
-# Register your models here.
