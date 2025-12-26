@@ -1,6 +1,7 @@
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
 from django.db import models
+from psycopg2.extras import DateRange
 from polymorphic.models import PolymorphicModel
 
 from core.fields import Uint1Field, Uint2Field
@@ -42,14 +43,15 @@ class ConferencePresentation(Model):
     ]
 
     PUBLICATION_TYPE_CHOICES = [
-        ("oral", "Oral"),
-        ("conference", "Conference"),
+        ("oral", "Презентация"),
+        ("conference", "Конференция"),
     ]
 
     id: AutoField = AutoField(primary_key=True)
     conference_name: CharField = CharField(max_length=255, verbose_name="Название")
     place: CharField = CharField(max_length=255, verbose_name="Место проведения")
     dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
+    single_date: DateField = DateField(null=True, blank=True)
     format_event: CharField = CharField(
         max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
     )
@@ -73,7 +75,19 @@ class ConferencePresentation(Model):
     approx_count_participants = Uint2Field(
         blank=True, null=True, verbose_name="Приблизительное количество участников"
     )
-    url: models.URLField = models.URLField(max_length=255, blank=True, null=True)
+    url: models.URLField = models.URLField(max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие")
+    
+    def save(self, *args, **kwargs):
+        # Нормализуем даты перед сохранением
+        if self.dates and self.dates.lower and self.dates.upper:
+            # Если обе даты одинаковые, создаем корректный DateRange
+            if self.dates.lower == self.dates.upper:
+                print("we got the same date!")
+                self.single_date = self.dates.lower
+                # Используем тот же день для обеих границ
+                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+        
+        super().save(*args, **kwargs)
 
     class Meta:
         # db_table = 'schema_public.conference_presentations'

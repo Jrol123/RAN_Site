@@ -540,6 +540,18 @@ files = [
 ]
 
 [[package]]
+name = "types-psycopg2"
+version = "2.9.21.20251012"
+description = "Typing stubs for psycopg2"
+optional = false
+python-versions = ">=3.9"
+groups = ["dev"]
+files = [
+    {file = "types_psycopg2-2.9.21.20251012-py3-none-any.whl", hash = "sha256:712bad5c423fe979e357edbf40a07ca40ef775d74043de72bd4544ca328cc57e"},
+    {file = "types_psycopg2-2.9.21.20251012.tar.gz", hash = "sha256:4cdafd38927da0cfde49804f39ab85afd9c6e9c492800e42f1f0c1a1b0312935"},
+]
+
+[[package]]
 name = "types-pyyaml"
 version = "6.0.12.20250915"
 description = "Typing stubs for PyYAML"
@@ -582,4 +594,4 @@ postgres = ["psycopg2"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "09eda4c902c33b3c397e00905cffe8f3c6b63a589350656cce244dd375798ef7"
+content-hash = "7f4804840f8bcdd08634f88efd84c0286843a5a1973fe0ce3b29d28934f41f97"

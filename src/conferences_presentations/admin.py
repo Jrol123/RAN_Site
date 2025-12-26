@@ -4,9 +4,11 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
-
+from psycopg2.extras import DateRange
 from core.admin import AuthorWithoutRoleInline
+# from django.contrib.postgres.fields import DateRange
 
 from .models import (
     Conference,
@@ -24,11 +26,25 @@ class DateInput(forms.DateInput):
 
 
 class ConferencePresentationForm(forms.ModelForm):
-    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
+    # dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
 
     class Meta:
         model = ConferencePresentation
-        fields = "__all__"
+        exclude = ("single_date",)
+        widgets = {
+            "dates": RangeWidget(AdminDateWidget()),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # def __init__(self, user=None, *args, **kwargs):
+        #         super().__init__(*args, **kwargs)
+        #         if user:
+        if self.instance:
+            if not self.instance.dates:
+                self.initial["dates"] = DateRange(
+                    self.instance.single_date, self.instance.single_date
+                )
 
 
 class ConferenceInline(admin.StackedInline):
@@ -41,7 +57,9 @@ class ConferenceInline(admin.StackedInline):
 
 
 # Полиморфные инлайны для Presentation
-PRESENTATION_COMMON_FIELDS = ["presentation_type"]
+PRESENTATION_COMMON_FIELDS = []
+
+MINIMAL_INLINES = 1
 
 
 class PresentationInline(StackedPolymorphicInline):
@@ -49,69 +67,76 @@ class PresentationInline(StackedPolymorphicInline):
         model = MediaPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]
 
-        def get_fieldsets(self, request, obj=None):
-            return (
-                (None, {"fields": ("presentation_type",)}),
-                (
-                    "Медиа",
-                    {
-                        "fields": ("name_media", "type_media"),
-                        "classes": ("specific-fields", "media-fields"),
-                        "description": "Параметры",
-                    },
-                ),
-            )
+        # def get_fieldsets(self, request, obj=None):
+        #     return (
+        #         # (None, {"fields": ("presentation_type",)}),
+        #         (
+        #             "Медиа",
+        #             {
+        #                 "fields": ("name_media", "type_media"),
+        #                 "classes": ("specific-fields", "media-fields"),
+        #                 "description": "Параметры",
+        #             },
+        #         ),
+        #     )
 
     class EducationalScientificPresentationInline(StackedPolymorphicInline.Child):
         model = EducationalScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]
 
-        def get_fieldsets(self, request, obj=None):
-            return (
-                (None, {"fields": ("presentation_type",)}),
-                (
-                    "Образовательное",
-                    {
-                        "fields": ("school", "auditory"),
-                        "classes": ("specific-fields", "school-fields"),
-                        "description": "Параметры",
-                    },
-                ),
-            )
+        # def get_fieldsets(self, request, obj=None):
+        #     return (
+        #         # (None, {"fields": ("presentation_type",)}),
+        #         (
+        #             "Образовательное",
+        #             {
+        #                 "fields": ("school", "auditory"),
+        #                 "classes": ("specific-fields", "school-fields"),
+        #                 "description": "Параметры",
+        #             },
+        #         ),
+        #     )
 
     class ScientificPresentationInline(StackedPolymorphicInline.Child):
         model = ScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей
 
-        def get_fieldsets(self, request, obj=None):
-            return (
-                (None, {"fields": ("presentation_type",)}),
-                (
-                    "Научное",
-                    {
-                        "fields": (),
-                        "classes": ("specific-fields", "scientific-fields"),
-                        "description": "Научное выступление не требует дополнительных параметров",
-                    },
-                ),
-            )
+        # def get_fieldsets(self, request, obj=None):
+        #     return (
+        #         # (None, {"fields": ("presentation_type",)}),
+        #         (
+        #             "Научное",
+        #             {
+        #                 "fields": (),
+        #                 "classes": ("specific-fields", "scientific-fields"),
+        #                 "description": "Научное выступление не требует дополнительных параметров",
+        #             },
+        #         ),
+        #     )
 
     class PopScientificPresentationInline(StackedPolymorphicInline.Child):
         model = PopScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]
 
-        def get_fieldsets(self, request, obj=None):
-            return (
-                (None, {"fields": ("presentation_type",)}),
-                (
-                    "Научно-популярное",
-                    {
-                        "fields": ("organizer", "auditory"),
-                        "classes": ("specific-fields", "popscientific-fields"),
-                        "description": "Параметры",
-                    },
-                ),
-            )
+        # def get_fieldsets(self, request, obj=None):
+        #     return (
+        #         # (None, {"fields": ("presentation_type",)}),
+        #         (
+        #             "Научно-популярное",
+        #             {
+        #                 "fields": ("organizer", "auditory"),
+        #                 "classes": ("specific-fields", "popscientific-fields"),
+        #                 "description": "Параметры",
+        #             },
+        #         ),
+        #     )
+
+    # child_models = [
+    #     MediaPresentation,
+    #     EducationalScientificPresentation,
+    #     ScientificPresentation,
+    #     PopScientificPresentation,
+    # ]
 
     model = Presentation
     child_inlines = (
@@ -120,15 +145,49 @@ class PresentationInline(StackedPolymorphicInline):
         ScientificPresentationInline,
         PopScientificPresentationInline,
     )
-    extra = 1
-    can_delete = False
+    # extra = 1
+    # can_delete = False
     max_num = 1
 
-    # class Media:
-    #     js = (
-    #         "admin/js/jquery.init.js",
-    #         "js/conference_admin.js",  # Основной JS файл
-    #     )
+    def get_formset(self, request, obj=None, **kwargs):
+        """Переопределяем formset для добавления валидации"""
+        formset = super().get_formset(request, obj, **kwargs)
+        original_clean = formset.clean
+
+        def custom_clean(self):
+            # Вызываем оригинальный clean
+            original_clean(self)
+
+            # Проверяем количество форм
+            forms = [
+                form for form in self.forms if form.has_changed() or form.instance.pk
+            ]
+
+            if len(forms) != MINIMAL_INLINES:
+                raise ValidationError("Вы добавили слишком мало выступлений!")
+
+            # Проверяем, что выбран тип
+            for form in forms:
+                if (
+                    form.cleaned_data
+                    and "DELETE" in form.cleaned_data
+                    and form.cleaned_data["DELETE"]
+                ):
+                    continue
+
+                if form.instance:
+                    # Определяем тип по экземпляру модели
+                    if isinstance(form.instance, MediaPresentation):
+                        form.instance.presentation_type = "media"
+                    elif isinstance(form.instance, EducationalScientificPresentation):
+                        form.instance.presentation_type = "school"
+                    elif isinstance(form.instance, ScientificPresentation):
+                        form.instance.presentation_type = "scientific"
+                    elif isinstance(form.instance, PopScientificPresentation):
+                        form.instance.presentation_type = "popscientific"
+
+        formset.clean = custom_clean
+        return formset
 
     classes = ("presentation-inline",)
 
@@ -187,7 +246,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
         """Отображение дат в читаемом формате"""
         if obj.dates:
             return f"{obj.dates.lower} - {obj.dates.upper}"
-        return "-"
+        return obj.single_date
 
     display_dates.short_description = "Даты проведения"
 
@@ -285,18 +344,49 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
 @admin.register(MediaPresentation)
 class MediaPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")
+    def has_add_permission(self, request):
+        """Запрещаем создание `Review` напрямую"""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Запрещаем изменение `Review` напрямую"""
+        return False
 
 
 @admin.register(EducationalScientificPresentation)
 class EducationalScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "school", "auditory")
+    
+    def has_add_permission(self, request):
+        """Запрещаем создание `Review` напрямую"""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Запрещаем изменение `Review` напрямую"""
+        return False
 
 
 @admin.register(ScientificPresentation)
 class ScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation",)
+    
+    def has_add_permission(self, request):
+        """Запрещаем создание `Review` напрямую"""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Запрещаем изменение `Review` напрямую"""
+        return False
 
 
 @admin.register(PopScientificPresentation)
 class PopScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "organizer", "auditory")
+    
+    def has_add_permission(self, request):
+        """Запрещаем создание `Review` напрямую"""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Запрещаем изменение `Review` напрямую"""
+        return False

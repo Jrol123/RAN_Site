@@ -1,64 +1,47 @@
-// static/js/conference_admin.js
 (function ($) {
     'use strict';
 
     $(document).ready(function () {
-        // Функция для показа/скрытия инлайнов в зависимости от типа публикации
+        // Скрываем/показываем инлайны в зависимости от выбранного типа публикации
         function toggleInlines() {
             var publicationType = $('#id_publication_type').val();
 
+            // Скрываем все инлайны сначала
+            $('.conference-inline').closest('.inline-group').hide();
+            $('.presentation-inline').closest('.inline-group').hide();
+
+            // Показываем нужные в зависимости от типа
             if (publicationType === 'conference') {
-                console.log('conference has been chosen');
-                $('.conference-inline').show();
-                $('.presentation-inline').hide();
+                $('.conference-inline').closest('.inline-group').show();
             } else if (publicationType === 'oral') {
-                $('.conference-inline').hide();
-                $('.presentation-inline').show();
-            } else {
-                // Если тип не выбран, скрываем все
-                $('.conference-inline, .presentation-inline').hide();
+                $('.presentation-inline').closest('.inline-group').show();
             }
         }
 
-        // Функция для управления отображением полей в зависимости от вида выступления
-        function togglePresentationFields() {
-            $('.presentation-inline .inline-related:not(.empty-form)').each(function () {
-                var $presentation = $(this);
-                var presentationType = $presentation.find('select[name$="-presentation_type"]').val();
-
-                // Скрываем все специфичные блоки полей
-                $presentation.find('.specific-fields').hide();
-
-                // Показываем только соответствующий тип
-                if (presentationType) {
-                    console.log("here's the thing: ", presentationType + '-fields')
-                    $presentation.find(presentationType + '-fields').show();
-                }
-            });
-        }
-
-        // Привязываем изменение поля publication_type
-        $('#id_publication_type').on('change', function () {
-            toggleInlines();
-            // При переключении на oral нужно обновить поля выступлений
-            if ($(this).val() === 'oral') {
-                togglePresentationFields();
-            }
-        });
-
-        // Привязываем изменение вида выступления
-        $(document).on('change', 'select[name$="-presentation_type"]', togglePresentationFields);
-
-        // Вызываем при загрузке страницы
+        // Инициализация при загрузке
         toggleInlines();
-        togglePresentationFields();
 
-        // Обрабатываем динамически добавленные формы
-        $(document).on('formset:added', function (event, $row, formsetName) {
-            if (formsetName === 'ConferencePresentation') {
-                // Новая форма презентации добавлена
-                togglePresentationFields();
-            }
+        // Обновление при изменении поля
+        $('#id_publication_type').change(toggleInlines);
+
+        // Для полиморфных инлайнов - показываем только выбранный тип
+        function handlePolymorphicTypeChange() {
+            var selectedType = $(this).val();
+            var inlineDiv = $(this).closest('.inline-related');
+
+            // Скрываем все дочерние секции
+            inlineDiv.find('.polymorphic_child').hide();
+
+            // Показываем только выбранную
+            inlineDiv.find('.polymorphic_child_' + selectedType).show();
+        }
+
+        // Привязываем обработчик для селектора типа в полиморфном инлайне
+        $(document).on('change', '.polymorphic_type_selector', handlePolymorphicTypeChange);
+
+        // Инициализация при загрузке существующих полиморфных инлайнов
+        $('.polymorphic_type_selector').each(function () {
+            handlePolymorphicTypeChange.call(this);
         });
     });
 

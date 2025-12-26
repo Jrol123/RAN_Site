@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ran_site"
-version = "0.0.1"
+version = "0.3.5"
 description = "Inside-site for IHAEFE"
 authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
 license = "MIT"
@@ -8,20 +8,21 @@ license = "MIT"
 [tool.poetry.dependencies]
 python = "^3.11"
 Django = "^5.2"
-python-dotenv = "^1.2.1"  # For environment variables
+python-dotenv = "^1.2.1"
 django-admin-autoregister = "^1.1.0"
 django-jsonform = "^2.23.2"
-psycopg2 = {version = "^2.9.11", extras = ["database", "postgresql"]}
 django-polymorphic = "^4.4.1"
+psycopg2 = {version = "^2.9.11", extras = ["database", "postgresql"]}
 
 [tool.poetry.group.dev.dependencies]
 black = "^24.0"
 flake8 = "^6.1"
 django-debug-toolbar = "^4.1"
 isort = "^6.0.1"
-django-stubs = "^5.2.7"
 mypy = "^1.18.2"
 pylint-django = "^2.6.1"
+types-psycopg2 = "^2.9.21.20251012"
+django-stubs = "^5.2.7"
 
 [tool.poetry.extras]
 postgres = ["psycopg2"]
