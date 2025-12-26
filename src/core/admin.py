@@ -71,6 +71,19 @@ class AuthorInline(GenericTabularInline):
         "author-inline",
         "basic_author-inline",
     )
+    
+class AuthorWithoutAffiliationInline(GenericTabularInline):
+    model = Author
+    extra = 1
+
+    formset = AuthorInlineFormset
+
+    fields = ("employee", "role")
+
+    classes = (
+        "author-inline",
+        "author_no_affiliation-inline",
+    )
 
 
 class AuthorWithoutRoleInline(GenericTabularInline):
