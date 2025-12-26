@@ -12,7 +12,7 @@ class ScientificGuidance(models.Model):
         ("Докторская", "Докторская"),
     ]
 
-    id: AutoField = AutoField(primary_key=True, verbose_name="ID")
+    id: AutoField = AutoField(primary_key=True)
 
     work_type: CharField = CharField(
         max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
