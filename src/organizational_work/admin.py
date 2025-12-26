@@ -1,3 +1,38 @@
+from django import forms
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminDateWidget
+from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from psycopg2.extras import DateRange
 
-# Register your models here.
+from core.admin import AuthorOnlyInline
+
+from .models import OrganizationalWork
+
+
+class OrganizationalWorkForm(forms.ModelForm):
+    class Meta:
+        model = OrganizationalWork
+        exclude = ("single_date",)
+        widgets = {
+            "dates": RangeWidget(AdminDateWidget()),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance:
+            if not self.instance.dates:
+                self.initial["dates"] = DateRange(
+                    self.instance.single_date, self.instance.single_date
+                )
+
+
+@admin.register(OrganizationalWork)
+class OrganizationalWorkAdmin(admin.ModelAdmin):
+    form = OrganizationalWorkForm
+    inlines = [AuthorOnlyInline]
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/organizational_work_admin.js",  # JavaScript для динамических ограничений
+        )

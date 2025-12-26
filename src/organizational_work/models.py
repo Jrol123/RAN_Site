@@ -33,20 +33,61 @@ class OrganizationalWork(models.Model):
         ("Цикл семинаров", "Цикл семинаров"),
     ]
 
-    id = models.IntegerField(primary_key=True)
-    format = models.CharField(max_length=100, choices=FORMAT_EVENT_CHOICES)
-    city = models.CharField(max_length=100)
-    dates = DateRangeField()
-    approx_count_participants = Uint2Field()
-    status = models.CharField(max_length=100, choices=STATUS_CHOICES)
-    category = models.CharField(max_length=100, choices=FORMAT_CATEGORY_CHOICES)
-    work_type = models.CharField(max_length=100, choices=WORK_TYPE_CHOICES)
-    
+    SCIENTIFIC_WORK_TYPE_CHOICES = [
+        ("Конференция", "Конференция"),
+        ("Семинар", "Семинар"),
+    ]
+
+    POP_SCIENTIFIC_WORK_TYPE_CHOICES = [
+        ("Лекция", "Лекция"),
+        ("Лекторий", "Лекторий"),
+        ("Выставка", "Выставка"),
+    ]
+
+    EDUCATIONAL_WORK_TYPE_CHOICES = [
+        ("Курс лекций", "Курс лекций"),
+        ("Цикл семинаров", "Цикл семинаров"),
+    ]
+
+    id: models.AutoField = models.AutoField(primary_key=True)
+    format_event: models.CharField = models.CharField(
+        max_length=100, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
+    )
+    city: models.CharField = models.CharField(
+        max_length=100, verbose_name="Город проведения"
+    )
+    dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
+    single_date: models.DateField = models.DateField(null=True, blank=True)
+    approx_count_participants = Uint2Field(
+        blank=True, null=True, verbose_name="Приблизительное количество участников"
+    )
+    status: models.CharField = models.CharField(
+        max_length=100, choices=STATUS_CHOICES, verbose_name="Статус"
+    )
+    category: models.CharField = models.CharField(
+        max_length=100, choices=FORMAT_CATEGORY_CHOICES, verbose_name="Категория"
+    )
+    work_type: models.CharField = models.CharField(
+        max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
+    )
+
+    def save(self, *args, **kwargs):
+        # Нормализуем даты перед сохранением
+        if self.dates and self.dates.lower and self.dates.upper:
+            # Если обе даты одинаковые, создаем корректный DateRange
+            if self.dates.lower == self.dates.upper:
+                print("we got the same date!")
+                self.single_date = self.dates.lower
+                # Используем тот же день для обеих границ
+                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+
+        super().save(*args, **kwargs)
+
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=models.Q(format__in=["Очный", "Онлайн", "Смешанный"]),
-                name="cns_format",
+                check=models.Q(format_event__in=["Очный", "Онлайн", "Смешанный"]),
+                name="cns_format_event",
             ),
             models.CheckConstraint(
                 check=models.Q(
@@ -82,3 +123,5 @@ class OrganizationalWork(models.Model):
                 name="cns_work_type_sciedu",
             ),
         ]
+        verbose_name = "Организационная работа"
+        verbose_name_plural = "Организационные работы"
