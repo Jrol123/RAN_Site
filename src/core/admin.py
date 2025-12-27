@@ -1,9 +1,20 @@
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.contenttypes.admin import (BaseGenericInlineFormSet,
                                                GenericTabularInline)
+from django.contrib.postgres.forms import RangeWidget
 from django.forms import ModelForm
 
-from .models import Author, Department
+from .models import Author, Department, Grant
+
+
+class GrantForm(ModelForm):
+    class Meta:
+        model = Grant
+        fields = "__all__"
+        widgets = {
+            "grant_term": RangeWidget(AdminDateWidget()),
+        }
 
 
 class AuthorForm(ModelForm):
@@ -126,3 +137,8 @@ class DepartmentAdmin(admin.ModelAdmin):
 @admin.register(Author)
 class AuthorAdmin(admin.ModelAdmin):
     autocomplete_fields = ["department_at_moment"]  # Включение автодополнения
+    
+    
+@admin.register(Grant)
+class GrantAdmin(admin.ModelAdmin):
+    form = GrantForm
