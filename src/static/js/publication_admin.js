@@ -9,7 +9,7 @@ django.jQuery(document).ready(function ($) {
         $('.basic_author-inline').toggle(type === 'monograph');
 
         $('.field_research_report-inline').toggle(type === 'field_research_report');
-        $('.author_field-inline').toggle(type === 'field_research_report');
+        $('.author_only-inline').toggle(type === 'field_research_report');
 
         $('.collection-inline').toggle(type === 'collection');
 

@@ -63,6 +63,8 @@ class PublicationAdmin(admin.ModelAdmin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 
+    autocomplete_fields = ["grant"]
+
     change_form_template = "admin/publications/publication/change_form.html"
 
     inlines = [
