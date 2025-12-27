@@ -143,7 +143,7 @@ class Presentation(PolymorphicModel):
         ("scientific", "Научное"),
         ("popscientific", "Научно-популярное"),
     ]
-    presentation_type: CharField = CharField(max_length=50, choices=PRESENTATION_CHOICES, verbose_name="Вид выступления")
+    # presentation_type: CharField = CharField(max_length=50, choices=PRESENTATION_CHOICES, verbose_name="Вид выступления")
 
     class Meta:
         verbose_name = "Выступление"
