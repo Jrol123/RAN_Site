@@ -471,20 +471,28 @@ class ReviewAdmin(admin.ModelAdmin):
     )
 
 
-@admin.register(MastersWork)
-class MastersWorkAdmin(admin.ModelAdmin):
-    form = MastersWorkForm
-    list_display = ("get_qualifying_work", "university")
-    search_fields = (
-        "qualifying_work__author",
-        "qualifying_work__work_name",
-        "university",
-    )
+# @admin.register(MastersWork)
+# class MastersWorkAdmin(admin.ModelAdmin):
+#     form = MastersWorkForm
+#     list_display = ("get_qualifying_work", "university")
+#     search_fields = (
+#         "qualifying_work__author",
+#         "qualifying_work__work_name",
+#         "university",
+#     )
 
-    def get_qualifying_work(self, obj):
-        return f"{obj.qualifying_work.work_name} ({obj.qualifying_work.author})"
+#     def get_qualifying_work(self, obj):
+#         return f"{obj.qualifying_work.work_name} ({obj.qualifying_work.author})"
 
-    get_qualifying_work.short_description = "Квалификационная работа"
+#     get_qualifying_work.short_description = "Квалификационная работа"
+    
+#     def has_add_permission(self, request):
+#         """Запрещаем создание `Review` напрямую"""
+#         return False
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("qualifying_work__review")
+#     def has_change_permission(self, request, obj=None):
+#         """Запрещаем изменение `Review` напрямую"""
+#         return False
+
+#     def get_queryset(self, request):
+#         return super().get_queryset(request).select_related("qualifying_work__review")
