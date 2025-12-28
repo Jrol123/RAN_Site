@@ -58,9 +58,11 @@ class CustomUserAdmin(UserAdmin):
     #     (None, {"fields": ("department", "patronymic")}),
     # )
     # Добавляем новые поля в форму создания пользователя
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        (None, {"fields": ("department", "patronymic")}),
-    )
+    # add_fieldsets = UserAdmin.add_fieldsets + (
+    #     (None, {"fields": ("department", "patronymic")}),
+    # )
+    
+    list_display=["full_name", "department"]
 
     search_fields=["first_name", "last_name", "patronymic", "department__name"]
 
