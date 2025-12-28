@@ -41,6 +41,8 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
             if form.cleaned_data.get("save_m2m", True):
                 form.save_m2m()
         return instance
+    
+    # https://docs.djangoproject.com/en/6.0/topics/forms/formsets/#using-initial-data-with-a-formset
 
 
 class AuthorInline(GenericTabularInline):
