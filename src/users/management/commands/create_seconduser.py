@@ -12,17 +12,20 @@ class Command(BaseCommand):
         User = get_user_model()
 
         if not User.objects.filter(
-            username=os.getenv("SUPERUSER_USERNAME", "gal")
+            username=os.getenv("SUPERUSER_S_USERNAME", "notadmin")
         ).exists():
             call_command("create_super_department")
             User.objects.create_superuser(
-                username=os.getenv("SUPERUSER_USERNAME", "gal"),
+                username=os.getenv("SUPERUSER_S_USERNAME", "notadmin"),
+                first_name=os.getenv("SUPERUSER_S_FIRSTNAME", ""),
+                last_name=os.getenv("SUPERUSER_S_LASTNAME", ""),
+                patronymic=os.getenv("SUPERUSER_S_PATRONYMIC", ""),
                 department=Department.objects.filter(
                     name=os.getenv("SUPERDEPARTMENT_NAME", "dep1")
                 ).first(),
-                email=os.getenv("SUPERUSER_EMAIL", ""),
-                password=os.getenv("SUPERUSER_PASSWORD", "123"),
+                email=os.getenv("SUPERUSER_S_EMAIL", ""),
+                password=os.getenv("SUPERUSER_S_PASSWORD", "123"),
             )
-            self.stdout.write(self.style.SUCCESS("Superuser created successfully"))
+            self.stdout.write(self.style.SUCCESS("Second superuser created successfully"))
         else:
-            self.stdout.write(self.style.WARNING("Superuser already exists"))
+            self.stdout.write(self.style.WARNING("Second superuser already exists"))
