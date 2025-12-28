@@ -13,7 +13,7 @@ from .models import Author
 
 
 class AuthorForm(ModelForm):
-    #34
+    # 34
     class Meta:
         model = Author
         fields = "__all__"
@@ -24,12 +24,17 @@ class AuthorForm(ModelForm):
 
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
+        print("Formset opened")
+        self.request = kwargs.pop("request", None)
         super().__init__(*args, **kwargs)
 
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
 
         instance.department_at_moment = instance.employee.department
+
+        if self.request and instance.employee == self.request.user:
+            instance.has_read = True
 
         if commit:
             instance.save()
@@ -102,6 +107,16 @@ class AuthorOnlyInline(GenericTabularInline):
             # Меняем label
             kwargs["label"] = "составитель"
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
     classes = (
         "author-inline",
