@@ -1,11 +1,10 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from django.contrib.postgres.forms import RangeWidget
 from psycopg2.extras import DateRange
 
-from core.admin import AuthorWithoutAffiliationInline
+from core.authorAdmin import AuthorWithoutAffiliationInline
 
 from .models import FieldStudy
 

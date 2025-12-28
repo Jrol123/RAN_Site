@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
-from core.admin import AuthorOnlyInline, AuthorInline, AuthorWithoutRoleInline
+from core.authorAdmin import AuthorOnlyInline, AuthorInline, AuthorWithoutRoleInline
 from core.models import Author
 
 from .models import (Article, Collection, FieldResearchReport, Monograph,

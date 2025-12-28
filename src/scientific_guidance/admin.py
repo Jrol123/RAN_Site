@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from core.admin import AuthorOnlyInline
+from core.authorAdmin import AuthorOnlyInline
 
 from .models import ScientificGuidance
 

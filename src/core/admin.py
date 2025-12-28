@@ -4,12 +4,6 @@ from django.contrib.postgres.forms import RangeWidget
 from django.forms import ModelForm
 
 from .models import Author, Department, Grant
-from .authorAdmin import (
-    AuthorInline,
-    AuthorOnlyInline,
-    AuthorWithoutRoleInline,
-    AuthorWithoutAffiliationInline,
-)
 
 
 class GrantForm(ModelForm):

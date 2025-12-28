@@ -1,9 +1,8 @@
 # admin.py
 from django.contrib import admin
-from django import forms
 from .models import TeachingActivities
 
-from core.admin import AuthorOnlyInline
+from core.authorAdmin import AuthorOnlyInline
 
 
 # class TeachingActivitiesForm(forms.ModelForm):

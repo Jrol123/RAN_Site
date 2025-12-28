@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import Expertise
-from core.admin import AuthorOnlyInline
+from core.authorAdmin import AuthorOnlyInline
 
 
 @admin.register(Expertise)

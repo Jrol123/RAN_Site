@@ -3,11 +3,11 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
+from django.contrib.postgres.forms import RangeWidget
 from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 from psycopg2.extras import DateRange
-from core.admin import AuthorWithoutRoleInline
+from core.authorAdmin import AuthorWithoutRoleInline
 # from django.contrib.postgres.fields import DateRange
 
 from .models import (
