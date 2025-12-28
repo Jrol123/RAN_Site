@@ -240,6 +240,13 @@
       "options": {
         "cwd": "${workspaceFolder}"
       }
+    },
+    {
+      "label": "Clean Migrations",
+      "detail": "Удаляет все миграции",
+      "type": "shell",
+      "command": "bash ./scripts/clear_migrations.sh -y -n",
+      "problemMatcher": []
     }
   ]
 }
