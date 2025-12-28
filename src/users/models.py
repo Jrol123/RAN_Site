@@ -13,11 +13,14 @@ class CustomUser(AbstractUser):
         on_delete=models.CASCADE,
         related_name="user",
         verbose_name="Департамент",
+    )
+
+    patronymic: CharField = CharField(
+        "Отчество",
+        max_length=255,
         null=True,
         blank=True,
     )
-
-    patronymic: CharField = CharField("Отчество", max_length=255)
 
     # Можно добавить другие поля:
     # phone_number = models.CharField(max_length=15, blank=True, null=True)
@@ -26,7 +29,7 @@ class CustomUser(AbstractUser):
     class Meta:
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
-        
+
     @property
     @display(description="ФИО")
     def full_name(self):
