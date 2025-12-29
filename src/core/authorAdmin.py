@@ -24,10 +24,11 @@ class AuthorForm(ModelForm):
 
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
-        print("Formset opened")
         self.request = kwargs.pop("request", None)
-        super().__init__(*args, **kwargs)
+        super().__init__(initial=[{"employee": self.request.user}], *args, **kwargs)
+        # super().__init__(*args, **kwargs)
 
+    # TODO: Разобраться, как переобновлять поле has_read у уже существующих. А пока можно просто заставлять их нажимать на кнопку "согласиться со всем"
     def save_new(self, form, commit=True):
         instance = super().save_new(form, commit=False)
 
@@ -41,7 +42,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
             if form.cleaned_data.get("save_m2m", True):
                 form.save_m2m()
         return instance
-    
+
     # https://docs.djangoproject.com/en/6.0/topics/forms/formsets/#using-initial-data-with-a-formset
 
 
