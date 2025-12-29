@@ -25,8 +25,16 @@ class AuthorForm(ModelForm):
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop("request", None)
-        super().__init__(initial=[{"employee": self.request.user}], *args, **kwargs)
-        # super().__init__(*args, **kwargs)
+        self.parent_instance = kwargs.get("instance", None)
+
+        if self.parent_instance and self.parent_instance.pk:
+                self.extra = 0
+        else:
+            self.extra = 1
+            if self.request and self.request.user.is_authenticated:
+                kwargs["initial"] = [{"employee": self.request.user}]
+
+        super().__init__(*args, **kwargs)
 
     # TODO: Разобраться, как переобновлять поле has_read у уже существующих. А пока можно просто заставлять их нажимать на кнопку "согласиться со всем"
     def save_new(self, form, commit=True):
@@ -54,6 +62,16 @@ class AuthorInline(GenericTabularInline):
 
     fields = ("employee", "int_affiliation", "role")
     autocomplete_fields = ["employee"]
+    
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
     classes = (
         "author-inline",
@@ -69,6 +87,16 @@ class AuthorWithoutAffiliationInline(GenericTabularInline):
 
     fields = ("employee", "role")
     autocomplete_fields = ["employee"]
+    
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
     classes = (
         "author-inline",
@@ -87,6 +115,16 @@ class AuthorWithoutRoleInline(GenericTabularInline):
         "int_affiliation",
     )
     autocomplete_fields = ["employee"]
+    
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+
+        class RequestFormSet(FormSet):
+            def __init__(self, *args, **kwargs):
+                kwargs["request"] = request
+                super().__init__(*args, **kwargs)
+
+        return RequestFormSet
 
     classes = (
         "author-inline",
