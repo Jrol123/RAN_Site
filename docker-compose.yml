@@ -23,6 +23,7 @@ services:
       context: .
       dockerfile: Dockerfile.python
     container_name: ran_site-web
+    restart: always
     ports:
       - "8000:8000"
     volumes:
