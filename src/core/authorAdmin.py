@@ -28,28 +28,41 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         self.parent_instance = kwargs.get("instance", None)
 
         if self.parent_instance and self.parent_instance.pk:
-                self.extra = 0
+            self.extra = 0
         else:
             self.extra = 1
             if self.request and self.request.user.is_authenticated:
                 kwargs["initial"] = [{"employee": self.request.user}]
 
         super().__init__(*args, **kwargs)
+        
+    def save(self, commit=True):
+        result = super(AuthorInlineFormset, self).save(commit=False)
+        for form in self.forms:
+            author = form.save(commit=False)
+            author.department_at_moment = author.employee.department
+            if author.employee == self.request.user:
+                author.has_read = True
+            if commit:
+                author.save()
+                if form.cleaned_data.get("save_m2m", True):
+                    form.save_m2m()
+        return result
 
-    # TODO: Разобраться, как переобновлять поле has_read у уже существующих. А пока можно просто заставлять их нажимать на кнопку "согласиться со всем"
-    def save_new(self, form, commit=True):
-        instance = super().save_new(form, commit=False)
+    # # TODO: Разобраться, как переобновлять поле has_read у уже существующих. А пока можно просто заставлять их нажимать на кнопку "согласиться со всем"
+    # def save_new(self, form, commit=True):
+    #     instance = super().save_new(form, commit=False)
 
-        instance.department_at_moment = instance.employee.department
+    #     instance.department_at_moment = instance.employee.department
 
-        if self.request and instance.employee == self.request.user:
-            instance.has_read = True
+    #     if self.request and instance.employee == self.request.user:
+    #         instance.has_read = True
 
-        if commit:
-            instance.save()
-            if form.cleaned_data.get("save_m2m", True):
-                form.save_m2m()
-        return instance
+    #     if commit:
+    #         instance.save()
+    #         if form.cleaned_data.get("save_m2m", True):
+    #             form.save_m2m()
+    #     return instance
 
     # https://docs.djangoproject.com/en/6.0/topics/forms/formsets/#using-initial-data-with-a-formset
 
