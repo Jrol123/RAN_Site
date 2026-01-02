@@ -148,6 +148,7 @@ class PresentationInline(StackedPolymorphicInline):
     # extra = 1
     # can_delete = False
     max_num = 1
+    # min_num = 1 # Не используется min_num, т. к. почему-то он считается за extra = 1
 
     def get_formset(self, request, obj=None, **kwargs):
         """Переопределяем formset для добавления валидации"""
