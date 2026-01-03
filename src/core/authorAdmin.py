@@ -40,14 +40,9 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     #! TODO: Починить save вместе с initial. В данный момент он не работает. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
-        # has_been_current_author = False
-        # for form in self.forms:
-        #     author = form.save(commit=False)
-        #     if author.employee == self.request.user:
-        #         has_been_current_author = True
-            
-        # Почему-то не всегда видит, что автор уже есть в списке
-        if not any(instance.employee == self.request.user for instance in result):
+        if not any(instance.employee == self.request.user for instance in result) and (
+            self.parent_instance is None or not self.parent_instance.pk
+        ):
             result.append(
                 self.model(content_object=self.instance, employee=self.request.user)
             )
