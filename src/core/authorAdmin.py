@@ -32,13 +32,25 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         else:
             self.extra = 1
 
-        initial = []
-        # initial=[{"employee": self.request.user}]
+        # initial = []
+        initial = [{"employee": self.request.user}]
+        # Может ли быть проблема в том, что при попытке создать объект с данными из initial, всё просто ломается и объект не создаётся?
         super().__init__(*args, initial=initial, **kwargs)
 
     #! TODO: Починить save вместе с initial. В данный момент он не работает. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
+        # has_been_current_author = False
+        # for form in self.forms:
+        #     author = form.save(commit=False)
+        #     if author.employee == self.request.user:
+        #         has_been_current_author = True
+            
+        # Почему-то не всегда видит, что автор уже есть в списке
+        if not any(instance.employee == self.request.user for instance in result):
+            result.append(
+                self.model(content_object=self.instance, employee=self.request.user)
+            )
         for author in result:
             author.department_at_moment = author.employee.department
             if author.employee == self.request.user:
