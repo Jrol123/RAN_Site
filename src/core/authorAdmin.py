@@ -31,25 +31,22 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
             self.extra = 0
         else:
             self.extra = 1
-            if self.request and self.request.user.is_authenticated:
-                kwargs["initial"] = [{"employee": self.request.user}]
 
-        super().__init__(*args, **kwargs)
-        
+        initial = []
+        # initial=[{"employee": self.request.user}]
+        super().__init__(*args, initial=initial, **kwargs)
+
+    #! TODO: Починить save вместе с initial. В данный момент он не работает. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
-        result = super(AuthorInlineFormset, self).save(commit=False)
-        for form in self.forms:
-            author = form.save(commit=False)
+        result = super().save(commit=False)
+        for author in result:
             author.department_at_moment = author.employee.department
             if author.employee == self.request.user:
                 author.has_read = True
             if commit:
                 author.save()
-                if form.cleaned_data.get("save_m2m", True):
-                    form.save_m2m()
         return result
 
-    # # TODO: Разобраться, как переобновлять поле has_read у уже существующих. А пока можно просто заставлять их нажимать на кнопку "согласиться со всем"
     # def save_new(self, form, commit=True):
     #     instance = super().save_new(form, commit=False)
 
@@ -75,7 +72,7 @@ class AuthorInline(GenericTabularInline):
 
     fields = ("employee", "int_affiliation", "role")
     autocomplete_fields = ["employee"]
-    
+
     def get_formset(self, request, obj=None, **kwargs):
         FormSet = super().get_formset(request, obj, **kwargs)
 
@@ -100,7 +97,7 @@ class AuthorWithoutAffiliationInline(GenericTabularInline):
 
     fields = ("employee", "role")
     autocomplete_fields = ["employee"]
-    
+
     def get_formset(self, request, obj=None, **kwargs):
         FormSet = super().get_formset(request, obj, **kwargs)
 
@@ -128,7 +125,7 @@ class AuthorWithoutRoleInline(GenericTabularInline):
         "int_affiliation",
     )
     autocomplete_fields = ["employee"]
-    
+
     def get_formset(self, request, obj=None, **kwargs):
         FormSet = super().get_formset(request, obj, **kwargs)
 
