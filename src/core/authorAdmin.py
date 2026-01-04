@@ -33,7 +33,10 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
             self.extra = 1
 
         initial = [
-            {"employee": self.request.user, "content_object": self.parent_instance}
+            {
+                "employee": self.request.user,
+                # "content_object": self.parent_instance,
+            }
         ]
 
         super().__init__(*args, initial=initial, **kwargs)
