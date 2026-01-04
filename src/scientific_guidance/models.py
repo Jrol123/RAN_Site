@@ -1,9 +1,11 @@
+from django.contrib.admin.decorators import display
+from django.contrib.contenttypes.fields import GenericRelation
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
-from django.core.exceptions import ValidationError
-from django.contrib.admin.decorators import display
 
 from core.fields import Uint2Field
+from core.models import Author
 
 
 class ScientificGuidance(models.Model):
@@ -13,6 +15,7 @@ class ScientificGuidance(models.Model):
     ]
 
     id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
 
     work_type: CharField = CharField(
         max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"

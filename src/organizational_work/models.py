@@ -1,7 +1,9 @@
 from django.contrib.postgres.fields import DateRangeField
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
 from core.fields import Uint2Field
+from core.models import Author
 
 
 class OrganizationalWork(models.Model):
@@ -50,6 +52,7 @@ class OrganizationalWork(models.Model):
     ]
 
     id: models.AutoField = models.AutoField(primary_key=True)
+    author = GenericRelation(Author)
     format_event: models.CharField = models.CharField(
         max_length=100, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
     )

@@ -1,19 +1,14 @@
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminDateWidget
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from core.authorAdmin import AuthorInline as BaseAuthorInline
 
-from .models import (
-    DegreeWork,
-    DissertationCouncil,
-    MastersWork,
-    QualifyingWork,
-    Review,
-    ScientificWork,
-)
+from .models import (DegreeWork, DissertationCouncil, MastersWork,
+                     QualifyingWork, Review, ScientificWork)
 
 MIN_YEAR = 2000
 MAX_YEAR = 9999
@@ -128,8 +123,7 @@ class ScientificWorkAdmin(admin.ModelAdmin):
 
     def get_review_authors_count(self, obj):
         """Количество авторов рецензии"""
-        obj.review.get_authors().count()
-        return 0
+        return obj.review.get_authors().count()
 
     get_review_authors_count.short_description = "Авторов рецензии"
 
@@ -197,7 +191,7 @@ class DegreeWorkForm(forms.ModelForm):
         model = DegreeWork
         fields = "__all__"
         widgets = {
-            "defence_date": DateInput(),
+            "defence_date": AdminDateWidget(),
         }
 
 
@@ -242,7 +236,7 @@ class QualifyingWorkForm(forms.ModelForm):
 
     class Meta:
         model = QualifyingWork
-        fields = ("year", "work_type", "author", "work_name")
+        fields = ("year", "work_type", "work_author", "work_name")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -257,12 +251,12 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
         "get_review_id",
         "get_year",
         "work_type",
-        "author",
+        "work_author",
         "work_name",
         "get_review_authors_count",
     )
     list_filter = ("work_type", "review__year")
-    search_fields = ("author", "work_name")
+    search_fields = ("work_author", "work_name")
 
     # Используем кастомный AuthorInline для Review
     inlines = [ReviewAuthorInline, DegreeWorkInline, MastersWorkInline]
