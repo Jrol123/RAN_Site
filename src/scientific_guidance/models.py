@@ -69,9 +69,9 @@ class ScientificGuidance(models.Model):
         super().save(*args, **kwargs)
 
     @property
-    @display(description="Полное имя студента/аспиранта")
+    @display(description="Полное имя кандидата")
     def student_full_name(self):
-        """Полное имя студента/аспиранта"""
+        """Полное имя кандидата"""
         return f"{self.last_name} {self.first_name} {self.second_name}"
 
     @property

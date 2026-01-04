@@ -29,7 +29,7 @@ class ScientificGuidanceAdmin(admin.ModelAdmin):
 
     fieldsets = (
         (
-            "Информация о студенте/аспиранте",
+            "Информация о кандидате",
             {"fields": (("last_name", "first_name", "second_name"),)},
         ),
         (
