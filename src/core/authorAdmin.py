@@ -32,17 +32,28 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         else:
             self.extra = 1
 
-        # initial = []
-        initial = [{"employee": self.request.user}]
-        # Может ли быть проблема в том, что при попытке создать объект с данными из initial, всё просто ломается и объект не создаётся?
+        initial = [
+            {"employee": self.request.user, "content_object": self.parent_instance}
+        ]
+
         super().__init__(*args, initial=initial, **kwargs)
 
-    #! TODO: Починить save вместе с initial. В данный момент он не работает. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
+    @property
+    def _new_init(self):
+        """Инициализируется ли formset в первый раз"""
+        return self.extra == 1
+
+    # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
-        if not any(instance.employee == self.request.user for instance in result) and self.extra == 1:
-            result.append(
-                self.model(content_object=self.instance, employee=self.request.user)
+        print(len(self.forms), len(result))
+        if (
+            self._new_init
+            and not any(instance.employee == self.request.user for instance in result)
+            and len(self.forms) != len(result)
+        ):
+            result.insert(
+                0, self.model(content_object=self.instance, employee=self.request.user)
             )
         for author in result:
             author.department_at_moment = author.employee.department
@@ -51,22 +62,6 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
             if commit:
                 author.save()
         return result
-
-    # def save_new(self, form, commit=True):
-    #     instance = super().save_new(form, commit=False)
-
-    #     instance.department_at_moment = instance.employee.department
-
-    #     if self.request and instance.employee == self.request.user:
-    #         instance.has_read = True
-
-    #     if commit:
-    #         instance.save()
-    #         if form.cleaned_data.get("save_m2m", True):
-    #             form.save_m2m()
-    #     return instance
-
-    # https://docs.djangoproject.com/en/6.0/topics/forms/formsets/#using-initial-data-with-a-formset
 
 
 class AuthorInline(GenericTabularInline):
