@@ -29,17 +29,17 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
 
         if self.parent_instance and self.parent_instance.pk:
             self.extra = 0
+            self.initial_authors = []
         else:
             self.extra = 1
+            self.initial_authors = [
+                {
+                    "employee": self.request.user,
+                    # "content_object": self.parent_instance,
+                }
+            ]
 
-        initial = [
-            {
-                "employee": self.request.user,
-                # "content_object": self.parent_instance,
-            }
-        ]
-
-        super().__init__(*args, initial=initial, **kwargs)
+        super().__init__(*args, initial=self.initial_authors, **kwargs)
 
     @property
     def _new_init(self):
@@ -49,14 +49,20 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
-        if (
-            self._new_init
-            and not any(instance.employee == self.request.user for instance in result)
-            and len(self.forms) != len(result)
-        ):
-            result.insert(
-                0, self.model(content_object=self.instance, employee=self.request.user)
-            )
+        if self._new_init and len(self.forms) != len(result):
+            for idx, initial_author in enumerate(self.initial_authors):
+                if not any(
+                    instance.employee == initial_author["employee"]
+                    for instance in result
+                ):
+                    result.insert(
+                        idx,
+                        self.model(
+                            content_object=self.instance,
+                            employee=initial_author["employee"],
+                        ),
+                    )
+
         for author in result:
             author.department_at_moment = author.employee.department
             if author.employee == self.request.user:
