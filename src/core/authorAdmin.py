@@ -46,7 +46,6 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
-        print(len(self.forms), len(result))
         if (
             self._new_init
             and not any(instance.employee == self.request.user for instance in result)
