@@ -50,13 +50,14 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     def save(self, commit=True):
         result = super().save(commit=False)
         if self._new_init and len(self.forms) != len(result):
-            for idx, initial_author in enumerate(self.initial_authors):
+            # Может случиться случай с несколькими initial_author, когда каждый из них присутствует в форме, но у некоторых из них несколько ролей. И как уже такое отлавливать...
+            for initial_author in self.initial_authors[::-1]:
                 if not any(
                     instance.employee == initial_author["employee"]
                     for instance in result
                 ):
                     result.insert(
-                        idx,
+                        0,
                         self.model(
                             content_object=self.instance,
                             employee=initial_author["employee"],
