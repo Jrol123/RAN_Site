@@ -49,12 +49,14 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
+        # print(self._new_init, len(self.forms), len(result))
         # Если длина не совпадает - пропущен initial_author
         if self._new_init and len(self.forms) != len(result):
             # Может случиться случай с несколькими initial_author, когда каждый из них присутствует в форме, но у некоторых из них несколько ролей. И как уже такое отлавливать...
-            # Нужно будет ещё решить проблему заполнения ролей в подобных initial_author-ах. По-идее можно брать данные из формы (смотреть первые len(i_a) и брать у каждого роли)
-            # По-идее можно брать индекс, совпадающий с индексом initial_author и проверять и дополнять роли, но... Рассмотрим случай, когда нет таких сложностей
-            for initial_author in self.initial_authors[::-1]:
+            # `int_affilitation` и `role` записываются в `save_related` в `self.initial_authors[0]` (см. publications/admin.py для примера)
+            
+            # Список моделей, кому это может понадобиться: научные руководства, организационные работы, преподавательская деятельность, публикации, экспертизы 
+            for initial_author, initial_form in zip(self.initial_authors[::-1], self.forms[:len(self.initial_authors)][::-1]):
                 if not any(
                     instance.employee == initial_author["employee"]
                     for instance in result
@@ -64,6 +66,8 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                         self.model(
                             content_object=self.instance,
                             employee=initial_author["employee"],
+                            int_affiliation=initial_author.get("int_affiliation", 1),
+                            role=initial_author.get("role"),
                         ),
                     )
 

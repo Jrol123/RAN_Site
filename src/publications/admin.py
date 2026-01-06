@@ -3,11 +3,15 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
-from core.authorAdmin import AuthorOnlyInline, AuthorInline, AuthorWithoutRoleInline
+from core.authorAdmin import (
+    AuthorInlineFormset,
+    AuthorOnlyInline,
+    AuthorInline,
+    AuthorWithoutRoleInline,
+)
 from core.models import Author
 
-from .models import (Article, Collection, FieldResearchReport, Monograph,
-                     Publication)
+from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
 class DateInput(forms.DateInput):
@@ -119,16 +123,36 @@ class PublicationAdmin(admin.ModelAdmin):
         #     print(f" - Автор: {author}, Сотрудник: {author.employee}", flush=True)
 
         author_names = [str(author.employee) for author in authors]
-        return ", ".join(author_names) if author_names else "Нет авторов"
+        return ",\n".join(author_names) if author_names else "Нет авторов"
 
     # Добавьте короткое описание для заголовка столбца в админке
     display_authors.short_description = "Авторы"
+
+    def save_formset(self, request, form, formset, change):
+        if isinstance(formset, AuthorInlineFormset):
+            # Поскольку initial_authors состоит только из одного автора (текущего пользователя) я просто беру из формы значение и всё
+            if request.POST["publication_type"] in ("collection", "article"):
+                id_pub = "0"
+            elif request.POST["publication_type"] in ("monograph"):
+                id_pub = "3-0"
+            elif request.POST["publication_type"] in ("field_research_report"):
+                id_pub = "2-0"
+            formset.initial_authors[0]["int_affiliation"] = request.POST.get(
+                f"core-author-content_type-object_id-{id_pub}-int_affiliation", 1
+            )
+            formset.initial_authors[0]["role"] = request.POST.get(
+                f"core-author-content_type-object_id-{id_pub}-role"
+            )
+
+        formset.save()
 
     def save_related(self, request, form, formsets, change):
         """
         Вызывается после сохранения всех инлайнов (авторов).
         """
-        super().save_related(request, form, formsets, change)
+        form.save_m2m()
+        for formset in formsets:
+            self.save_formset(request, form, formset, change=change)
 
         form.instance.total_affiliation = form.instance.calculate_total_affiliation()
         form.instance.save(update_fields=["total_affiliation"])
@@ -136,7 +160,6 @@ class PublicationAdmin(admin.ModelAdmin):
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)
         if obj:
-            # Если объект уже существует, фильтруем inline-формы по типу
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
                 if (
@@ -154,7 +177,7 @@ class PublicationAdmin(admin.ModelAdmin):
                     )
                 ):
                     filtered_formsets.append((formset, inline))
-                if (
+                elif (
                     (
                         isinstance(inline, ArticleInline)
                         and obj.publication_type == "article"
@@ -174,6 +197,47 @@ class PublicationAdmin(admin.ModelAdmin):
                 ):
                     filtered_formsets.append((formset, inline))
             return filtered_formsets
+
+        if request.method == "POST":
+            publication_type = request.POST.get("publication_type")
+            filtered_formsets = []
+            for formset, inline in formsets_with_inlines:
+                if (
+                    (
+                        isinstance(inline, AuthorWithoutRoleInline)
+                        and publication_type in ("collection", "article")
+                    )
+                    or (
+                        isinstance(inline, AuthorInline)
+                        and publication_type == "monograph"
+                    )
+                    or (
+                        isinstance(inline, AuthorOnlyInline)
+                        and publication_type == "field_research_report"
+                    )
+                ):
+                    filtered_formsets.append((formset, inline))
+                elif (
+                    (
+                        isinstance(inline, ArticleInline)
+                        and publication_type == "article"
+                    )
+                    or (
+                        isinstance(inline, MonographInline)
+                        and publication_type == "monograph"
+                    )
+                    or (
+                        isinstance(inline, FieldResearchReportInline)
+                        and publication_type == "field_research_report"
+                    )
+                    or (
+                        isinstance(inline, CollectionInline)
+                        and publication_type == "collection"
+                    )
+                ):
+                    filtered_formsets.append((formset, inline))
+            return filtered_formsets
+
         return formsets_with_inlines
 
     class Media:

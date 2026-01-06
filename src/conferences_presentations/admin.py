@@ -276,7 +276,6 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
 
         # Для нового объекта определяем по данным из запроса
         if request.method == "POST":
-
             publication_type = request.POST.get("publication_type")
             if publication_type == "conference":
                 return [
