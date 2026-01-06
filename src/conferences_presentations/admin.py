@@ -8,6 +8,7 @@ from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 from psycopg2.extras import DateRange
 from core.authorAdmin import AuthorWithoutRoleInline
+
 # from django.contrib.postgres.fields import DateRange
 
 from .models import (
@@ -259,7 +260,9 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
             # Для существующего объекта фильтруем инлайны
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
-                if (
+                if isinstance(inline, AuthorWithoutRoleInline):
+                    filtered_formsets.append((formset, inline))
+                elif (
                     isinstance(inline, ConferenceInline)
                     and obj.publication_type == "conference"
                 ):
@@ -273,18 +276,21 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
 
         # Для нового объекта определяем по данным из запроса
         if request.method == "POST":
+
             publication_type = request.POST.get("publication_type")
             if publication_type == "conference":
                 return [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
                     if isinstance(inline, ConferenceInline)
+                    or isinstance(inline, AuthorWithoutRoleInline)
                 ]
             elif publication_type == "oral":
                 return [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
                     if isinstance(inline, PresentationInline)
+                    or isinstance(inline, AuthorWithoutRoleInline)
                 ]
 
         return formsets_with_inlines
@@ -345,6 +351,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
 @admin.register(MediaPresentation)
 class MediaPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")
+
     def has_add_permission(self, request):
         """Запрещаем создание `Review` напрямую"""
         return False
@@ -357,7 +364,7 @@ class MediaPresentationAdmin(admin.ModelAdmin):
 @admin.register(EducationalScientificPresentation)
 class EducationalScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "school", "auditory")
-    
+
     def has_add_permission(self, request):
         """Запрещаем создание `Review` напрямую"""
         return False
@@ -370,7 +377,7 @@ class EducationalScientificPresentationAdmin(admin.ModelAdmin):
 @admin.register(ScientificPresentation)
 class ScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation",)
-    
+
     def has_add_permission(self, request):
         """Запрещаем создание `Review` напрямую"""
         return False
@@ -383,7 +390,7 @@ class ScientificPresentationAdmin(admin.ModelAdmin):
 @admin.register(PopScientificPresentation)
 class PopScientificPresentationAdmin(admin.ModelAdmin):
     list_display = ("conferencePresentation", "organizer", "auditory")
-    
+
     def has_add_permission(self, request):
         """Запрещаем создание `Review` напрямую"""
         return False
