@@ -62,6 +62,8 @@ INSTALLED_APPS = [
     "django_rls",
 ]
 
+ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
+
 AUTH_USER_MODEL = "users.CustomUser"
 
 MIDDLEWARE = [

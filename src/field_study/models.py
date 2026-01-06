@@ -1,4 +1,5 @@
 from django.contrib.postgres.fields import DateRangeField
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db.models import (
     Model,
     CASCADE,
@@ -6,9 +7,10 @@ from django.db.models import (
     Q,
     AutoField,
     CharField,
-    OneToOneField, DateField
+    OneToOneField,
+    DateField,
 )
-from core.models import Grant
+from core.models import Grant, Author
 
 
 class FieldStudy(Model):
@@ -19,6 +21,7 @@ class FieldStudy(Model):
     ]
 
     id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
     grant: OneToOneField = OneToOneField(
         Grant, verbose_name="Грант", on_delete=CASCADE, null=True, blank=True
     )
@@ -27,9 +30,11 @@ class FieldStudy(Model):
     dates: DateRangeField = DateRangeField(verbose_name="Даты")
     single_date: DateField = DateField(null=True, blank=True)
     financing_type: CharField = CharField(
-        max_length=100, choices=FINANCING_TYPE_CHOICES, verbose_name="Вид финансирования"
+        max_length=100,
+        choices=FINANCING_TYPE_CHOICES,
+        verbose_name="Вид финансирования",
     )
-    
+
     def save(self, *args, **kwargs):
         # Нормализуем даты перед сохранением
         if self.dates and self.dates.lower and self.dates.upper:
@@ -39,7 +44,7 @@ class FieldStudy(Model):
                 self.single_date = self.dates.lower
                 # Используем тот же день для обеих границ
                 # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
-        
+
         super().save(*args, **kwargs)
 
     class Meta:

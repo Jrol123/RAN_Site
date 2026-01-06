@@ -1,5 +1,6 @@
 from django.db.models import Model, AutoField, CharField, BooleanField, CheckConstraint, Q
 from django.utils import timezone
+from django.contrib.contenttypes.fields import GenericRelation
 
 from core.fields import Uint2Field
 from core.models import Author
@@ -35,6 +36,7 @@ class Expertise(Model):
     #     return result
 
     id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
 
     material_type: CharField = CharField(verbose_name="Тип работы")
     work_name: CharField = CharField(verbose_name="Название работы")

@@ -1,5 +1,6 @@
 from django.contrib.admin.decorators import display
 from django.core.exceptions import ValidationError
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db.models import (
     CASCADE,
     AutoField,
@@ -11,6 +12,7 @@ from django.db.models import (
     Q,
 )
 
+from core.models import Author
 from core.fields import Uint1Field, Uint2Field
 
 
@@ -26,6 +28,7 @@ class TeachingActivities(Model):
     ]
 
     id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
 
     course_name: CharField = CharField(max_length=255, verbose_name="Название курса")
 

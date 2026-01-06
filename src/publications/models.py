@@ -1,5 +1,16 @@
 from django.contrib.postgres.fields import DateRangeField
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
+from django.db.models import (
+    AutoField,
+    FloatField,
+    IntegerField,
+    ForeignKey,
+    CharField,
+    TextField,
+    OneToOneField,
+    BooleanField,
+)
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField
 
@@ -39,9 +50,10 @@ class Publication(models.Model):
 
         return result
 
-    id = models.AutoField(primary_key=True)
+    id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
 
-    total_affiliation = models.FloatField(
+    total_affiliation: FloatField = FloatField(
         verbose_name="Общая аффиляция",
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
         default=0,
@@ -54,18 +66,20 @@ class Publication(models.Model):
         verbose_name="Участники из других институтов",
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
-    count_foreign_work = models.IntegerField(
+    count_foreign_work: IntegerField = IntegerField(
         default=0,
         verbose_name="Количество участников из других институтов",
         # editable=False,
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
     )
 
-    grant = models.ForeignKey(
+    grant: ForeignKey = ForeignKey(
         Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
     )
-    udc = models.CharField(max_length=100, blank=True, null=True, verbose_name="УДК")
-    annotation = models.TextField(blank=True, null=True, verbose_name="Аннотация")
+    udc: CharField = CharField(
+        max_length=100, blank=True, null=True, verbose_name="УДК"
+    )
+    annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
         verbose_name="Год публикации", default=timezone.now().year
     )
@@ -79,7 +93,7 @@ class Publication(models.Model):
     volume_printed_sheets = Uint1Field(
         blank=True, null=True, verbose_name="Количество печатных страниц"
     )
-    publication_type = models.CharField(
+    publication_type: CharField = CharField(
         max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
     )
 
@@ -121,14 +135,16 @@ class Article(models.Model):
         ("Белый список", "Белый список"),
         ("Другое", "Другое"),
     ]
-    publication = models.OneToOneField(
+    publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    journal_name = models.CharField(max_length=255, verbose_name="Журнал")
+    journal_name: CharField = CharField(max_length=255, verbose_name="Журнал")
     issue_number = Uint1Field(verbose_name="№ выпуска")
     pages = Uint2Field(verbose_name="Страницы")
-    doi = models.CharField(max_length=100, blank=True, null=True, verbose_name="ДОИ")
-    type_journal = models.CharField(
+    doi: CharField = CharField(
+        max_length=100, blank=True, null=True, verbose_name="ДОИ"
+    )
+    type_journal: CharField = CharField(
         max_length=20,
         choices=TYPE_JOURNAL_CHOICES,
         blank=True,
@@ -142,23 +158,25 @@ class Article(models.Model):
 
 
 class Monograph(models.Model):
-    publication = models.OneToOneField(
+    publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    isbn = models.CharField(max_length=20, verbose_name="ISBN")
+    isbn: CharField = CharField(max_length=20, verbose_name="ISBN")
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
-    publisher = models.CharField(max_length=100, verbose_name="Издатель")
-    chapter = models.TextField(blank=True, null=True, verbose_name="Раздел")
-    has_stamp = models.BooleanField(blank=True, null=True, verbose_name="Есть гриф?")
+    publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
+    chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
+    has_stamp: BooleanField = BooleanField(
+        blank=True, null=True, verbose_name="Есть гриф?"
+    )
 
 
 class FieldResearchReport(models.Model):
-    publication = models.OneToOneField(
+    publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    place = models.CharField(max_length=20, verbose_name="Место")
+    place: CharField = CharField(max_length=20, verbose_name="Место")
     dates = DateRangeField(verbose_name="Даты")
-    place_with_report = models.CharField(
+    place_with_report: CharField = CharField(
         max_length=255,
         null=True,
         blank=True,
@@ -172,11 +190,11 @@ class FieldResearchReport(models.Model):
 
 
 class Collection(models.Model):
-    publication = models.OneToOneField(
+    publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
-    name_object = models.CharField(max_length=100, verbose_name="Название доклада")
-    name_conference = models.CharField(
+    name_object: CharField = CharField(max_length=100, verbose_name="Название доклада")
+    name_conference: CharField = CharField(
         max_length=100, verbose_name="Название конференции"
     )
     count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")

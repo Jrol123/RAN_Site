@@ -20,6 +20,9 @@ class Command(BaseCommand):
                 department=Department.objects.filter(
                     name=os.getenv("SUPERDEPARTMENT_NAME", "dep1")
                 ).first(),
+                first_name=os.getenv("SUPERUSER_FIRSTNAME"),
+                last_name=os.getenv("SUPERUSER_LASTNAME"),
+                patronymic=os.getenv("SUPERUSER_PATRONYMIC"),
                 email=os.getenv("SUPERUSER_EMAIL", ""),
                 password=os.getenv("SUPERUSER_PASSWORD", "123"),
             )
