@@ -63,10 +63,10 @@ class ScientificGuidance(models.Model):
                     }
                 )
 
-    def save(self, *args, **kwargs):
-        """Переопределение save для автоматической валидации"""
-        self.full_clean()  # Вызовет clean() и проверит ограничения
-        super().save(*args, **kwargs)
+    # def save(self, *args, **kwargs):
+    #     """Переопределение save для автоматической валидации"""
+    #     self.full_clean()  # Вызовет clean() и проверит ограничения
+    #     super().save(*args, **kwargs)
 
     @property
     @display(description="Полное имя кандидата")
