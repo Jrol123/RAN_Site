@@ -3,9 +3,9 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-from django.db.models import ForeignKey, CharField, AutoField
+from django.db.models import AutoField, BooleanField, CharField, ForeignKey
 
-from core.fields import Uint2Field
+from core.fields import Uint1Field, Uint2Field
 
 # from publications.models import Publication
 
@@ -46,12 +46,16 @@ class Author(models.Model):
         verbose_name="Департамент",
         help_text="Департамент, в котором автор был на момент работы",
     )
-    int_affiliation: models.IntegerField = models.IntegerField(
+    int_affiliation: Uint1Field = Uint1Field(
         default=1, verbose_name="Количество аффиляций"
     )
     role: CharField = CharField(
         max_length=20, blank=True, null=True, verbose_name="Роль"
     )
+    has_read: BooleanField = BooleanField(
+        default=False,
+        db_comment="Прочитал ли пользователь объект, в котором его указали",
+    )  # 33
 
     class Meta:
         # db_table = "schema_public.authors"

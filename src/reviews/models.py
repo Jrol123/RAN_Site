@@ -1,13 +1,10 @@
-from typing import Any
-from django.db import models
-from django.core.exceptions import ValidationError
-from django.contrib.postgres.fields import ArrayField, RangeField, IntegerRangeField
+from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q
-from core.fields import Uint1Field, Uint2Field
-import uuid
+from django.contrib.postgres.fields import ArrayField
+from django.db import models
 from django_jsonform.models.fields import ArrayField
 
+from core.fields import Uint2Field
 from core.models import Author
 
 
@@ -21,12 +18,8 @@ class Review(models.Model):
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
     )
     id: models.AutoField = models.AutoField(primary_key=True)
-    # authors = models.ForeignKey(
-    #     ObjectAuthors,
-    #     on_delete=models.CASCADE,
-    #     db_column="authors_id",
-    #     related_name="reviews",
-    # )
+    reviewer = GenericRelation(Author)
+
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
 
     class Meta:
@@ -48,11 +41,11 @@ class Review(models.Model):
         content_type, work_id = self._get_work_content_type()
         return Author.objects.filter(content_type=content_type, object_id=work_id)
 
-    def delete(self, *args, **kwargs):
-        authors = self.get_authors()
-        authors.delete()
+    # def delete(self, *args, **kwargs):
+    #     authors = self.get_authors()
+    #     authors.delete()
 
-        return super().delete(*args, **kwargs)
+    #     return super().delete(*args, **kwargs)
 
 
 # Модель ScientificWork (связана с Review через OneToOne)
@@ -66,6 +59,7 @@ class ScientificWork(models.Model):
     journal: models.CharField = models.CharField(
         "Журнал", max_length=255, null=True, blank=True
     )
+    reviewer = GenericRelation(Author)
 
     authors: ArrayField = ArrayField(
         models.CharField(max_length=255),
@@ -94,7 +88,9 @@ class QualifyingWork(models.Model):
         primary_key=True,
         related_name="qualifying_work",
     )
-    author: models.CharField = models.CharField("Автор работы", max_length=255)
+    reviewer = GenericRelation(Author)
+
+    work_author: models.CharField = models.CharField("Автор работы", max_length=255)
     work_name: models.CharField = models.CharField("Название работы", max_length=100)
     work_type: models.CharField = models.CharField(
         "Вид работы", max_length=255, choices=TYPE_WORK_CHOICES
@@ -105,7 +101,7 @@ class QualifyingWork(models.Model):
         verbose_name_plural = "Квалификационные работы"
 
     def __str__(self):
-        return f"Квалификационная работа: \"{self.work_name}\" от {self.author}"
+        return f'Квалификационная работа: "{self.work_name}" от {self.work_author}'
 
 
 # Модель DissertationCouncil (связана с DegreeWork)
@@ -186,4 +182,6 @@ class MastersWork(models.Model):
         verbose_name_plural = "Магистерские работы"
 
     def __str__(self):
-        return f"Магистерская работа из {self.university} от {self.qualifying_work.author}"
+        return (
+            f"Магистерская работа из {self.university} от {self.qualifying_work.author}"
+        )

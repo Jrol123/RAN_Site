@@ -73,6 +73,7 @@
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
       "command": "docker-compose exec web python src/manage.py createsuperuser --user admin --email ''",
+      // TODO: Переделать под команду из shell-а
       "problemMatcher": []
     },
     {
@@ -126,6 +127,31 @@
       "command": "docker-compose down -v",
       "problemMatcher": [],
       "detail": "Остановка с удалением томов"
+    },
+    {
+      "label": "Docker: Restart",
+      "type": "shell",
+      "dependsOn": [
+        "Docker: Stop",
+        "Docker: Start"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "detail": "Перезагрузка без удаления контейнера"
+    },
+    {
+      "label": "Docker: Start",
+      "type": "shell",
+      "command": "docker compose start",
+      "problemMatcher": [],
+      "detail": "Запуск контейнера"
+    },
+    {
+      "label": "Docker: Stop",
+      "type": "shell",
+      "command": "docker compose stop",
+      "problemMatcher": [],
+      "detail": "Пауза контейнера"
     },
     {
       "label": "Docker: View Logs",
@@ -214,6 +240,13 @@
       "options": {
         "cwd": "${workspaceFolder}"
       }
+    },
+    {
+      "label": "Clean Migrations",
+      "detail": "Удаляет все миграции",
+      "type": "shell",
+      "command": "bash ./scripts/clear_migrations.sh -y -n",
+      "problemMatcher": []
     }
   ]
 }

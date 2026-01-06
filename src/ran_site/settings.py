@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     "django_jsonform",
 ]
 
+ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
+
 AUTH_USER_MODEL = "users.CustomUser"
 
 MIDDLEWARE = [

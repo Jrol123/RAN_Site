@@ -1,9 +1,11 @@
+from django.contrib.admin.decorators import display
+from django.contrib.contenttypes.fields import GenericRelation
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
-from django.core.exceptions import ValidationError
-from django.contrib.admin.decorators import display
 
 from core.fields import Uint2Field
+from core.models import Author
 
 
 class ScientificGuidance(models.Model):
@@ -13,6 +15,7 @@ class ScientificGuidance(models.Model):
     ]
 
     id: AutoField = AutoField(primary_key=True)
+    author = GenericRelation(Author)
 
     work_type: CharField = CharField(
         max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
@@ -60,15 +63,15 @@ class ScientificGuidance(models.Model):
                     }
                 )
 
-    def save(self, *args, **kwargs):
-        """Переопределение save для автоматической валидации"""
-        self.full_clean()  # Вызовет clean() и проверит ограничения
-        super().save(*args, **kwargs)
+    # def save(self, *args, **kwargs):
+    #     """Переопределение save для автоматической валидации"""
+    #     self.full_clean()  # Вызовет clean() и проверит ограничения
+    #     super().save(*args, **kwargs)
 
     @property
-    @display(description="Полное имя студента/аспиранта")
+    @display(description="Полное имя кандидата")
     def student_full_name(self):
-        """Полное имя студента/аспиранта"""
+        """Полное имя кандидата"""
         return f"{self.last_name} {self.first_name} {self.second_name}"
 
     @property
