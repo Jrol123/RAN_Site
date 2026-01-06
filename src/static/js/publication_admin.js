@@ -2,7 +2,6 @@
 django.jQuery(document).ready(function ($) {
     function toggleInlines() {
         var type = $('#id_publication_type').val();
-        console.log(type);
         $('.article-inline').toggle(type === 'article');
 
         $('.monograph-inline').toggle(type === 'monograph');
