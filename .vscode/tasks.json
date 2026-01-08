@@ -72,8 +72,7 @@
     {
       "label": "Docker[Django]: Create Default Superuser",
       "type": "shell",
-      "command": "docker-compose exec web python src/manage.py createsuperuser --user admin --email ''",
-      // TODO: Переделать под команду из shell-а
+      "command": "docker-compose exec web python src/manage.py create_user --super -u admin -p 123 --email ''",
       "problemMatcher": []
     },
     {
@@ -102,9 +101,6 @@
       "type": "shell",
       "command": "docker-compose up -d",
       "problemMatcher": [],
-      "dependsOn": [
-        "Docker: Build Web Image"
-      ],
       "detail": "Запуск всех сервисов в фоновом режиме"
     },
     {
@@ -129,11 +125,12 @@
       "detail": "Остановка с удалением томов"
     },
     {
-      "label": "Docker: Restart",
+      "label": "Docker: non-destructive Restart",
       "type": "shell",
       "dependsOn": [
         "Docker: Stop",
-        "Docker: Start"
+        "Docker: Start",
+        "Docker: View Web Logs",
       ],
       "dependsOrder": "sequence",
       "problemMatcher": [],
@@ -154,11 +151,11 @@
       "detail": "Пауза контейнера"
     },
     {
-      "label": "Docker: View Logs",
+      "label": "Docker: View Web Logs",
       "type": "shell",
-      "command": "docker-compose logs -f",
+      "command": "docker-compose logs -f web",
       "problemMatcher": [],
-      "detail": "Просмотр логов в реальном времени"
+      "detail": "Просмотр логов `web` в реальном времени"
     },
     {
       "label": "Docker: Web Terminal",
@@ -185,7 +182,8 @@
       "dependsOrder": "sequence",
       "dependsOn": [
         "Docker: Compose Down (Volumes)",
-        "Docker: Compose Up (Rebuild)"
+        "Docker: Compose Up (Rebuild)",
+        "Docker: View Web Logs",
       ],
       "detail": "Полная перезагрузка с очисткой и перестройкой"
     },
@@ -197,7 +195,8 @@
       "dependsOrder": "sequence",
       "dependsOn": [
         "Docker: Compose Down (Volumes)",
-        "Docker: Compose Up"
+        "Docker: Compose Up",
+        "Docker: View Web Logs",
       ],
       "detail": "Полная перезагрузка с очисткой"
     },
@@ -209,7 +208,8 @@
       "dependsOrder": "sequence",
       "dependsOn": [
         "Docker: Compose Down",
-        "Docker: Compose Up"
+        "Docker: Compose Up",
+        "Docker: View Web Logs",
       ],
       "detail": "Перезагрузка"
     },
