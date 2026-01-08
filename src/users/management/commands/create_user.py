@@ -1,8 +1,7 @@
 from django.core.management.base import BaseCommand, CommandParser
-from django.core.management import call_command
+from django.contrib.auth.models import Group
 from django.contrib.auth import get_user_model
 from core.models import Department
-import os
 
 
 class Command(BaseCommand):
@@ -15,7 +14,7 @@ class Command(BaseCommand):
             Departments = Department.objects.filter(name=options["department"])
             if Departments.exists():
                 if options["super"]:
-                    User.objects.create_superuser(  # type: ignore
+                    user = User.objects.create_superuser(  # type: ignore
                         username=options["username"],
                         department=Departments.first(),
                         first_name=options["firstname"],
@@ -26,7 +25,7 @@ class Command(BaseCommand):
                         is_staff=True,
                     )
                 else:
-                    User.objects.create_user(  # type: ignore
+                    user = User.objects.create_user(  # type: ignore
                         username=options["username"],
                         department=Departments.first(),
                         first_name=options["firstname"],
@@ -36,6 +35,20 @@ class Command(BaseCommand):
                         password=options["password"],
                         is_staff=True,
                     )
+
+                    for group_name in options["groups"]:
+                        try:
+                            group = Group.objects.get(name=group_name)
+                            user.groups.add(group)
+                            self.stdout.write(
+                                f"Назначена группа '{group_name}' пользователю '{options['username']}'"
+                            )
+                        except Group.DoesNotExist:
+                            self.stdout.write(
+                                self.style.WARNING(
+                                    f"Группа '{group_name}' не найдена для пользователя '{options['username']}'"
+                                )
+                            )
                 self.stdout.write(
                     self.style.SUCCESS(
                         f"User {options['username']} created successfully."
@@ -80,3 +93,4 @@ class Command(BaseCommand):
             "-t",
             "--patronymic",
         )
+        parser.add_argument("-g", "--groups", nargs="*")
