@@ -23,6 +23,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "-n",
             "--name",
-            action="store_true",
+            # action="store_true",
             default=os.getenv("SUPERDEPARTMENT_NAME", "dep1"),
+            # required=True,
         )
