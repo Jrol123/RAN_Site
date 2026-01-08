@@ -6,9 +6,9 @@ source .env
 python src/manage.py makemigrations
 python src/manage.py migrate
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
-python src/manage.py create_superuser -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
-python src/manage.py create_superuser -u "${SUPERUSER_S_USERNAME}" -p "${SUPERUSER_S_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_S_FIRSTNAME}" -l "${SUPERUSER_S_LASTNAME}" -t "${SUPERUSER_S_PATRONYMIC}"
+python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
+python src/manage.py create_user --super -u "${SUPERUSER_S_USERNAME}" -p "${SUPERUSER_S_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_S_FIRSTNAME}" -l "${SUPERUSER_S_LASTNAME}" -t "${SUPERUSER_S_PATRONYMIC}"
 python src/manage.py create_department --name "Деп1"
-python src/manage.py create_user -u "П1" -p "1" -d "Деп1" -f "Антон" -l "Авраменко" -t "Анатольевич"
-python src/manage.py create_user -u "П2" -p "1" -d "Деп1" -f "Балабол" -l "Больницкий" -t "Бедович"
+python src/manage.py create_user -u "П1" -p "123" -d "Деп1" -f "Антон" -l "Авраменко" -t "Анатольевич"
+python src/manage.py create_user -u "П2" -p "123" -d "Деп1" -f "Балабол" -l "Больницкий" -t "Бедович"
 python -u src/manage.py runserver 0.0.0.0:8000
