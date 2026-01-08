@@ -8,7 +8,7 @@ from psycopg2.extras import DateRange
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
-
+# https://django-rls.com/docs/quick-start/
 class ConferencePresentation(Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
