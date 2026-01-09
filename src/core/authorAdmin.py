@@ -1,6 +1,5 @@
 from typing import Any
 
-from django import forms
 from django.contrib.contenttypes.admin import (
     BaseGenericInlineFormSet,
     GenericTabularInline,
@@ -110,7 +109,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     @property
     def _new_init(self):
         """Инициализируется ли formset в первый раз"""
-        return not self.parent_instance and self.parent_instance.pk
+        return self.extra == 1
 
     # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
