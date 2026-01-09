@@ -1,11 +1,12 @@
 from typing import Any
 
+from django import forms
 from django.contrib.contenttypes.admin import (
     BaseGenericInlineFormSet,
     GenericTabularInline,
 )
 from django.db.models.fields.related import ForeignKey
-from django.forms import ModelForm, ValidationError, HiddenInput
+from django.forms import ModelForm
 from django.forms.models import ModelChoiceField
 from django.http.request import HttpRequest
 
@@ -34,11 +35,11 @@ class AuthorForm(ModelForm):
 
     @property
     def _is_being_created(self):
-        return not self.request or not self.instance
+        return not (self.request and self.instance.pk)
 
     def super_edit(self):
         """
-        Проверка, может ли текущий пользователь редактировать всю запись, а не только форму
+        Может ли текущий пользователь редактировать всю запись, а не только форму
 
         Суперпользователь может всё
         Если пользователь создал этот объект - может всё
@@ -50,7 +51,7 @@ class AuthorForm(ModelForm):
             return True
 
     def can_edit(self):
-        """Проверка, может ли текущий пользователь редактировать эту запись."""
+        """Может ли текущий пользователь редактировать эту форму"""
         if self._is_being_created:
             return True
 
@@ -75,7 +76,6 @@ class AuthorForm(ModelForm):
 
 class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
-        self.form = AuthorForm
         self.request = kwargs.pop("request", None)
         self.parent_instance = kwargs.get("instance", None)
 
@@ -91,15 +91,33 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                 }
             ]
 
+        self.can_delete = self.can_edit
+
         super().__init__(*args, initial=self.initial_authors, **kwargs)
+
+    @property
+    def can_edit(self):
+        """Пользователь может редактировать т. к. является автором"""
+        return self.super_edit or self.is_author
+
+    @property
+    def is_author(self):
+        """Является ли текущий пользователь автором записи"""
+        #! TODO: Заглушка
+        return False
+
+    @property
+    def super_edit(self):
+        """Пользователь может редактировать из-за прав"""
+        return self.request.user.is_superuser
 
     def add_fields(self, form, index):
         """hide ordering and deletion fields"""
         super().add_fields(form, index)
-        if "ORDER" in form.fields:
-            form.fields["ORDER"].widget = forms.HiddenInput()
-        if "DELETE" in form.fields:
-            form.fields["DELETE"].widget = forms.HiddenInput()
+        #! TODO: Удалять ТОЛЬКО если текущий пользователь не может это сделать
+        if not self.can_edit:
+            if "DELETE" in form.fields:
+                del form.fields["DELETE"]
 
     def _construct_form(self, i, **kwargs):
         """Передаем request в каждую форму."""
@@ -153,6 +171,7 @@ class AuthorInline(GenericTabularInline):
     extra = 1
 
     formset = AuthorInlineFormset  # type:ignore
+    form = AuthorForm
 
     fields = ("employee", "int_affiliation", "role")
     autocomplete_fields = ["employee"]
@@ -178,6 +197,7 @@ class AuthorWithoutAffiliationInline(GenericTabularInline):
     extra = 1
 
     formset = AuthorInlineFormset  # type:ignore
+    form = AuthorForm
 
     fields = ("employee", "role")
     autocomplete_fields = ["employee"]
@@ -203,6 +223,7 @@ class AuthorWithoutRoleInline(GenericTabularInline):
     extra = 1
 
     formset = AuthorInlineFormset  # type:ignore
+    form = AuthorForm
 
     fields = (
         "employee",
@@ -231,6 +252,7 @@ class AuthorOnlyInline(GenericTabularInline):
     extra = 1
 
     formset = AuthorInlineFormset  # type:ignore
+    form = AuthorForm
 
     fields = ("employee",)
     autocomplete_fields = ["employee"]
