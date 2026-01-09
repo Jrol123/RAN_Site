@@ -13,6 +13,7 @@ django-admin-autoregister = "^1.1.0"
 django-jsonform = "^2.23.2"
 django-polymorphic = "^4.4.1"
 psycopg2 = {version = "^2.9.11", extras = ["database", "postgresql"]}
+psycopg2-binary = {version = "^2.9.11", extras = ["database", "postgresql"]}
 django-rls = "^0.4.0"
 
 [tool.poetry.group.dev.dependencies]
