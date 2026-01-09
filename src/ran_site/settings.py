@@ -59,7 +59,6 @@ INSTALLED_APPS = [
     "expertise",
     "admin_autoregister",
     "django_jsonform",
-    "django_rls",
 ]
 
 ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
@@ -74,7 +73,6 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_rls.middleware.RLSContextMiddleware",
 ]
 
 ROOT_URLCONF = "ran_site.urls"
