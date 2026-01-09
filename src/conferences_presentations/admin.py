@@ -194,6 +194,14 @@ class PresentationInline(StackedPolymorphicInline):
     classes = ("presentation-inline",)
 
 
+from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.db.models import Q
+from .models import ConferencePresentation
+
+User = get_user_model()
+
+
 @admin.register(ConferencePresentation)
 class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     form = ConferencePresentationForm
@@ -243,6 +251,89 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
     )
 
     inlines = [AuthorWithoutRoleInline, PresentationInline, ConferenceInline]
+
+    def get_queryset(self, request):
+        # Получаем стандартный queryset
+        qs = super().get_queryset(request)
+
+        # Если пользователь суперпользователь - всё видит
+        if request.user.is_superuser:
+            print("ADMIN DETECTED")
+            return qs
+
+        # Получаем группы пользователя
+        user_groups = list(request.user.groups.values_list("name", flat=True))
+
+        # Секретари института видят всё
+        if "Секретари института" in user_groups:
+            return qs
+
+        # Применяем фильтрацию в зависимости от модели
+        return self.apply_rls_filter(qs, request.user, user_groups)
+
+    def apply_rls_filter(self, queryset, user, user_groups):
+        """Применяем RLS фильтрацию"""
+        model_name = queryset.model._meta.model_name
+
+        # if model_name == "conferencepresentation":
+        #     return self.filter_conference_presentations(queryset, user, user_groups)
+
+        # Для других моделей можно добавить методы
+
+        return queryset.filter(author__employee=user)
+
+    def filter_conference_presentations(self, queryset, user, user_groups):
+        """Фильтрация для ConferencePresentation"""
+
+        # Руководители грантов видят всё
+        if "Руководители грантов" in user_groups:
+            return queryset
+
+        # Руководители департаментов
+        if "Руководители департаментов" in user_groups:
+            try:
+                from core.models import Employee
+
+                employee = Employee.objects.get(user=user)
+                if employee.department:
+                    # Получаем пользователей департамента
+                    department_users = User.objects.filter(
+                        employee__department=employee.department
+                    )
+                    return queryset.filter(
+                        Q(created_by__in=department_users)
+                        | Q(author__employee__department=employee.department)
+                    ).distinct()
+            except Exception:
+                pass
+
+        # Ученые
+        if "Ученые" in user_groups:
+            return queryset.filter(
+                Q(created_by=user) | Q(author__employee__user=user)
+            ).distinct()
+
+        # По умолчанию - только свои записи
+        return queryset.filter(created_by=user)
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        """Ограничиваем выбор в ForeignKey"""
+        # Ограничиваем выбор created_by только самим собой для не-секретарей
+        if db_field.name == "created_by":
+            if (
+                not request.user.is_superuser
+                and "Секретари института"
+                not in request.user.groups.values_list("name", flat=True)
+            ):
+                kwargs["queryset"] = User.objects.filter(id=request.user.id)
+                kwargs["initial"] = request.user
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def save_model(self, request, obj, form, change):
+        """Автоматически устанавливаем created_by"""
+        if not change:  # Только при создании
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
 
     def display_dates(self, obj):
         """Отображение дат в читаемом формате"""
