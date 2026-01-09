@@ -28,6 +28,7 @@ class Command(BaseCommand):
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
                 "core.author:*",
+                "users.*:view",
             ]
         },
         "Руководители грантов": {
@@ -136,14 +137,14 @@ class Command(BaseCommand):
                     for model in apps.get_app_config(app_label).get_models():
                         expanded_actions.extend(
                             [
-                                " ".join(["Can", act, model._meta.verbose_name])
+                                " ".join(["Can", act, model._meta.verbose_name])  # type: ignore
                                 for act in self.ACTION_MAP[action]
                             ]
                         )
                 else:
                     expanded_actions.extend(
                         [
-                            " ".join(["Can", act, apps.get_app_config(app_label).get_model(model_name)._meta.verbose_name])
+                            " ".join(["Can",act,apps.get_app_config(app_label).get_model(model_name)._meta.verbose_name,])  # type:ignore
                             for act in self.ACTION_MAP[action]
                         ]
                     )
