@@ -1,15 +1,17 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
 from psycopg2.extras import DateRange
+from django_rls.models import RLSModel
+from django_rls.policies import ModelPolicy, CustomPolicy, RLS, UserPolicy
 
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 # https://django-rls.com/docs/quick-start/
-class ConferencePresentation(Model):
+class ConferencePresentation(RLSModel):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id
@@ -99,25 +101,28 @@ class ConferencePresentation(Model):
         verbose_name_plural = "Конференции / Выступления"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(
+                check=Q(
                     status__in=["Международная", "Всероссийская", "Региональная"]
                 ),
                 name="cns_conference_presentations",
             ),
             models.CheckConstraint(
-                check=models.Q(format_event__in=["Очный", "Онлайн"]),
+                check=Q(format_event__in=["Очный", "Онлайн"]),
                 name="cns_conference_presentations_0",
             ),
             models.CheckConstraint(
-                check=models.Q(
+                check=Q(
                     format_participation__in=["Очный", "Онлайн", "Стендовый"]
                 ),
                 name="cns_conference_presentations_1",
             ),
             models.CheckConstraint(
-                check=models.Q(publication_type__in=["oral", "conference"]),
+                check=Q(publication_type__in=["oral", "conference"]),
                 name="cns_conference_presentations_2",
             ),
+        ]
+        rls_policies = [
+            ModelPolicy('access_policy', filters=Q(format_event="Очный"))
         ]
 
 
