@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
@@ -63,7 +64,7 @@ class CollectionInline(admin.StackedInline):
 
 
 @admin.register(Publication)
-class PublicationAdmin(admin.ModelAdmin):
+class PublicationAdmin(AbstractAdmin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 

@@ -1,4 +1,3 @@
-# conferences/admin.py
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
@@ -7,9 +6,9 @@ from django.contrib.postgres.forms import RangeWidget
 from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 from psycopg2.extras import DateRange
-from core.authorAdmin import AuthorWithoutRoleInline
 
-# from django.contrib.postgres.fields import DateRange
+from core.abstraction.abstractAdmin import AbstractAdmin
+from core.authorAdmin import AuthorWithoutRoleInline
 
 from .models import (
     Conference,
@@ -58,7 +57,7 @@ class ConferenceInline(admin.StackedInline):
 
 
 # Полиморфные инлайны для Presentation
-PRESENTATION_COMMON_FIELDS = []
+PRESENTATION_COMMON_FIELDS: list[str] = []
 
 MINIMAL_INLINES = 1
 
@@ -66,78 +65,21 @@ MINIMAL_INLINES = 1
 class PresentationInline(StackedPolymorphicInline):
     class MediaPresentationInline(StackedPolymorphicInline.Child):
         model = MediaPresentation
-        fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]
-
-        # def get_fieldsets(self, request, obj=None):
-        #     return (
-        #         # (None, {"fields": ("presentation_type",)}),
-        #         (
-        #             "Медиа",
-        #             {
-        #                 "fields": ("name_media", "type_media"),
-        #                 "classes": ("specific-fields", "media-fields"),
-        #                 "description": "Параметры",
-        #             },
-        #         ),
-        #     )
+        fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]  # type: ignore
 
     class EducationalScientificPresentationInline(StackedPolymorphicInline.Child):
         model = EducationalScientificPresentation
-        fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]
-
-        # def get_fieldsets(self, request, obj=None):
-        #     return (
-        #         # (None, {"fields": ("presentation_type",)}),
-        #         (
-        #             "Образовательное",
-        #             {
-        #                 "fields": ("school", "auditory"),
-        #                 "classes": ("specific-fields", "school-fields"),
-        #                 "description": "Параметры",
-        #             },
-        #         ),
-        #     )
+        fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]  # type: ignore
 
     class ScientificPresentationInline(StackedPolymorphicInline.Child):
         model = ScientificPresentation
-        fields = PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей
-
-        # def get_fieldsets(self, request, obj=None):
-        #     return (
-        #         # (None, {"fields": ("presentation_type",)}),
-        #         (
-        #             "Научное",
-        #             {
-        #                 "fields": (),
-        #                 "classes": ("specific-fields", "scientific-fields"),
-        #                 "description": "Научное выступление не требует дополнительных параметров",
-        #             },
-        #         ),
-        #     )
+        fields = (
+            PRESENTATION_COMMON_FIELDS + []
+        )  # Нет дополнительных полей # type: ignore
 
     class PopScientificPresentationInline(StackedPolymorphicInline.Child):
         model = PopScientificPresentation
-        fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]
-
-        # def get_fieldsets(self, request, obj=None):
-        #     return (
-        #         # (None, {"fields": ("presentation_type",)}),
-        #         (
-        #             "Научно-популярное",
-        #             {
-        #                 "fields": ("organizer", "auditory"),
-        #                 "classes": ("specific-fields", "popscientific-fields"),
-        #                 "description": "Параметры",
-        #             },
-        #         ),
-        #     )
-
-    # child_models = [
-    #     MediaPresentation,
-    #     EducationalScientificPresentation,
-    #     ScientificPresentation,
-    #     PopScientificPresentation,
-    # ]
+        fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]  # type: ignore
 
     model = Presentation
     child_inlines = (
@@ -180,13 +122,13 @@ class PresentationInline(StackedPolymorphicInline):
                 if form.instance:
                     # Определяем тип по экземпляру модели
                     if isinstance(form.instance, MediaPresentation):
-                        form.instance.presentation_type = "media"
+                        form.instance.presentation_type = "media"  # type: ignore
                     elif isinstance(form.instance, EducationalScientificPresentation):
-                        form.instance.presentation_type = "school"
+                        form.instance.presentation_type = "school"  # type: ignore
                     elif isinstance(form.instance, ScientificPresentation):
-                        form.instance.presentation_type = "scientific"
+                        form.instance.presentation_type = "scientific"  # type: ignore
                     elif isinstance(form.instance, PopScientificPresentation):
-                        form.instance.presentation_type = "popscientific"
+                        form.instance.presentation_type = "popscientific"  # type: ignore
 
         formset.clean = custom_clean
         return formset
@@ -194,16 +136,8 @@ class PresentationInline(StackedPolymorphicInline):
     classes = ("presentation-inline",)
 
 
-from django.contrib import admin
-from django.contrib.auth import get_user_model
-from django.db.models import Q
-from .models import ConferencePresentation
-
-User = get_user_model()
-
-
 @admin.register(ConferencePresentation)
-class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
+class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
     form = ConferencePresentationForm
 
     list_display = (
@@ -252,83 +186,6 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
 
     inlines = [AuthorWithoutRoleInline, PresentationInline, ConferenceInline]
 
-    def get_queryset(self, request):
-        # Получаем стандартный queryset
-        qs = super().get_queryset(request)
-
-        # Если пользователь суперпользователь - всё видит
-        if request.user.is_superuser:
-            print("ADMIN DETECTED")
-            return qs
-
-        # Получаем группы пользователя
-        user_groups = list(request.user.groups.values_list("name", flat=True))
-
-        # Секретари института видят всё
-        if "Секретари института" in user_groups:
-            return qs
-
-        # Применяем фильтрацию в зависимости от модели
-        return self.apply_rls_filter(qs, request.user, user_groups)
-
-    def apply_rls_filter(self, queryset, user, user_groups):
-        """Применяем RLS фильтрацию"""
-        model_name = queryset.model._meta.model_name
-
-        # if model_name == "conferencepresentation":
-        #     return self.filter_conference_presentations(queryset, user, user_groups)
-
-        # Для других моделей можно добавить методы
-
-        return queryset.filter(author__employee=user)
-
-    def filter_conference_presentations(self, queryset, user, user_groups):
-        """Фильтрация для ConferencePresentation"""
-
-        # Руководители грантов видят всё
-        if "Руководители грантов" in user_groups:
-            return queryset
-
-        # Руководители департаментов
-        if "Руководители департаментов" in user_groups:
-            try:
-                from core.models import Employee
-
-                employee = Employee.objects.get(user=user)
-                if employee.department:
-                    # Получаем пользователей департамента
-                    department_users = User.objects.filter(
-                        employee__department=employee.department
-                    )
-                    return queryset.filter(
-                        Q(created_by__in=department_users)
-                        | Q(author__employee__department=employee.department)
-                    ).distinct()
-            except Exception:
-                pass
-
-        # Ученые
-        if "Ученые" in user_groups:
-            return queryset.filter(
-                Q(created_by=user) | Q(author__employee__user=user)
-            ).distinct()
-
-        # По умолчанию - только свои записи
-        return queryset.filter(created_by=user)
-
-    def formfield_for_foreignkey(self, db_field, request, **kwargs):
-        """Ограничиваем выбор в ForeignKey"""
-        # Ограничиваем выбор created_by только самим собой для не-секретарей
-        if db_field.name == "created_by":
-            if (
-                not request.user.is_superuser
-                and "Секретари института"
-                not in request.user.groups.values_list("name", flat=True)
-            ):
-                kwargs["queryset"] = User.objects.filter(id=request.user.id)
-                kwargs["initial"] = request.user
-        return super().formfield_for_foreignkey(db_field, request, **kwargs)
-
     def save_model(self, request, obj, form, change):
         """Автоматически устанавливаем created_by"""
         if not change:  # Только при создании
@@ -341,7 +198,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
             return f"{obj.dates.lower} - {obj.dates.upper}"
         return obj.single_date
 
-    display_dates.short_description = "Даты проведения"
+    display_dates.short_description = "Даты проведения"  # type: ignore
 
     def get_formsets_with_inlines(self, request, obj=None):
         """Динамически показываем нужные инлайны в зависимости от типа публикации"""
@@ -434,12 +291,11 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmi
             "admin/js/jquery.init.js",
             "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
         )
-        # css = {"all": ("css/conference_admin.css",)}
 
 
 # Дополнительная админка для отдельных типов Presentation (опционально)
 @admin.register(MediaPresentation)
-class MediaPresentationAdmin(admin.ModelAdmin):
+class MediaPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")
 
     def has_add_permission(self, request):
@@ -452,7 +308,7 @@ class MediaPresentationAdmin(admin.ModelAdmin):
 
 
 @admin.register(EducationalScientificPresentation)
-class EducationalScientificPresentationAdmin(admin.ModelAdmin):
+class EducationalScientificPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation", "school", "auditory")
 
     def has_add_permission(self, request):
@@ -465,7 +321,7 @@ class EducationalScientificPresentationAdmin(admin.ModelAdmin):
 
 
 @admin.register(ScientificPresentation)
-class ScientificPresentationAdmin(admin.ModelAdmin):
+class ScientificPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation",)
 
     def has_add_permission(self, request):
@@ -478,7 +334,7 @@ class ScientificPresentationAdmin(admin.ModelAdmin):
 
 
 @admin.register(PopScientificPresentation)
-class PopScientificPresentationAdmin(admin.ModelAdmin):
+class PopScientificPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation", "organizer", "auditory")
 
     def has_add_permission(self, request):

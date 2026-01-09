@@ -1,10 +1,13 @@
 from django.contrib import admin
-from .models import Expertise
+
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.authorAdmin import AuthorOnlyInline
+
+from .models import Expertise
 
 
 @admin.register(Expertise)
-class ExpertiseAdmin(admin.ModelAdmin):
+class ExpertiseAdmin(AbstractAdmin):
     list_display = (
         "id",
         "material_type",

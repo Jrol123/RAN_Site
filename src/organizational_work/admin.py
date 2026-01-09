@@ -4,6 +4,7 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
 from psycopg2.extras import DateRange
 
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.authorAdmin import AuthorOnlyInline
 
 from .models import OrganizationalWork
@@ -27,7 +28,7 @@ class OrganizationalWorkForm(forms.ModelForm):
 
 
 @admin.register(OrganizationalWork)
-class OrganizationalWorkAdmin(admin.ModelAdmin):
+class OrganizationalWorkAdmin(AbstractAdmin):
     form = OrganizationalWorkForm
     inlines = [AuthorOnlyInline]
 
