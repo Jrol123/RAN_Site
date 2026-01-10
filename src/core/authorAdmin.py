@@ -73,7 +73,6 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         if self.parent_instance and self.parent_instance.pk:
             self.extra = 0
             self.initial_authors = []
-            self.can_delete = self.has_full_access
         else:
             self.extra = 1
             self.initial_authors = [
@@ -99,16 +98,6 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     def has_rights(self):
         """Имеются ли права у текущего пользователя на полное редактирование записи (является суперпользователем или же находится в нужной группе)"""
         return self.request.user.is_superuser
-
-    def add_fields(self, form, index):
-        super().add_fields(form, index)
-        #! TODO: Удалять ТОЛЬКО если текущий пользователь не может это сделать
-        if not self.has_full_access:
-            if "DELETE" in form.fields:
-                print(form.fields["DELETE"])
-                del form.fields["DELETE"]
-            if "ADD" in form.fields:
-                del form.fields["ADD"]
 
     def _construct_form(self, i, **kwargs):
         """Передаем request в каждую форму."""
@@ -158,15 +147,42 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         return result
 
 
-class AuthorInline(GenericTabularInline):
+class AuthorMixin(GenericTabularInline):
     model = Author
     extra = 1
 
     formset = AuthorInlineFormset  # type:ignore
     form = AuthorForm
 
-    fields = ("employee", "int_affiliation", "role")
     autocomplete_fields = ["employee"]
+
+    classes = ("author-inline",)
+
+    def _has_full_access(self, request, obj):
+        """Пользователь может редактировать запись полностью"""
+        return self._has_rights(request) or self._is_creator(request, obj)
+
+    def _is_creator(self, request, obj):
+        """Является ли текущий пользователь автором записи"""
+        return request.user == obj.created_by  # type: ignore
+
+    def _has_rights(self, request):
+        """Имеются ли права у текущего пользователя на полное редактирование записи (является суперпользователем или же находится в нужной группе)"""
+        return request.user.is_superuser
+
+    def has_add_permission(self, request, obj=None):
+        if not obj:
+            return True
+        if self._has_full_access(request, obj):
+            return True
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        if not obj:
+            return True
+        if self._has_full_access(request, obj):
+            return True
+        return False
 
     def get_formset(self, request, obj=None, **kwargs):
         FormSet = super().get_formset(request, obj, **kwargs)
@@ -178,76 +194,39 @@ class AuthorInline(GenericTabularInline):
 
         return RequestFormSet
 
-    classes = (
-        "author-inline",
-        "basic_author-inline",
+
+class AuthorInline(AuthorMixin, GenericTabularInline):
+    fields = (
+        "employee",
+        "int_affiliation",
+        "role",
     )
 
+    classes = AuthorMixin.classes + ("basic_author-inline",)
 
-class AuthorWithoutAffiliationInline(GenericTabularInline):
-    model = Author
-    extra = 1
 
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
-    fields = ("employee", "role")
-    autocomplete_fields = ["employee"]
-
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "author_no_affiliation-inline",
+class AuthorWithoutAffiliationInline(AuthorMixin, GenericTabularInline):
+    fields = (
+        "employee",
+        "role",
     )
 
+    classes = AuthorMixin.classes + ("author_no_affiliation-inline",)
 
-class AuthorWithoutRoleInline(GenericTabularInline):
-    model = Author
-    extra = 1
 
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
+class AuthorWithoutRoleInline(AuthorMixin, GenericTabularInline):
     fields = (
         "employee",
         "int_affiliation",
     )
-    autocomplete_fields = ["employee"]
 
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "author_no_role-inline",
-    )
+    classes = AuthorMixin.classes + ("author_no_role-inline",)
 
 
-class AuthorOnlyInline(GenericTabularInline):
-    model = Author
-    extra = 1
-
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
+class AuthorOnlyInline(AuthorMixin, GenericTabularInline):
     fields = ("employee",)
-    autocomplete_fields = ["employee"]
+
+    classes = AuthorMixin.classes + ("author_only-inline",)
 
     def formfield_for_foreignkey(
         self, db_field: ForeignKey, request: HttpRequest, **kwargs: Any
@@ -256,18 +235,3 @@ class AuthorOnlyInline(GenericTabularInline):
             # Меняем label
             kwargs["label"] = "составитель"
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
-
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "author_only-inline",
-    )

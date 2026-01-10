@@ -2,11 +2,12 @@ from django.db.models import Model, AutoField, CharField, BooleanField, CheckCon
 from django.utils import timezone
 from django.contrib.contenttypes.fields import GenericRelation
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class Expertise(Model):
+class Expertise(CreatedByMixin, Model):
     EXPERTISE_TYPES_CHOICES = [
         ("goverment_bodies", "Органы власти"),
         ("budget_org", "Бюджетная организация"),

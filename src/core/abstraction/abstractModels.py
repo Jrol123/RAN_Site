@@ -14,7 +14,7 @@ class CreatedByMixin(Model):
         on_delete=SET_NULL,
         null=True,
         verbose_name="Создатель",
-        related_name="creator",
+        related_name="%(class)s_creator",
         help_text="Пользователь, создавший запись",
     )
 

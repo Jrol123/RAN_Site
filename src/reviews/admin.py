@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
 from core.authorAdmin import AuthorInline as BaseAuthorInline
 
 from .models import (
@@ -352,7 +352,7 @@ class QualifyingWorkAdmin(AbstractAdmin):
 
 
 @admin.register(DissertationCouncil)
-class DissertationCouncilAdmin(AbstractAdmin):
+class DissertationCouncilAdmin(CleanAbstractAdmin):
     list_display = ("id_council", "organization")
     search_fields = ("id_council", "organization")
     list_filter = ("organization",)

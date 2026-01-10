@@ -1,9 +1,11 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, F
 from django.db import models
 from polymorphic.models import PolymorphicModel
+from polymorphic.managers import PolymorphicManager
 from psycopg2.extras import DateRange
+from django.utils.functional import cached_property
 
 from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint1Field, Uint2Field
@@ -159,6 +161,10 @@ class MediaPresentation(Presentation):
         max_length=255, verbose_name="Вид медиа", help_text="Радио, ТВ и т.д."
     )
 
+    @property
+    def author(self):
+        return super().conferencePresentation.author
+
     class Meta:
         verbose_name = "Выступление в медиа"
         verbose_name_plural = "Выступления в медиа"
@@ -172,12 +178,20 @@ class EducationalScientificPresentation(Presentation):
         help_text="Школьники, Родители, Учителя и т.д.",
     )
 
+    @property
+    def author(self):
+        return super().conferencePresentation.author
+
     class Meta:
         verbose_name = "Выступление в школе"
         verbose_name_plural = "Выступления в школах"
 
 
 class ScientificPresentation(Presentation):
+    @property
+    def author(self):
+        return super().conferencePresentation.author
+
     class Meta:
         verbose_name = "Научное выступление"
         verbose_name_plural = "Научные выступления"
