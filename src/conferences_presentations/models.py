@@ -153,6 +153,9 @@ class Presentation(PolymorphicModel):
         verbose_name_plural = "Выступления"
 
 
+# Presentation.objects.annotate(author=F("conferencePresentation__author"))
+
+
 class MediaPresentation(Presentation):
     name_media: CharField = CharField(
         max_length=100, verbose_name="Название программы / передачи"
