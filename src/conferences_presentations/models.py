@@ -5,11 +5,12 @@ from django.db import models
 from polymorphic.models import PolymorphicModel
 from psycopg2.extras import DateRange
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(Model):
+class ConferencePresentation(CreatedByMixin, Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id
@@ -82,13 +83,9 @@ class ConferencePresentation(Model):
     )
 
     def save(self, *args, **kwargs):
-        # Нормализуем даты перед сохранением
         if self.dates and self.dates.lower and self.dates.upper:
-            # Если обе даты одинаковые, создаем корректный DateRange
             if self.dates.lower == self.dates.upper:
-                print("we got the same date!")
                 self.single_date = self.dates.lower
-                # Используем тот же день для обеих границ
                 # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
 
         super().save(*args, **kwargs)

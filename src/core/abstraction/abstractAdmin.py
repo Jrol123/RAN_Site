@@ -8,8 +8,23 @@ if TYPE_CHECKING:
     from django.db.models import QuerySet
 
 
-class AbstractAdmin(ModelAdmin):
+class CreatedByAdminMixin(ModelAdmin):
+    """Mixin для ModelAdmin, автоматически заполняющий created_by."""
+
+    def save_model(self, request, obj, form, change):
+        """Сохраняет модель, устанавливая created_by при создании."""
+        if not change:  # Только при создании нового объекта
+            print("Creating new object...")
+            print(obj.created_by)
+            obj.created_by = request.user
+            if hasattr(obj, "created_by"):
+                obj.created_by = request.user
+
+        super().save_model(request, obj, form, change)
+
+
+class AbstractAdmin(CreatedByAdminMixin, ModelAdmin):
     def get_queryset(self, request) -> "QuerySet":
         """`get_queryset` с фильтрацией в зависимости от пользователя"""
         full_qs = super().get_queryset(request)
-        return RLSManager.apply(full_qs, request.user, self.model)  # type: ignore
+        return RLSManager.apply_queryset(full_qs, request.user, self.model)  # type: ignore

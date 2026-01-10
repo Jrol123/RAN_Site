@@ -21,44 +21,35 @@ class AuthorForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop("request", None)
+        self.full_mode: bool = kwargs.pop("is_full_mode", False)
+        """Может ли текущий пользователь полностью редактировать запись"""
         super().__init__(*args, **kwargs)
 
-        if not self.super_edit():
+        if self._is_being_created:
+            return
+
+        if self.full_mode:
+            return
+        else:
+            # Только пользователь с полным доступом может добавлять и убирать авторов
             self.fields["employee"].disabled = True
             self.fields["employee"].widget.attrs["readonly"] = True
 
-        if self.request and not self._is_being_created:
-            if not self.can_edit():
-                for field in self.fields:
-                    self.fields[field].disabled = True
-                    self.fields[field].widget.attrs["readonly"] = True
+        if not self._is_being_created and not self.can_edit:
+            # Пользователь не имеед доступа к данной форме
+            for field in self.fields:
+                self.fields[field].disabled = True
+                self.fields[field].widget.attrs["readonly"] = True
 
     @property
     def _is_being_created(self):
+        """Впервые ли открыта форма (a. k. a. есть ли данные)"""
         return not (self.request and self.instance.pk)
 
-    def super_edit(self):
-        """
-        Может ли текущий пользователь редактировать всю запись, а не только форму
-
-        Суперпользователь может всё
-        Если пользователь создал этот объект - может всё
-        """
-        if self._is_being_created:
-            return True
-
-        if self.request.user.is_superuser:
-            return True
-
+    @property
     def can_edit(self):
         """Может ли текущий пользователь редактировать эту форму"""
-        if self._is_being_created:
-            return True
-
-        if self.super_edit():
-            return True
-
-        return self.instance.employee == self.request.user
+        return self.full_mode or self.instance.employee == self.request.user
 
     # def clean(self):
     #     """Дополнительная валидация."""
@@ -82,6 +73,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         if self.parent_instance and self.parent_instance.pk:
             self.extra = 0
             self.initial_authors = []
+            self.can_delete = self.has_full_access
         else:
             self.extra = 1
             self.initial_authors = [
@@ -91,37 +83,37 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                 }
             ]
 
-        self.can_delete = self.can_edit
-
         super().__init__(*args, initial=self.initial_authors, **kwargs)
 
     @property
-    def can_edit(self):
-        """Пользователь может редактировать т. к. является автором"""
-        return self.super_edit or self.is_author
+    def has_full_access(self):
+        """Пользователь может редактировать запись полностью"""
+        return self.has_rights or self.is_creator
 
     @property
-    def is_author(self):
+    def is_creator(self):
         """Является ли текущий пользователь автором записи"""
-        #! TODO: Заглушка
-        return False
+        return self.request.user == self.parent_instance.created_by  # type: ignore
 
     @property
-    def super_edit(self):
-        """Пользователь может редактировать из-за прав"""
+    def has_rights(self):
+        """Имеются ли права у текущего пользователя на полное редактирование записи (является суперпользователем или же находится в нужной группе)"""
         return self.request.user.is_superuser
 
     def add_fields(self, form, index):
-        """hide ordering and deletion fields"""
         super().add_fields(form, index)
         #! TODO: Удалять ТОЛЬКО если текущий пользователь не может это сделать
-        if not self.can_edit:
+        if not self.has_full_access:
             if "DELETE" in form.fields:
+                print(form.fields["DELETE"])
                 del form.fields["DELETE"]
+            if "ADD" in form.fields:
+                del form.fields["ADD"]
 
     def _construct_form(self, i, **kwargs):
         """Передаем request в каждую форму."""
         kwargs["request"] = self.request
+        kwargs["is_full_mode"] = self.has_full_access
         return super()._construct_form(i, **kwargs)
 
     @property

@@ -15,9 +15,9 @@ class RLSManager(Manager):
     """
 
     @classmethod
-    def apply(cls, queryset: "QuerySet", user: "User", model: "Model") -> "QuerySet":  # type: ignore
+    def apply_queryset(cls, queryset: "QuerySet", user: "User", model: "Model") -> "QuerySet":  # type: ignore
         """
-        Применение RLS политики в зависимости от пользователя
+        Применение RLS политики к queryset в зависимости от пользователя
         """
         user_groups = list(user.groups.values_list("name", flat=True))  # type: ignore
 
@@ -33,10 +33,10 @@ class RLSManager(Manager):
         if policy_method:
             return policy_method(queryset, user, user_groups)
 
-        return cls.default_policy(queryset, user, user_groups)
+        return cls.default_policy_queryset(queryset, user, user_groups)
 
     @classmethod
-    def default_policy(cls, queryset: "QuerySet", user: "User", user_groups):  # type: ignore
+    def default_policy_queryset(cls, queryset: "QuerySet", user: "User", user_groups):  # type: ignore
         """
         Политика по-умолчанию
 
