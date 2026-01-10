@@ -17,7 +17,7 @@ class Command(BaseCommand):
     # "app.*:view" - view для всех моделей приложения
 
     GROUP_CONFIGS = {
-        "Ученые": {
+        "Ученый": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -31,12 +31,12 @@ class Command(BaseCommand):
                 "users.*:view",
             ]
         },
-        "Руководители грантов": {
+        "Руководитель грантов": {
             "permissions": [
                 "core.grant:*",  # Полный доступ к грантам
             ]
         },
-        "Руководители департаментов": {
+        "Руководитель департамента": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -49,7 +49,7 @@ class Command(BaseCommand):
                 "users.*:view",
             ]
         },
-        "Секретари института": {
+        "Секретарь института": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
