@@ -1,4 +1,4 @@
-from django.db.models import Manager
+from django.db.models import Manager, Q
 
 from typing import TYPE_CHECKING
 
@@ -9,27 +9,32 @@ if TYPE_CHECKING:
     User = get_user_model()
 
 
-class RLSManager(Manager):
+GLOBAL_SPECIAL_GROUPS = ["Секретарь института"]
+
+
+class RLSManagerQuerySets(Manager):
     """
     Менеджер для Row-Level Security
     """
+
+    SPECIAL_GROUPS = GLOBAL_SPECIAL_GROUPS + []
 
     @classmethod
     def apply_queryset(cls, queryset: "QuerySet", user: "User", model: "Model") -> "QuerySet":  # type: ignore
         """
         Применение RLS политики к queryset в зависимости от пользователя
         """
-        user_groups = list(user.groups.values_list("name", flat=True))  # type: ignore
-
         if user.is_superuser:  # type: ignore
             return queryset
 
-        # Для разных моделей разные политики
-        model_name = model._meta.model_name
+        user_groups = list(user.groups.values_list("name", flat=True))  # type: ignore
+
         app_label = model._meta.app_label
+        model_name = model._meta.model_name
 
         # Получаем соответствующую политику
-        policy_method = getattr(cls, f"policy_{app_label}_{model_name}", None)
+        policy_name = f"policy_{app_label}_{model_name}"
+        policy_method = getattr(cls, policy_name, None)
         if policy_method:
             return policy_method(queryset, user, user_groups)
 
@@ -40,8 +45,16 @@ class RLSManager(Manager):
         """
         Политика по-умолчанию
 
-        Пользователь видит только те записи, где он является одним из авторов
+        Обычный пользователь видит только те записи, где он является одним из авторов
         """
+        if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
+            return queryset
+        if "Руководитель департамента" in user_groups:
+            return queryset.filter(
+                Q(author__department_at_moment=user.department)
+                | Q(author__employee=user)
+            ).distinct()
+
         # distinct ставится на случай, если человек указан два раза как автор (к примеру, автор и редактор монографии)
         return queryset.filter(author__employee=user).distinct()
 
@@ -109,3 +122,93 @@ class RLSManager(Manager):
     #         ).distinct()
 
     #     return queryset.filter(created_by=user)
+
+
+class RLSManagerPermissions:
+    """
+    Класс для проверки прав доступа на уровне строк (RLS).
+    Содержит методы для проверки прав на объекты и queryset.
+    """
+
+    SPECIAL_GROUPS = GLOBAL_SPECIAL_GROUPS + ["Руководитель департамента"]
+
+    @classmethod
+    def can_edit_object(cls, user: "User", obj: "Model") -> bool:  # type: ignore
+        """
+        Проверяет, может ли пользователь редактировать объект.
+        """
+        if not obj:
+            return True
+
+        if user.is_superuser:  # type: ignore
+            return True
+
+        model = obj.__class__
+
+        user_groups = list(user.groups.values_list("name", flat=True))  # type: ignore
+
+        # Проверяем наличие специальных групп
+        if any in user_groups:
+            return True
+
+        app_label = model._meta.app_label
+        model_name = model._meta.model_name
+
+        method_name = f"can_edit_{app_label}_{model_name}"
+        method = getattr(cls, method_name, None)
+
+        if method:
+            return method(user, obj, user_groups)
+
+        return cls.default_can_edit_object(user, obj, user_groups)
+
+    # @classmethod
+    # def default_can_view_object(cls, user: "User", obj: Model, user_groups) -> bool:
+    #     """Политика по умолчанию для просмотра объекта."""
+    #     # Проверяем, есть ли у объекта поле created_by
+    #     if hasattr(obj, "created_by") and obj.created_by:
+    #         return obj.created_by == user
+
+    #     # Проверяем, есть ли связь с авторами
+    #     if hasattr(obj, "authors"):
+    #         return obj.authors.filter(employee=user).exists()
+
+    #     # Проверяем GenericRelation author
+    #     if hasattr(obj, "author"):
+    #         return obj.author.filter(employee=user).exists()
+
+    #     return False
+
+    @classmethod
+    def default_can_edit_object(cls, user: "User", obj: "Model", user_groups) -> bool:
+        """
+        Политика по умолчанию для редактирования объекта
+
+        Обычный пользователь может редактировать только те записи, чьим создателем он является
+        """
+        if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
+            return True
+        return obj.created_by == user  # type: ignore
+
+    # Пример специфичных политик для моделей
+    # @classmethod
+    # def can_view_conferences_conferencepresentation(cls, user, obj, user_groups):
+    #     """Политика для просмотра ConferencePresentation."""
+    #     # Проверяем авторов
+    #     return obj.author.filter(employee=user).exists()
+
+    @classmethod
+    def can_edit_conferences_conferencepresentation(cls, user, obj, user_groups):
+        """Политика для редактирования ConferencePresentation."""
+        # Пользователь может редактировать, если он автор И статус позволяет
+        if not obj.author.filter(employee=user).exists():
+            return False
+
+        # Дополнительные проверки по статусу
+        if hasattr(obj, "status"):
+            # Нельзя редактировать, если статус "утверждено" или "опубликовано"
+            if obj.status in ["approved", "published"]:
+                # Только секретари могут редактировать утвержденные записи
+                return "Секретарь института" in user_groups
+
+        return True
