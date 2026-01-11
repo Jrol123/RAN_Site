@@ -29,6 +29,7 @@ class Command(BaseCommand):
                 "teaching_activities.*:*",
                 "core.author:*",
                 "users.*:view",
+                "core.grant:view",
             ]
         },
         "Руководитель грантов": {
