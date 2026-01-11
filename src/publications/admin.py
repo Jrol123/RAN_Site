@@ -197,6 +197,7 @@ class PublicationAdmin(AbstractAdmin):
                     )
                 ):
                     filtered_formsets.append((formset, inline))
+            print("I have following FF: ", filtered_formsets)
             return filtered_formsets
 
         if request.method == "POST":
