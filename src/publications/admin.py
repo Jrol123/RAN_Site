@@ -127,7 +127,7 @@ class PublicationAdmin(AbstractAdmin):
         return ",\n".join(author_names) if author_names else "Нет авторов"
 
     # Добавьте короткое описание для заголовка столбца в админке
-    display_authors.short_description = "Авторы"
+    display_authors.short_description = "Авторы"  # type:ignore
 
     def save_formset(self, request, form, formset, change):
         if isinstance(formset, AuthorInlineFormset):
@@ -197,7 +197,7 @@ class PublicationAdmin(AbstractAdmin):
                     )
                 ):
                     filtered_formsets.append((formset, inline))
-            print("I have following FF: ", filtered_formsets)
+            # print("I have following FF: ", filtered_formsets)
             return filtered_formsets
 
         if request.method == "POST":
@@ -241,6 +241,19 @@ class PublicationAdmin(AbstractAdmin):
             return filtered_formsets
 
         return formsets_with_inlines
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["is_already_created"] = True
+            context["publication_type_value"] = obj.publication_type
+        else:
+            context["is_already_created"] = False
+
+        return super().render_change_form(request, context, *args, **kwargs)
 
     class Media:
         js = (

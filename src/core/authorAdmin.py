@@ -14,7 +14,7 @@ from core.managers import RLSManagerPermissions
 
 from .models import Author
 
-
+# TODO: #44 Сделать подобный `__init__` для abstractForm
 class AuthorForm(ModelForm):
     # 34
     class Meta:
