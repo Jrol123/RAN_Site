@@ -8,7 +8,7 @@ from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicI
 from psycopg2.extras import DateRange
 
 from core.abstraction.abstractAdmin import AbstractAdmin
-from core.abstraction.abstractInlines import RLSInlineMixin
+from core.abstraction.abstractInlines import RLSInlineMixin, RLSInlinePolymorphicMixin
 from core.authorAdmin import AuthorWithoutRoleInline
 
 from .models import (
@@ -63,25 +63,25 @@ PRESENTATION_COMMON_FIELDS: list[str] = []
 MINIMAL_INLINES = 1
 
 
-class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
-    class MediaPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
+class PresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline):
+    class MediaPresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child):
         model = MediaPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]  # type: ignore
 
     class EducationalScientificPresentationInline(
-        RLSInlineMixin, StackedPolymorphicInline.Child
+        RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child
     ):
         model = EducationalScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]  # type: ignore
 
-    class ScientificPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
+    class ScientificPresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child):
         model = ScientificPresentation
         fields = (
             PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей # type: ignore
         )
 
     class PopScientificPresentationInline(
-        RLSInlineMixin, StackedPolymorphicInline.Child
+        RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child
     ):
         model = PopScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]  # type: ignore
