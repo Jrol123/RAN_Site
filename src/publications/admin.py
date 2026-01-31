@@ -4,6 +4,7 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
 from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
@@ -19,7 +20,7 @@ class DateInput(forms.DateInput):
     input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
 
 
-class ArticleInline(admin.StackedInline):
+class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
     extra = 1  # Не показывать лишние пустые формы
     can_delete = False
@@ -29,7 +30,7 @@ class ArticleInline(admin.StackedInline):
     classes = ("article-inline",)
 
 
-class MonographInline(admin.StackedInline):
+class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
     extra = 1
     can_delete = False
@@ -46,7 +47,7 @@ class FieldResearchReportForm(forms.ModelForm):
         fields = "__all__"
 
 
-class FieldResearchReportInline(admin.StackedInline):
+class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
     model = FieldResearchReport
     form = FieldResearchReportForm
     extra = 1
@@ -55,7 +56,7 @@ class FieldResearchReportInline(admin.StackedInline):
     classes = ("field_research_report-inline",)
 
 
-class CollectionInline(admin.StackedInline):
+class CollectionInline(RLSInlineMixin, admin.StackedInline):
     model = Collection
     extra = 1
     can_delete = False

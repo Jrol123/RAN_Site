@@ -6,6 +6,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorInline as BaseAuthorInline
 
 from .models import (
@@ -25,7 +26,7 @@ class DateInput(forms.DateInput):
     input_type = "date"
 
 
-class ReviewAuthorInline(BaseAuthorInline):
+class ReviewAuthorInline(RLSInlineMixin, BaseAuthorInline):
     """
     Кастомный `AuthorInline`, который работает с `Review`,
     но отображается в админках `ScientificWork` и `QualifyingWork`
@@ -202,7 +203,7 @@ class DegreeWorkForm(forms.ModelForm):
         }
 
 
-class DegreeWorkInline(admin.StackedInline):
+class DegreeWorkInline(RLSInlineMixin, admin.StackedInline):
     model = DegreeWork
     form = DegreeWorkForm
     extra = 1
@@ -223,7 +224,7 @@ class MastersWorkForm(forms.ModelForm):
         fields = "__all__"
 
 
-class MastersWorkInline(admin.StackedInline):
+class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
     model = MastersWork
     form = MastersWorkForm
     extra = 1

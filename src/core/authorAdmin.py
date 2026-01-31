@@ -2,7 +2,7 @@ from typing import Any
 
 from django import forms
 from django.contrib.contenttypes.admin import (
-    BaseGenericInlineFormSet,
+    BaseGenericInlineFormSet, # type: ignore
     GenericTabularInline,
 )
 from django.db.models.fields.related import ForeignKey
@@ -27,10 +27,7 @@ class AuthorForm(ModelForm):
         """Может ли текущий пользователь полностью редактировать запись"""
         super().__init__(*args, **kwargs)
 
-        if self._is_being_created:
-            return
-
-        if self.full_mode:
+        if self._is_being_created or self.full_mode:
             return
         else:
             # Только пользователь с полным доступом может добавлять и убирать авторов
