@@ -102,7 +102,7 @@ class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
         """Переопределяем formset для добавления валидации"""
         formset = super().get_formset(request, obj, **kwargs)
         original_clean = formset.clean
-        
+
         has_change_permission = super().has_change_permission(request, obj)
 
         def custom_clean(self):
@@ -297,7 +297,6 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
         if obj:
             context["is_already_created"] = True
             context["publication_type_value"] = obj.publication_type
-            print("I have rights: ", super()._has_full_access(request, obj))
             context["can_edit"] = super()._has_full_access(request, obj)
         else:
             context["is_already_created"] = False
@@ -307,6 +306,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
     class Media:
         js = (
+            "admin/js/vendor/jquery/jquery.js",
             "admin/js/jquery.init.js",
             "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
         )
@@ -314,7 +314,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
     change_form_template = "admin/conferences_presentations/ConferencePresentation/change_form.html"
 
 
-# Дополнительная админка для отдельных типов Presentation (опционально)
+# TODO!: Нужно скрыть всё, что находится ниже!
 @admin.register(MediaPresentation)
 class MediaPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")
