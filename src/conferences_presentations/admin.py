@@ -8,7 +8,7 @@ from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicI
 from psycopg2.extras import DateRange
 
 from core.abstraction.abstractAdmin import AbstractAdmin
-from core.abstraction.abstractInlines import RLSInlineMixin, RLSInlinePolymorphicMixin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorWithoutRoleInline
 
 from .models import (
@@ -63,25 +63,25 @@ PRESENTATION_COMMON_FIELDS: list[str] = []
 MINIMAL_INLINES = 1
 
 
-class PresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline):
-    class MediaPresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child):
+class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
+    class MediaPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
         model = MediaPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]  # type: ignore
 
     class EducationalScientificPresentationInline(
-        RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child
+        RLSInlineMixin, StackedPolymorphicInline.Child
     ):
         model = EducationalScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]  # type: ignore
 
-    class ScientificPresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child):
+    class ScientificPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
         model = ScientificPresentation
         fields = (
             PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей # type: ignore
         )
 
     class PopScientificPresentationInline(
-        RLSInlinePolymorphicMixin, StackedPolymorphicInline.Child
+        RLSInlineMixin, StackedPolymorphicInline.Child
     ):
         model = PopScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]  # type: ignore
@@ -102,8 +102,12 @@ class PresentationInline(RLSInlinePolymorphicMixin, StackedPolymorphicInline):
         """Переопределяем formset для добавления валидации"""
         formset = super().get_formset(request, obj, **kwargs)
         original_clean = formset.clean
+        
+        has_change_permission = super().has_change_permission(request, obj)
 
         def custom_clean(self):
+            if obj and not has_change_permission:
+                return
             # Вызываем оригинальный clean
             original_clean(self)
 
@@ -293,8 +297,11 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
         if obj:
             context["is_already_created"] = True
             context["publication_type_value"] = obj.publication_type
+            print("I have rights: ", super()._has_full_access(request, obj))
+            context["can_edit"] = super()._has_full_access(request, obj)
         else:
             context["is_already_created"] = False
+            context["can_edit"] = True
 
         return super().render_change_form(request, context, *args, **kwargs)
 
@@ -304,7 +311,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
             "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
         )
 
-    change_form_template = "admin/hidden_types.html"
+    change_form_template = "admin/conferences_presentations/ConferencePresentation/change_form.html"
 
 
 # Дополнительная админка для отдельных типов Presentation (опционально)
