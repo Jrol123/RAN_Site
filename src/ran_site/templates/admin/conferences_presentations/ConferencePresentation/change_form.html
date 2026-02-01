@@ -1,16 +1,27 @@
 {% extends 'admin/hidden_types.html' %}
 {% load i18n admin_urls static admin_modify %}
 
-{% block polymorphic_style %}
-<div>Test</div>
+{% block extrahead %}
   {% if not can_edit %}
     <style>
-      .presentation-inline[data-readonly='true'] input,
-      .presentation-inline[data-readonly='true'] select,
-      .presentation-inline[data-readonly='true'] textarea {
-        background-color: #f5f5f5 !important;
-        pointer-events: none !important;
+      .presentation-inline span.delete {
+        display: none !important;
+      }
+
+      .presentation-inline input,
+      .presentation-inline select,
+      .presentation-inline textarea,
+      .presentation-inline button,
+      .presentation-inline a {
+        color: #aaa;
       }
     </style>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.presentation-inline input').forEach(function (field) {
+          field.setAttribute('readonly', true)
+        })
+      })
+    </script>
   {% endif %}
 {% endblock %}
