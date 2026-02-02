@@ -304,14 +304,15 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
         return super().render_change_form(request, context, *args, **kwargs)
 
+    change_form_template = (
+        "admin/conferences_presentations/ConferencePresentation/change_form.html"
+    )
+
     class Media:
         js = (
-            "admin/js/vendor/jquery/jquery.js",
-            "admin/js/jquery.init.js",
-            "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
+            "admin/js//jquery.init.js",
+            "js/conference_admin.js",
         )
-
-    change_form_template = "admin/conferences_presentations/ConferencePresentation/change_form.html"
 
 
 # TODO!: Нужно скрыть всё, что находится ниже!
