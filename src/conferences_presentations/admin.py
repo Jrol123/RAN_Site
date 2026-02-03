@@ -310,7 +310,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
     class Media:
         js = (
-            "admin/js//jquery.init.js",
+            "admin/js/jquery.init.js",
             "js/conference_admin.js",
         )
 
