@@ -1,0 +1,8 @@
+{% extends 'admin/change_form.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if is_already_created %}
+    <input type="hidden" id="id_review_type" value="{{ review_type_value }}" />
+  {% endif %}
+{% endblock %}

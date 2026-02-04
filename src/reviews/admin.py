@@ -351,6 +351,21 @@ class QualifyingWorkAdmin(AbstractAdmin):
             "js/qualifying_work_admin.js",
         )
 
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["is_already_created"] = True
+            context["review_type_value"] = obj.work_type
+        else:
+            context["is_already_created"] = False
+
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = "admin/reviews/QualifyingWork/change_form.html"
+
 
 @admin.register(DissertationCouncil)
 class DissertationCouncilAdmin(CleanAbstractAdmin):

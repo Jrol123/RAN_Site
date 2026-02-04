@@ -18,6 +18,9 @@ class CreatedByAdminMixin(ModelAdmin):
 
         super().save_model(request, obj, form, change)
 
+    class Media:
+        exclude = ["created_by"]
+
 
 class CleanAbstractAdmin(ModelAdmin):
     def get_queryset(self, request) -> "QuerySet":
