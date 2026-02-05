@@ -3,6 +3,13 @@
 {% block extrahead %}
   {{ block.super }}
   {% if is_already_created %}
-    <input type="hidden" id="id_review_type" value="{{ review_type_value }}" />
+    <input type="hidden" id="id_work_type" value="{{ work_type_value }}" />
+    {% if not can_edit %}
+      <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          document.querySelector('#id_year').setAttribute('readonly', true)
+        })
+      </script>
+    {% endif %}
   {% endif %}
 {% endblock %}

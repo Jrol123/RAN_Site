@@ -4,6 +4,7 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.contrib.admin import ModelAdmin
 
 from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
 from core.abstraction.abstractInlines import RLSInlineMixin
@@ -26,7 +27,7 @@ class DateInput(forms.DateInput):
     input_type = "date"
 
 
-class ReviewAuthorInline(RLSInlineMixin, BaseAuthorInline):
+class ReviewAuthorInline(BaseAuthorInline):
     """
     Кастомный `AuthorInline`, который работает с `Review`,
     но отображается в админках `ScientificWork` и `QualifyingWork`
@@ -116,6 +117,17 @@ class ScientificWorkAdmin(AbstractAdmin):
     )
     search_fields = ("journal",)
     list_filter = ("review__year",)
+
+    change_form_template = "admin/reviews/ScientificWork/change_form.html"
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        if obj:
+            context["can_edit"] = self._has_full_access(request, obj)
+
+        return super().render_change_form(request, context, *args, **kwargs)
 
     # Используем кастомный AuthorInline для Review
     inlines = [ReviewAuthorInline]
@@ -208,7 +220,7 @@ class DegreeWorkInline(RLSInlineMixin, admin.StackedInline):
     form = DegreeWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = (
         "degree",
         "type_work",
@@ -221,7 +233,7 @@ class DegreeWorkInline(RLSInlineMixin, admin.StackedInline):
 class MastersWorkForm(forms.ModelForm):
     class Meta:
         model = MastersWork
-        fields = "__all__"
+        exclude = ["created_by"]
 
 
 class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
@@ -229,7 +241,7 @@ class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
     form = MastersWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = ("university",)
     classes = ("masters-work-inline",)
 
@@ -358,7 +370,9 @@ class QualifyingWorkAdmin(AbstractAdmin):
         # Добавляем тип публикации в контекст
         if obj:
             context["is_already_created"] = True
-            context["review_type_value"] = obj.work_type
+            context["work_type_value"] = obj.work_type
+            context["can_edit"] = self._has_full_access(request, obj)
+
         else:
             context["is_already_created"] = False
 
@@ -368,7 +382,8 @@ class QualifyingWorkAdmin(AbstractAdmin):
 
 
 @admin.register(DissertationCouncil)
-class DissertationCouncilAdmin(CleanAbstractAdmin):
+class DissertationCouncilAdmin(ModelAdmin):
+    # Диссертационный совет может редактировать кто угодно
     list_display = ("id_council", "organization")
     search_fields = ("id_council", "organization")
     list_filter = ("organization",)

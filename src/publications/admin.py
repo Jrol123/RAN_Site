@@ -71,8 +71,6 @@ class PublicationAdmin(AbstractAdmin):
 
     autocomplete_fields = ["grant"]
 
-    change_form_template = "admin/publications/publication/change_form.html"
-
     inlines = [
         AuthorWithoutRoleInline,
         AuthorOnlyInline,
@@ -131,13 +129,15 @@ class PublicationAdmin(AbstractAdmin):
     display_authors.short_description = "Авторы"  # type:ignore
 
     def save_formset(self, request, form, formset, change):
-        if isinstance(formset, AuthorInlineFormset):
+        # change = False при начальном создании
+        if isinstance(formset, AuthorInlineFormset) and not change:
             # Поскольку initial_authors состоит только из одного автора (текущего пользователя) я просто беру из формы значение и всё
-            if request.POST["publication_type"] in ("collection", "article"):
+            check_val = request.POST.get("publication_type")
+            if check_val in ("collection", "article"):
                 id_pub = "0"
-            elif request.POST["publication_type"] in ("monograph"):
+            elif check_val in ("monograph",):
                 id_pub = "3-0"
-            elif request.POST["publication_type"] in ("field_research_report"):
+            elif check_val in ("field_research_report",):
                 id_pub = "2-0"
             formset.initial_authors[0]["int_affiliation"] = request.POST.get(
                 f"core-author-content_type-object_id-{id_pub}-int_affiliation", 1
@@ -255,6 +255,8 @@ class PublicationAdmin(AbstractAdmin):
             context["is_already_created"] = False
 
         return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = "admin/publications/publication/change_form.html"
 
     class Media:
         js = (

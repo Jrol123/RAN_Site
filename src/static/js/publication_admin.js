@@ -1,4 +1,3 @@
-// static/admin/js/publication_inlines.js
 django.jQuery(document).ready(function ($) {
     function toggleInlines() {
         var type = $('#id_publication_type').val();

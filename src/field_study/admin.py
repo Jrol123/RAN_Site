@@ -15,7 +15,7 @@ class FieldStudyForm(forms.ModelForm):
 
     class Meta:
         model = FieldStudy
-        exclude = ("single_date",)
+        exclude = ["created_by", "single_date"]
         widgets = {
             "dates": RangeWidget(AdminDateWidget()),
         }
@@ -34,3 +34,5 @@ class FieldStudyAdmin(AbstractAdmin):
     form = FieldStudyForm
     
     inlines = [AuthorWithoutAffiliationInline]
+    
+    fields = ["goal", "region", "dates", "financing_type", "grant"]

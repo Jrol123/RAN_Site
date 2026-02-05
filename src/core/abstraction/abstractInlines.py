@@ -13,3 +13,6 @@ class RLSInlineMixin:
             return RLSManagerPermissions.can_edit_object(request.user, obj)  # type: ignore
 
         return True
+    
+    def has_delete_permission(self, request, obj=None) -> bool:
+        return self.has_change_permission(request, obj)

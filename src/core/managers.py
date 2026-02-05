@@ -2,6 +2,8 @@ from django.db.models import Manager, Q
 
 from typing import TYPE_CHECKING
 
+from reviews.models import Review
+
 if TYPE_CHECKING:
     from django.contrib.auth import get_user_model
     from django.db.models import QuerySet, Model
