@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING, Any
 
 from django.contrib.admin import ModelAdmin
 from django.forms.models import ModelForm as ModelForm
-from django.http.request import HttpRequest
 
 from core.managers import RLSManagerPermissions, RLSManagerQuerySets
 

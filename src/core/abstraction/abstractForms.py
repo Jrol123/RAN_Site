@@ -6,7 +6,6 @@ from psycopg2.extras import DateRange
 
 class ReadonlyDateRangeWidget(MultiWidget):
     def __init__(self, attrs=None):
-        print("I am alive!")
         widgets = [
             TextInput(attrs={"readonly": True, "style": "width: 100px;"}),
             TextInput(
