@@ -2,17 +2,20 @@ from typing import Any
 
 from django import forms
 from django.contrib.contenttypes.admin import (
-    BaseGenericInlineFormSet, # type: ignore
+    BaseGenericInlineFormSet,  # type: ignore
     GenericTabularInline,
 )
 from django.db.models.fields.related import ForeignKey
 from django.forms import ModelForm
 from django.forms.models import ModelChoiceField
 from django.http.request import HttpRequest
+from django.db.models import Q
+from django.contrib.contenttypes.models import ContentType
 
 from core.managers import RLSManagerPermissions
 
 from .models import Author
+
 
 # TODO: #44 Сделать подобный `__init__` для abstractForm
 class AuthorForm(ModelForm):
@@ -39,7 +42,7 @@ class AuthorForm(ModelForm):
             for field in self.fields:
                 self.fields[field].disabled = True
                 self.fields[field].widget.attrs["readonly"] = True
-    
+
     def can_edit(self) -> bool:
         return True
 
@@ -71,9 +74,9 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop("request", None)
         self.parent_instance = kwargs.get("instance", None)
-        self.has_full_access = RLSManagerPermissions.can_edit_object(self.request.user, self.parent_instance)# type: ignore
+        self.has_full_access = RLSManagerPermissions.can_edit_object(self.request.user, self.parent_instance)  # type: ignore
         """Пользователь может редактировать запись полностью"""
-        
+
         if self.parent_instance and self.parent_instance.pk:
             self.extra = 0
             self.initial_authors = []
@@ -86,7 +89,22 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                 }
             ]
 
+        # print(self.forms)
+
         super().__init__(*args, initial=self.initial_authors, **kwargs)
+
+        if self.parent_instance and self.parent_instance.pk:
+            found_author_objs = kwargs["queryset"].filter(
+                Q(employee=self.request.user)
+                & Q(
+                    content_type=ContentType.objects.get_for_model(self.parent_instance)
+                )
+                & Q(object_id=self.parent_instance.id)
+            )
+            for author in found_author_objs:
+                if author.employee == self.request.user:
+                    author.has_read = True
+                    author.save()
 
     def _construct_form(self, i, **kwargs):
         """Передаем request в каждую форму."""
@@ -128,7 +146,10 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                     )
 
         for author in result:
-            author.department_at_moment = author.employee.department
+            if self._new_init or not author.pk:
+                author.department_at_moment = (
+                    author.employee.department
+                )  # Мне кажется, не стоит каждый раз переделывать департамент, поэтому он устанавливается только в случае инициализации
             if author.employee == self.request.user:
                 author.has_read = True
             if commit:
@@ -151,8 +172,10 @@ class AuthorMixin(GenericTabularInline):
     def _has_full_access(self, request, obj):
         """Пользователь может редактировать запись полностью"""
         return RLSManagerPermissions.can_edit_object(request.user, obj)
-    
-    def has_change_permission(self, request: HttpRequest, obj: Any | None = ...) -> bool:
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: Any | None = ...
+    ) -> bool:
         return True
 
     def has_add_permission(self, request, obj=None):
@@ -173,27 +196,30 @@ class AuthorMixin(GenericTabularInline):
 
 
 class AuthorInline(AuthorMixin, GenericTabularInline):
-    fields = AuthorMixin.fields + ("int_affiliation","role",) # type: ignore
+    fields = AuthorMixin.fields + (
+        "int_affiliation",
+        "role",
+    )  # type: ignore
 
-    classes = AuthorMixin.classes + ("basic_author-inline",)# type: ignore
+    classes = AuthorMixin.classes + ("basic_author-inline",)  # type: ignore
 
 
 class AuthorWithoutAffiliationInline(AuthorMixin, GenericTabularInline):
-    fields = AuthorMixin.fields + ("role",)# type: ignore
+    fields = AuthorMixin.fields + ("role",)  # type: ignore
 
-    classes = AuthorMixin.classes + ("author_no_affiliation-inline",)# type: ignore
+    classes = AuthorMixin.classes + ("author_no_affiliation-inline",)  # type: ignore
 
 
 class AuthorWithoutRoleInline(AuthorMixin, GenericTabularInline):
-    fields = AuthorMixin.fields + ("int_affiliation",)# type: ignore
+    fields = AuthorMixin.fields + ("int_affiliation",)  # type: ignore
 
-    classes = AuthorMixin.classes + ("author_no_role-inline",)# type: ignore
+    classes = AuthorMixin.classes + ("author_no_role-inline",)  # type: ignore
 
 
 class AuthorOnlyInline(AuthorMixin, GenericTabularInline):
     fields = AuthorMixin.fields
 
-    classes = AuthorMixin.classes + ("author_only-inline",)# type: ignore
+    classes = AuthorMixin.classes + ("author_only-inline",)  # type: ignore
 
     def formfield_for_foreignkey(
         self, db_field: ForeignKey, request: HttpRequest, **kwargs: Any
