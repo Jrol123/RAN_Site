@@ -2,11 +2,12 @@ from django.contrib.postgres.fields import DateRangeField
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
+from core.abstraction.abstractModels import CreatedByMixin, DateMixin
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class OrganizationalWork(models.Model):
+class OrganizationalWork(CreatedByMixin, DateMixin, models.Model):
     STATUS_CHOICES = [
         ("Международная", "Международная"),
         ("Всероссийская", "Всероссийская"),
@@ -79,7 +80,6 @@ class OrganizationalWork(models.Model):
         if self.dates and self.dates.lower and self.dates.upper:
             # Если обе даты одинаковые, создаем корректный DateRange
             if self.dates.lower == self.dates.upper:
-                print("we got the same date!")
                 self.single_date = self.dates.lower
                 # Используем тот же день для обеих границ
                 # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')

@@ -3,10 +3,12 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
 from django.forms import ModelForm
 
+from core.abstraction.abstractForms import DatesFormMixin
+
 from .models import Author, Department, Grant
 
 
-class GrantForm(ModelForm):
+class GrantForm(DatesFormMixin, ModelForm):
     class Meta:
         model = Grant
         fields = "__all__"

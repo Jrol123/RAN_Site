@@ -5,6 +5,7 @@ from django.contrib.postgres.forms import RangeWidget
 from psycopg2.extras import DateRange
 
 from core.authorAdmin import AuthorWithoutAffiliationInline
+from core.abstraction.abstractAdmin import AbstractAdmin
 
 from .models import FieldStudy
 
@@ -14,7 +15,7 @@ class FieldStudyForm(forms.ModelForm):
 
     class Meta:
         model = FieldStudy
-        exclude = ("single_date",)
+        exclude = ["created_by", "single_date"]
         widgets = {
             "dates": RangeWidget(AdminDateWidget()),
         }
@@ -29,7 +30,9 @@ class FieldStudyForm(forms.ModelForm):
                 
                 
 @admin.register(FieldStudy)
-class FieldStudyAdmin(admin.ModelAdmin):
+class FieldStudyAdmin(AbstractAdmin):
     form = FieldStudyForm
     
     inlines = [AuthorWithoutAffiliationInline]
+    
+    fields = ["goal", "region", "dates", "financing_type", "grant"]

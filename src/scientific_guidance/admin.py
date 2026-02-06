@@ -1,12 +1,13 @@
 from django.contrib import admin
 
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.authorAdmin import AuthorOnlyInline
 
 from .models import ScientificGuidance
 
 
 @admin.register(ScientificGuidance)
-class ScientificGuidanceAdmin(admin.ModelAdmin):
+class ScientificGuidanceAdmin(AbstractAdmin):
     list_display = (
         "id",
         "student_full_name",

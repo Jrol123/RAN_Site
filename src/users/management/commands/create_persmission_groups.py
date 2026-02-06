@@ -17,7 +17,7 @@ class Command(BaseCommand):
     # "app.*:view" - view для всех моделей приложения
 
     GROUP_CONFIGS = {
-        "Ученые": {
+        "Ученый": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -28,14 +28,16 @@ class Command(BaseCommand):
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
                 "core.author:*",
+                "users.*:view",
+                "core.grant:view",
             ]
         },
-        "Руководители грантов": {
+        "Руководитель грантов": {
             "permissions": [
                 "core.grant:*",  # Полный доступ к грантам
             ]
         },
-        "Руководители департаментов": {
+        "Руководитель департамента": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -48,7 +50,7 @@ class Command(BaseCommand):
                 "users.*:view",
             ]
         },
-        "Секретари института": {
+        "Секретарь института": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -136,14 +138,14 @@ class Command(BaseCommand):
                     for model in apps.get_app_config(app_label).get_models():
                         expanded_actions.extend(
                             [
-                                " ".join(["Can", act, model._meta.verbose_name])
+                                " ".join(["Can", act, model._meta.verbose_name])  # type: ignore
                                 for act in self.ACTION_MAP[action]
                             ]
                         )
                 else:
                     expanded_actions.extend(
                         [
-                            " ".join(["Can", act, apps.get_app_config(app_label).get_model(model_name)._meta.verbose_name])
+                            " ".join(["Can",act,apps.get_app_config(app_label).get_model(model_name)._meta.verbose_name,])  # type:ignore
                             for act in self.ACTION_MAP[action]
                         ]
                     )

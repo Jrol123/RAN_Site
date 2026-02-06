@@ -59,7 +59,6 @@ INSTALLED_APPS = [
     "expertise",
     "admin_autoregister",
     "django_jsonform",
-    "django_rls",
 ]
 
 ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
@@ -72,14 +71,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django_rls.middleware.RLSContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
-DJANGO_RLS = {
-    'AUTO_ENABLE_RLS': True
-}
 
 ROOT_URLCONF = "ran_site.urls"
 
@@ -106,7 +100,7 @@ WSGI_APPLICATION = "ran_site.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django_rls.backends.{}".format(getenv("DATABASE_ENGINE", "sqlite3")),
+        "ENGINE": "django.db.backends.{}".format(getenv("DATABASE_ENGINE", "sqlite3")),
         "NAME": getenv("DATABASE_NAME", "polls"),
         "USER": getenv("DATABASE_USERNAME", "myprojectuser"),
         "PASSWORD": getenv("DATABASE_PASSWORD", "password"),

@@ -4,11 +4,20 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.contrib.admin import ModelAdmin
 
+from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorInline as BaseAuthorInline
 
-from .models import (DegreeWork, DissertationCouncil, MastersWork,
-                     QualifyingWork, Review, ScientificWork)
+from .models import (
+    DegreeWork,
+    DissertationCouncil,
+    MastersWork,
+    QualifyingWork,
+    Review,
+    ScientificWork,
+)
 
 MIN_YEAR = 2000
 MAX_YEAR = 9999
@@ -97,7 +106,7 @@ class ScientificWorkForm(forms.ModelForm):
 
 
 @admin.register(ScientificWork)
-class ScientificWorkAdmin(admin.ModelAdmin):
+class ScientificWorkAdmin(AbstractAdmin):
     form = ScientificWorkForm
     list_display = (
         "get_review_id",
@@ -108,6 +117,17 @@ class ScientificWorkAdmin(admin.ModelAdmin):
     )
     search_fields = ("journal",)
     list_filter = ("review__year",)
+
+    change_form_template = "admin/reviews/ScientificWork/change_form.html"
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        if obj:
+            context["can_edit"] = self._has_full_access(request, obj)
+
+        return super().render_change_form(request, context, *args, **kwargs)
 
     # Используем кастомный AuthorInline для Review
     inlines = [ReviewAuthorInline]
@@ -125,21 +145,21 @@ class ScientificWorkAdmin(admin.ModelAdmin):
         """Количество авторов рецензии"""
         return obj.review.get_authors().count()
 
-    get_review_authors_count.short_description = "Авторов рецензии"
+    get_review_authors_count.short_description = "Авторов рецензии"  # type: ignore
 
     def get_review_id(self, obj):
         if obj.review:
             return f"Рецензия #{obj.review.id}"
         return "Нет рецензии"
 
-    get_review_id.short_description = "ID рецензии"
+    get_review_id.short_description = "ID рецензии"  # type: ignore
 
     def get_year(self, obj):
         if obj.review:
             return obj.review.year
         return "Нет года"
 
-    get_year.short_description = "Год"
+    get_year.short_description = "Год"  # type: ignore
 
     def get_authors_preview(self, obj):
         if obj.authors:
@@ -147,7 +167,7 @@ class ScientificWorkAdmin(admin.ModelAdmin):
             return obj.authors[:50] + "..." if len(obj.authors) > 50 else obj.authors
         return "Нет авторов"
 
-    get_authors_preview.short_description = "Авторы работы"
+    get_authors_preview.short_description = "Авторы работы"  # type: ignore
 
     def save_model(self, request, obj, form, change):
         """Создаем или обновляем связанный `Review` при сохранении `ScientificWork`"""
@@ -195,12 +215,12 @@ class DegreeWorkForm(forms.ModelForm):
         }
 
 
-class DegreeWorkInline(admin.StackedInline):
+class DegreeWorkInline(RLSInlineMixin, admin.StackedInline):
     model = DegreeWork
     form = DegreeWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = (
         "degree",
         "type_work",
@@ -213,15 +233,15 @@ class DegreeWorkInline(admin.StackedInline):
 class MastersWorkForm(forms.ModelForm):
     class Meta:
         model = MastersWork
-        fields = "__all__"
+        exclude = ["created_by"]
 
 
-class MastersWorkInline(admin.StackedInline):
+class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
     model = MastersWork
     form = MastersWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = ("university",)
     classes = ("masters-work-inline",)
 
@@ -245,7 +265,7 @@ class QualifyingWorkForm(forms.ModelForm):
 
 
 @admin.register(QualifyingWork)
-class QualifyingWorkAdmin(admin.ModelAdmin):
+class QualifyingWorkAdmin(AbstractAdmin):
     form = QualifyingWorkForm
     list_display = (
         "get_review_id",
@@ -265,7 +285,7 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
         """Количество авторов рецензии"""
         return obj.review.get_authors().count()
 
-    get_review_authors_count.short_description = "Авторов рецензии"
+    get_review_authors_count.short_description = "Авторов рецензии"  # type: ignore
 
     def get_formsets_with_inlines(self, request, obj=None):
         """Показываем только соответствующий инлайн в зависимости от work_type"""
@@ -292,14 +312,14 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
             return f"Рецензия #{obj.review.id}"
         return "Нет рецензии"
 
-    get_review_id.short_description = "ID рецензии"
+    get_review_id.short_description = "ID рецензии"  # type: ignore
 
     def get_year(self, obj):
         if obj.review:
             return obj.review.year
         return "Нет года"
 
-    get_year.short_description = "Год"
+    get_year.short_description = "Год"  # type: ignore
 
     def save_model(self, request, obj, form, change):
         """Создаем или обновляем связанный `Review` при сохранении `QualifyingWork`"""
@@ -343,9 +363,27 @@ class QualifyingWorkAdmin(admin.ModelAdmin):
             "js/qualifying_work_admin.js",
         )
 
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["is_already_created"] = True
+            context["work_type_value"] = obj.work_type
+            context["can_edit"] = self._has_full_access(request, obj)
+
+        else:
+            context["is_already_created"] = False
+
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = "admin/reviews/QualifyingWork/change_form.html"
+
 
 @admin.register(DissertationCouncil)
-class DissertationCouncilAdmin(admin.ModelAdmin):
+class DissertationCouncilAdmin(ModelAdmin):
+    # Диссертационный совет может редактировать кто угодно
     list_display = ("id_council", "organization")
     search_fields = ("id_council", "organization")
     list_filter = ("organization",)
@@ -362,7 +400,7 @@ class DissertationCouncilAdmin(admin.ModelAdmin):
 
 
 @admin.register(Review)
-class ReviewAdmin(admin.ModelAdmin):
+class ReviewAdmin(AbstractAdmin):
     list_display = (
         "id",
         "review_type",
@@ -384,7 +422,7 @@ class ReviewAdmin(admin.ModelAdmin):
         """Количество `AuthorObject`, привязанных к `Review`"""
         return obj.get_authors().count()
 
-    get_authors_count.short_description = "Кол-во авторов"
+    get_authors_count.short_description = "Кол-во авторов"  # type: ignore
 
     def get_authors_list(self, obj):
         """Список авторов, привязанных к `Review`"""
@@ -406,7 +444,7 @@ class ReviewAdmin(admin.ModelAdmin):
             return mark_safe(f"<ul>{all_items}</ul>")
         return "Нет авторов"
 
-    get_authors_list.short_description = "Авторы рецензии"
+    get_authors_list.short_description = "Авторы рецензии"  # type: ignore
 
     def get_linked_object(self, obj):
         """Отображает связанный объект в списке"""
@@ -421,7 +459,7 @@ class ReviewAdmin(admin.ModelAdmin):
             return format_html('<a href="{}">{}</a>', url, text)
         return "Нет связанного объекта"
 
-    get_linked_object.short_description = "Связанный объект"
+    get_linked_object.short_description = "Связанный объект"  # type: ignore
 
     def get_linked_object_link(self, obj):
         """Ссылка на редактирование связанного объекта"""
@@ -438,7 +476,7 @@ class ReviewAdmin(admin.ModelAdmin):
             )
         return "Нет связанного объекта"
 
-    get_linked_object_link.short_description = "Действие"
+    get_linked_object_link.short_description = "Действие"  # type: ignore
 
     def has_add_permission(self, request):
         """Запрещаем создание `Review` напрямую"""
@@ -466,7 +504,7 @@ class ReviewAdmin(admin.ModelAdmin):
 
 
 # @admin.register(MastersWork)
-# class MastersWorkAdmin(admin.ModelAdmin):
+# class MastersWorkAdmin(AbstractAdmin):
 #     form = MastersWorkForm
 #     list_display = ("get_qualifying_work", "university")
 #     search_fields = (
@@ -479,7 +517,7 @@ class ReviewAdmin(admin.ModelAdmin):
 #         return f"{obj.qualifying_work.work_name} ({obj.qualifying_work.author})"
 
 #     get_qualifying_work.short_description = "Квалификационная работа"
-    
+
 #     def has_add_permission(self, request):
 #         """Запрещаем создание `Review` напрямую"""
 #         return False

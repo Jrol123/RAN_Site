@@ -14,11 +14,12 @@ from django.db.models import (
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
 
 
-class Publication(models.Model):
+class Publication(CreatedByMixin, models.Model):
     PUBLICATION_TYPE_CHOICES = [
         ("article", "Статья"),
         ("monograph", "Монография"),

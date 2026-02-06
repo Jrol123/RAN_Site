@@ -4,12 +4,13 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django_jsonform.models.fields import ArrayField
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint2Field
 from core.models import Author
 
 
 # Основная модель Review
-class Review(models.Model):
+class Review(CreatedByMixin, models.Model):
     REVIEW_TYPE_CHOICES = [
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
@@ -18,7 +19,7 @@ class Review(models.Model):
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
     )
     id: models.AutoField = models.AutoField(primary_key=True)
-    reviewer = GenericRelation(Author)
+    author = GenericRelation(Author)
 
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
 
@@ -49,7 +50,7 @@ class Review(models.Model):
 
 
 # Модель ScientificWork (связана с Review через OneToOne)
-class ScientificWork(models.Model):
+class ScientificWork(CreatedByMixin, models.Model):
     review: models.OneToOneField = models.OneToOneField(
         Review,
         on_delete=models.CASCADE,
@@ -59,7 +60,7 @@ class ScientificWork(models.Model):
     journal: models.CharField = models.CharField(
         "Журнал", max_length=255, null=True, blank=True
     )
-    reviewer = GenericRelation(Author)
+    author = GenericRelation(Author)
 
     authors: ArrayField = ArrayField(
         models.CharField(max_length=255),
@@ -77,7 +78,7 @@ class ScientificWork(models.Model):
 
 
 # Модель QualifyingWork (связана с Review через OneToOne)
-class QualifyingWork(models.Model):
+class QualifyingWork(CreatedByMixin, models.Model):
     TYPE_WORK_CHOICES = [
         ("degree", "Диссертация"),
         ("masters", "Магистерская"),
@@ -88,7 +89,7 @@ class QualifyingWork(models.Model):
         primary_key=True,
         related_name="qualifying_work",
     )
-    reviewer = GenericRelation(Author)
+    author = GenericRelation(Author)
 
     work_author: models.CharField = models.CharField("Автор работы", max_length=255)
     work_name: models.CharField = models.CharField("Название работы", max_length=100)

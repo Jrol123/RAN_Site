@@ -1,0 +1,8 @@
+{% extends 'admin/hidden_types.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if is_already_created %}
+    <input type="hidden" id="id_publication_type" value="{{ publication_type_value }}" />
+  {% endif %}
+{% endblock %}

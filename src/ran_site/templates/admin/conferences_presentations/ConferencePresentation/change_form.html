@@ -1,0 +1,19 @@
+{% extends 'admin/hidden_types.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if not can_edit %}
+    <style>
+      .presentation-inline span.delete {
+        display: none !important;
+      }
+    </style>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.presentation-inline input').forEach(function (field) {
+          field.setAttribute('readonly', true)
+        })
+      })
+    </script>
+  {% endif %}
+{% endblock %}

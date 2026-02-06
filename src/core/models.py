@@ -4,11 +4,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import AutoField, BooleanField, CharField, ForeignKey
-# from django_rls.models import RLSModel
 
 from core.fields import Uint1Field, Uint2Field
-
-# from publications.models import Publication
 
 
 class Department(models.Model):
