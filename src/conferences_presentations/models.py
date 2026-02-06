@@ -1,6 +1,6 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
@@ -95,9 +95,7 @@ class ConferencePresentation(CreatedByMixin, Model):
         verbose_name_plural = "Конференции / Выступления"
         constraints = [
             models.CheckConstraint(
-                check=Q(
-                    status__in=["Международная", "Всероссийская", "Региональная"]
-                ),
+                check=Q(status__in=["Международная", "Всероссийская", "Региональная"]),
                 name="cns_conference_presentations",
             ),
             models.CheckConstraint(
@@ -105,18 +103,13 @@ class ConferencePresentation(CreatedByMixin, Model):
                 name="cns_conference_presentations_0",
             ),
             models.CheckConstraint(
-                check=Q(
-                    format_participation__in=["Очный", "Онлайн", "Стендовый"]
-                ),
+                check=Q(format_participation__in=["Очный", "Онлайн", "Стендовый"]),
                 name="cns_conference_presentations_1",
             ),
             models.CheckConstraint(
                 check=Q(publication_type__in=["oral", "conference"]),
                 name="cns_conference_presentations_2",
             ),
-        ]
-        rls_policies = [
-            ModelPolicy('access_policy', filters=Q(format_event="Очный"))
         ]
 
 

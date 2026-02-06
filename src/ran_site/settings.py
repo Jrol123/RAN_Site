@@ -76,10 +76,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-DJANGO_RLS = {
-    'AUTO_ENABLE_RLS': True
-}
-
 ROOT_URLCONF = "ran_site.urls"
 
 TEMPLATES = [
@@ -105,7 +101,7 @@ WSGI_APPLICATION = "ran_site.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django_rls.backends.{}".format(getenv("DATABASE_ENGINE", "sqlite3")),
+        "ENGINE": "django.db.backends.{}".format(getenv("DATABASE_ENGINE", "sqlite3")),
         "NAME": getenv("DATABASE_NAME", "polls"),
         "USER": getenv("DATABASE_USERNAME", "myprojectuser"),
         "PASSWORD": getenv("DATABASE_PASSWORD", "password"),
