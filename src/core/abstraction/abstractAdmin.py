@@ -1,6 +1,8 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.contrib.admin import ModelAdmin
+from django.forms.models import ModelForm as ModelForm
+from django.http.request import HttpRequest
 
 from core.managers import RLSManagerPermissions, RLSManagerQuerySets
 
@@ -47,3 +49,19 @@ class CleanAbstractAdmin(ModelAdmin):
 
 class AbstractAdmin(CreatedByAdminMixin, CleanAbstractAdmin):
     pass
+
+
+class DatesMixin(AbstractAdmin):
+    readonly_fields = ("formatted_dates",)
+
+    def get_fields(self, request, obj):
+        fields = list(super().get_fields(request, obj))
+
+        if obj and not self._has_full_access(request, obj):
+            # В режиме просмотра заменяем dates на formatted_dates
+            if "dates" in fields:
+                idx = fields.index("dates")
+                fields.remove("dates")
+                fields.insert(idx,"formatted_dates")
+
+        return fields
