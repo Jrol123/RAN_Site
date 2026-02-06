@@ -95,25 +95,28 @@ class ConferencePresentation(CreatedByMixin, Model):
         verbose_name_plural = "Конференции / Выступления"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(
+                check=Q(
                     status__in=["Международная", "Всероссийская", "Региональная"]
                 ),
                 name="cns_conference_presentations",
             ),
             models.CheckConstraint(
-                check=models.Q(format_event__in=["Очный", "Онлайн"]),
+                check=Q(format_event__in=["Очный", "Онлайн"]),
                 name="cns_conference_presentations_0",
             ),
             models.CheckConstraint(
-                check=models.Q(
+                check=Q(
                     format_participation__in=["Очный", "Онлайн", "Стендовый"]
                 ),
                 name="cns_conference_presentations_1",
             ),
             models.CheckConstraint(
-                check=models.Q(publication_type__in=["oral", "conference"]),
+                check=Q(publication_type__in=["oral", "conference"]),
                 name="cns_conference_presentations_2",
             ),
+        ]
+        rls_policies = [
+            ModelPolicy('access_policy', filters=Q(format_event="Очный"))
         ]
 
 
