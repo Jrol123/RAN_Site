@@ -8,6 +8,7 @@ from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicI
 from psycopg2.extras import DateRange
 
 from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorWithoutRoleInline
 
 from .models import (
@@ -47,7 +48,7 @@ class ConferencePresentationForm(forms.ModelForm):
                 )
 
 
-class ConferenceInline(admin.StackedInline):
+class ConferenceInline(RLSInlineMixin, admin.StackedInline):
     model = Conference
     extra = 1
     can_delete = False
@@ -62,22 +63,26 @@ PRESENTATION_COMMON_FIELDS: list[str] = []
 MINIMAL_INLINES = 1
 
 
-class PresentationInline(StackedPolymorphicInline):
-    class MediaPresentationInline(StackedPolymorphicInline.Child):
+class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
+    class MediaPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
         model = MediaPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["name_media", "type_media"]  # type: ignore
 
-    class EducationalScientificPresentationInline(StackedPolymorphicInline.Child):
+    class EducationalScientificPresentationInline(
+        RLSInlineMixin, StackedPolymorphicInline.Child
+    ):
         model = EducationalScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["school", "auditory"]  # type: ignore
 
-    class ScientificPresentationInline(StackedPolymorphicInline.Child):
+    class ScientificPresentationInline(RLSInlineMixin, StackedPolymorphicInline.Child):
         model = ScientificPresentation
         fields = (
-            PRESENTATION_COMMON_FIELDS + []
-        )  # Нет дополнительных полей # type: ignore
+            PRESENTATION_COMMON_FIELDS + []  # Нет дополнительных полей # type: ignore
+        )
 
-    class PopScientificPresentationInline(StackedPolymorphicInline.Child):
+    class PopScientificPresentationInline(
+        RLSInlineMixin, StackedPolymorphicInline.Child
+    ):
         model = PopScientificPresentation
         fields = PRESENTATION_COMMON_FIELDS + ["organizer", "auditory"]  # type: ignore
 
@@ -98,7 +103,11 @@ class PresentationInline(StackedPolymorphicInline):
         formset = super().get_formset(request, obj, **kwargs)
         original_clean = formset.clean
 
+        has_change_permission = super().has_change_permission(request, obj)
+
         def custom_clean(self):
+            if obj and not has_change_permission:
+                return
             # Вызываем оригинальный clean
             original_clean(self)
 
@@ -268,8 +277,9 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
     def render_change_form(self, request, context, *args, **kwargs):
         # Добавляем mapping типов в контекст для JavaScript
 
+        obj = kwargs.get("obj")
+
         if "add" not in request.path and "change" in request.path:
-            obj = context.get("original")
             if obj and obj.publication_type == "oral":
                 # Получаем mapping ID content types
                 content_types = {}
@@ -284,16 +294,28 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
                 context["presentation_type_mapping"] = content_types
 
+        if obj:
+            context["is_already_created"] = True
+            context["publication_type_value"] = obj.publication_type
+            context["can_edit"] = super()._has_full_access(request, obj)
+        else:
+            context["is_already_created"] = False
+            context["can_edit"] = True
+
         return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = (
+        "admin/conferences_presentations/ConferencePresentation/change_form.html"
+    )
 
     class Media:
         js = (
             "admin/js/jquery.init.js",
-            "js/conference_admin.js",  # Создадим этот файл для динамического скрытия/показа инлайнов
+            "js/conference_admin.js",
         )
 
 
-# Дополнительная админка для отдельных типов Presentation (опционально)
+# TODO!: Нужно скрыть всё, что находится ниже!
 @admin.register(MediaPresentation)
 class MediaPresentationAdmin(AbstractAdmin):
     list_display = ("conferencePresentation", "name_media", "type_media")

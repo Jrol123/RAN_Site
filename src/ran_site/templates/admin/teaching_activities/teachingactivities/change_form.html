@@ -1,0 +1,8 @@
+{% extends 'admin/change_form.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if not can_edit %}
+    <input type="hidden" id="id_is_inner" value="{{ is_inner }}" />
+  {% endif %}
+{% endblock %}

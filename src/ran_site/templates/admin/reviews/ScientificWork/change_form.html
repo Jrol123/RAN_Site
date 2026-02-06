@@ -1,0 +1,12 @@
+{% extends 'admin/change_form.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+    {% if not can_edit %}
+      <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          document.querySelector('#id_year').setAttribute('readonly', true)
+        })
+      </script>
+  {% endif %}
+{% endblock %}

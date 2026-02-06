@@ -4,8 +4,10 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.contrib.admin import ModelAdmin
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorInline as BaseAuthorInline
 
 from .models import (
@@ -116,6 +118,17 @@ class ScientificWorkAdmin(AbstractAdmin):
     search_fields = ("journal",)
     list_filter = ("review__year",)
 
+    change_form_template = "admin/reviews/ScientificWork/change_form.html"
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        if obj:
+            context["can_edit"] = self._has_full_access(request, obj)
+
+        return super().render_change_form(request, context, *args, **kwargs)
+
     # Используем кастомный AuthorInline для Review
     inlines = [ReviewAuthorInline]
 
@@ -202,12 +215,12 @@ class DegreeWorkForm(forms.ModelForm):
         }
 
 
-class DegreeWorkInline(admin.StackedInline):
+class DegreeWorkInline(RLSInlineMixin, admin.StackedInline):
     model = DegreeWork
     form = DegreeWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = (
         "degree",
         "type_work",
@@ -220,15 +233,15 @@ class DegreeWorkInline(admin.StackedInline):
 class MastersWorkForm(forms.ModelForm):
     class Meta:
         model = MastersWork
-        fields = "__all__"
+        exclude = ["created_by"]
 
 
-class MastersWorkInline(admin.StackedInline):
+class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
     model = MastersWork
     form = MastersWorkForm
     extra = 1
     max_num = 1
-    can_delete = True
+    # can_delete = False
     fields = ("university",)
     classes = ("masters-work-inline",)
 
@@ -350,9 +363,27 @@ class QualifyingWorkAdmin(AbstractAdmin):
             "js/qualifying_work_admin.js",
         )
 
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["is_already_created"] = True
+            context["work_type_value"] = obj.work_type
+            context["can_edit"] = self._has_full_access(request, obj)
+
+        else:
+            context["is_already_created"] = False
+
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = "admin/reviews/QualifyingWork/change_form.html"
+
 
 @admin.register(DissertationCouncil)
-class DissertationCouncilAdmin(AbstractAdmin):
+class DissertationCouncilAdmin(ModelAdmin):
+    # Диссертационный совет может редактировать кто угодно
     list_display = ("id_council", "organization")
     search_fields = ("id_council", "organization")
     list_filter = ("organization",)

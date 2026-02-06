@@ -4,6 +4,7 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
 from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
@@ -19,7 +20,7 @@ class DateInput(forms.DateInput):
     input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
 
 
-class ArticleInline(admin.StackedInline):
+class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
     extra = 1  # Не показывать лишние пустые формы
     can_delete = False
@@ -29,7 +30,7 @@ class ArticleInline(admin.StackedInline):
     classes = ("article-inline",)
 
 
-class MonographInline(admin.StackedInline):
+class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
     extra = 1
     can_delete = False
@@ -46,7 +47,7 @@ class FieldResearchReportForm(forms.ModelForm):
         fields = "__all__"
 
 
-class FieldResearchReportInline(admin.StackedInline):
+class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
     model = FieldResearchReport
     form = FieldResearchReportForm
     extra = 1
@@ -55,7 +56,7 @@ class FieldResearchReportInline(admin.StackedInline):
     classes = ("field_research_report-inline",)
 
 
-class CollectionInline(admin.StackedInline):
+class CollectionInline(RLSInlineMixin, admin.StackedInline):
     model = Collection
     extra = 1
     can_delete = False
@@ -69,8 +70,6 @@ class PublicationAdmin(AbstractAdmin):
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
 
     autocomplete_fields = ["grant"]
-
-    change_form_template = "admin/publications/publication/change_form.html"
 
     inlines = [
         AuthorWithoutRoleInline,
@@ -127,16 +126,18 @@ class PublicationAdmin(AbstractAdmin):
         return ",\n".join(author_names) if author_names else "Нет авторов"
 
     # Добавьте короткое описание для заголовка столбца в админке
-    display_authors.short_description = "Авторы"
+    display_authors.short_description = "Авторы"  # type:ignore
 
     def save_formset(self, request, form, formset, change):
-        if isinstance(formset, AuthorInlineFormset):
+        # change = False при начальном создании
+        if isinstance(formset, AuthorInlineFormset) and not change:
             # Поскольку initial_authors состоит только из одного автора (текущего пользователя) я просто беру из формы значение и всё
-            if request.POST["publication_type"] in ("collection", "article"):
+            check_val = request.POST.get("publication_type")
+            if check_val in ("collection", "article"):
                 id_pub = "0"
-            elif request.POST["publication_type"] in ("monograph"):
+            elif check_val in ("monograph",):
                 id_pub = "3-0"
-            elif request.POST["publication_type"] in ("field_research_report"):
+            elif check_val in ("field_research_report",):
                 id_pub = "2-0"
             formset.initial_authors[0]["int_affiliation"] = request.POST.get(
                 f"core-author-content_type-object_id-{id_pub}-int_affiliation", 1
@@ -197,6 +198,7 @@ class PublicationAdmin(AbstractAdmin):
                     )
                 ):
                     filtered_formsets.append((formset, inline))
+            # print("I have following FF: ", filtered_formsets)
             return filtered_formsets
 
         if request.method == "POST":
@@ -240,6 +242,21 @@ class PublicationAdmin(AbstractAdmin):
             return filtered_formsets
 
         return formsets_with_inlines
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["is_already_created"] = True
+            context["publication_type_value"] = obj.publication_type
+        else:
+            context["is_already_created"] = False
+
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    change_form_template = "admin/publications/publication/change_form.html"
 
     class Media:
         js = (

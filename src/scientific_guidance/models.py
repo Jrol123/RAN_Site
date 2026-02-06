@@ -4,11 +4,12 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class ScientificGuidance(models.Model):
+class ScientificGuidance(CreatedByMixin,models.Model):
     WORK_TYPE_CHOICES = [
         ("Кандидатская", "Кандидатская"),
         ("Докторская", "Докторская"),

@@ -2,7 +2,7 @@ from typing import Any
 
 from django import forms
 from django.contrib.contenttypes.admin import (
-    BaseGenericInlineFormSet,
+    BaseGenericInlineFormSet, # type: ignore
     GenericTabularInline,
 )
 from django.db.models.fields.related import ForeignKey
@@ -10,9 +10,11 @@ from django.forms import ModelForm
 from django.forms.models import ModelChoiceField
 from django.http.request import HttpRequest
 
+from core.managers import RLSManagerPermissions
+
 from .models import Author
 
-
+# TODO: #44 Сделать подобный `__init__` для abstractForm
 class AuthorForm(ModelForm):
     # 34
     class Meta:
@@ -21,44 +23,35 @@ class AuthorForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop("request", None)
+        self.full_mode: bool = kwargs.pop("is_full_mode", False)
+        """Может ли текущий пользователь полностью редактировать запись"""
         super().__init__(*args, **kwargs)
 
-        if not self.super_edit():
+        if self._is_being_created or self.full_mode:
+            return
+        else:
+            # Только пользователь с полным доступом может добавлять и убирать авторов
             self.fields["employee"].disabled = True
             self.fields["employee"].widget.attrs["readonly"] = True
 
-        if self.request and not self._is_being_created:
-            if not self.can_edit():
-                for field in self.fields:
-                    self.fields[field].disabled = True
-                    self.fields[field].widget.attrs["readonly"] = True
+        if not self._is_being_created and not self.can_edit_form:
+            # Пользователь не имеед доступа к данной форме
+            for field in self.fields:
+                self.fields[field].disabled = True
+                self.fields[field].widget.attrs["readonly"] = True
+    
+    def can_edit(self) -> bool:
+        return True
 
     @property
     def _is_being_created(self):
+        """Впервые ли открыта форма (a. k. a. есть ли данные)"""
         return not (self.request and self.instance.pk)
 
-    def super_edit(self):
-        """
-        Может ли текущий пользователь редактировать всю запись, а не только форму
-
-        Суперпользователь может всё
-        Если пользователь создал этот объект - может всё
-        """
-        if self._is_being_created:
-            return True
-
-        if self.request.user.is_superuser:
-            return True
-
-    def can_edit(self):
+    @property
+    def can_edit_form(self):
         """Может ли текущий пользователь редактировать эту форму"""
-        if self._is_being_created:
-            return True
-
-        if self.super_edit():
-            return True
-
-        return self.instance.employee == self.request.user
+        return self.full_mode or self.instance.employee == self.request.user
 
     # def clean(self):
     #     """Дополнительная валидация."""
@@ -78,7 +71,9 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop("request", None)
         self.parent_instance = kwargs.get("instance", None)
-
+        self.has_full_access = RLSManagerPermissions.can_edit_object(self.request.user, self.parent_instance)# type: ignore
+        """Пользователь может редактировать запись полностью"""
+        
         if self.parent_instance and self.parent_instance.pk:
             self.extra = 0
             self.initial_authors = []
@@ -91,37 +86,12 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
                 }
             ]
 
-        self.can_delete = self.can_edit
-
         super().__init__(*args, initial=self.initial_authors, **kwargs)
-
-    @property
-    def can_edit(self):
-        """Пользователь может редактировать т. к. является автором"""
-        return self.super_edit or self.is_author
-
-    @property
-    def is_author(self):
-        """Является ли текущий пользователь автором записи"""
-        #! TODO: Заглушка
-        return False
-
-    @property
-    def super_edit(self):
-        """Пользователь может редактировать из-за прав"""
-        return self.request.user.is_superuser
-
-    def add_fields(self, form, index):
-        """hide ordering and deletion fields"""
-        super().add_fields(form, index)
-        #! TODO: Удалять ТОЛЬКО если текущий пользователь не может это сделать
-        if not self.can_edit:
-            if "DELETE" in form.fields:
-                del form.fields["DELETE"]
 
     def _construct_form(self, i, **kwargs):
         """Передаем request в каждую форму."""
         kwargs["request"] = self.request
+        kwargs["is_full_mode"] = self.has_full_access
         return super()._construct_form(i, **kwargs)
 
     @property
@@ -166,88 +136,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         return result
 
 
-class AuthorInline(GenericTabularInline):
-    model = Author
-    extra = 1
-
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
-    fields = ("employee", "int_affiliation", "role")
-    autocomplete_fields = ["employee"]
-
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "basic_author-inline",
-    )
-
-
-class AuthorWithoutAffiliationInline(GenericTabularInline):
-    model = Author
-    extra = 1
-
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
-    fields = ("employee", "role")
-    autocomplete_fields = ["employee"]
-
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "author_no_affiliation-inline",
-    )
-
-
-class AuthorWithoutRoleInline(GenericTabularInline):
-    model = Author
-    extra = 1
-
-    formset = AuthorInlineFormset  # type:ignore
-    form = AuthorForm
-
-    fields = (
-        "employee",
-        "int_affiliation",
-    )
-    autocomplete_fields = ["employee"]
-
-    def get_formset(self, request, obj=None, **kwargs):
-        FormSet = super().get_formset(request, obj, **kwargs)
-
-        class RequestFormSet(FormSet):
-            def __init__(self, *args, **kwargs):
-                kwargs["request"] = request
-                super().__init__(*args, **kwargs)
-
-        return RequestFormSet
-
-    classes = (
-        "author-inline",
-        "author_no_role-inline",
-    )
-
-
-class AuthorOnlyInline(GenericTabularInline):
+class AuthorMixin(GenericTabularInline):
     model = Author
     extra = 1
 
@@ -257,13 +146,20 @@ class AuthorOnlyInline(GenericTabularInline):
     fields = ("employee",)
     autocomplete_fields = ["employee"]
 
-    def formfield_for_foreignkey(
-        self, db_field: ForeignKey, request: HttpRequest, **kwargs: Any
-    ) -> ModelChoiceField | None:
-        if db_field.name == "employee":
-            # Меняем label
-            kwargs["label"] = "составитель"
-        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+    classes = ("author-inline",)
+
+    def _has_full_access(self, request, obj):
+        """Пользователь может редактировать запись полностью"""
+        return RLSManagerPermissions.can_edit_object(request.user, obj)
+    
+    def has_change_permission(self, request: HttpRequest, obj: Any | None = ...) -> bool:
+        return True
+
+    def has_add_permission(self, request, obj=None):
+        return self._has_full_access(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._has_full_access(request, obj)
 
     def get_formset(self, request, obj=None, **kwargs):
         FormSet = super().get_formset(request, obj, **kwargs)
@@ -275,7 +171,34 @@ class AuthorOnlyInline(GenericTabularInline):
 
         return RequestFormSet
 
-    classes = (
-        "author-inline",
-        "author_only-inline",
-    )
+
+class AuthorInline(AuthorMixin, GenericTabularInline):
+    fields = AuthorMixin.fields + ("int_affiliation","role",) # type: ignore
+
+    classes = AuthorMixin.classes + ("basic_author-inline",)# type: ignore
+
+
+class AuthorWithoutAffiliationInline(AuthorMixin, GenericTabularInline):
+    fields = AuthorMixin.fields + ("role",)# type: ignore
+
+    classes = AuthorMixin.classes + ("author_no_affiliation-inline",)# type: ignore
+
+
+class AuthorWithoutRoleInline(AuthorMixin, GenericTabularInline):
+    fields = AuthorMixin.fields + ("int_affiliation",)# type: ignore
+
+    classes = AuthorMixin.classes + ("author_no_role-inline",)# type: ignore
+
+
+class AuthorOnlyInline(AuthorMixin, GenericTabularInline):
+    fields = AuthorMixin.fields
+
+    classes = AuthorMixin.classes + ("author_only-inline",)# type: ignore
+
+    def formfield_for_foreignkey(
+        self, db_field: ForeignKey, request: HttpRequest, **kwargs: Any
+    ) -> ModelChoiceField | None:
+        if db_field.name == "employee":
+            # Меняем label
+            kwargs["label"] = "составитель"
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
