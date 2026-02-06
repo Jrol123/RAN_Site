@@ -12,11 +12,12 @@ from django.db.models import (
     Q,
 )
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.models import Author
 from core.fields import Uint1Field, Uint2Field
 
 
-class TeachingActivities(Model):
+class TeachingActivities(CreatedByMixin,Model):
     AUDITORY_CHOICES = [
         ("Студенты", "Студенты"),
         ("Аспиранты", "Аспиранты"),

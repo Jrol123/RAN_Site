@@ -1,15 +1,15 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
-from psycopg2.extras import DateRange
 
+from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(Model):
+class ConferencePresentation(CreatedByMixin, Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id
@@ -82,13 +82,9 @@ class ConferencePresentation(Model):
     )
 
     def save(self, *args, **kwargs):
-        # Нормализуем даты перед сохранением
         if self.dates and self.dates.lower and self.dates.upper:
-            # Если обе даты одинаковые, создаем корректный DateRange
             if self.dates.lower == self.dates.upper:
-                print("we got the same date!")
                 self.single_date = self.dates.lower
-                # Используем тот же день для обеих границ
                 # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
 
         super().save(*args, **kwargs)
@@ -99,23 +95,19 @@ class ConferencePresentation(Model):
         verbose_name_plural = "Конференции / Выступления"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(
-                    status__in=["Международная", "Всероссийская", "Региональная"]
-                ),
+                check=Q(status__in=["Международная", "Всероссийская", "Региональная"]),
                 name="cns_conference_presentations",
             ),
             models.CheckConstraint(
-                check=models.Q(format_event__in=["Очный", "Онлайн"]),
+                check=Q(format_event__in=["Очный", "Онлайн"]),
                 name="cns_conference_presentations_0",
             ),
             models.CheckConstraint(
-                check=models.Q(
-                    format_participation__in=["Очный", "Онлайн", "Стендовый"]
-                ),
+                check=Q(format_participation__in=["Очный", "Онлайн", "Стендовый"]),
                 name="cns_conference_presentations_1",
             ),
             models.CheckConstraint(
-                check=models.Q(publication_type__in=["oral", "conference"]),
+                check=Q(publication_type__in=["oral", "conference"]),
                 name="cns_conference_presentations_2",
             ),
         ]
@@ -154,6 +146,9 @@ class Presentation(PolymorphicModel):
         verbose_name_plural = "Выступления"
 
 
+# Presentation.objects.annotate(author=F("conferencePresentation__author"))
+
+
 class MediaPresentation(Presentation):
     name_media: CharField = CharField(
         max_length=100, verbose_name="Название программы / передачи"
@@ -161,6 +156,10 @@ class MediaPresentation(Presentation):
     type_media: CharField = CharField(
         max_length=255, verbose_name="Вид медиа", help_text="Радио, ТВ и т.д."
     )
+
+    @property
+    def author(self):
+        return super().conferencePresentation.author
 
     class Meta:
         verbose_name = "Выступление в медиа"
@@ -175,12 +174,20 @@ class EducationalScientificPresentation(Presentation):
         help_text="Школьники, Родители, Учителя и т.д.",
     )
 
+    @property
+    def author(self):
+        return super().conferencePresentation.author
+
     class Meta:
         verbose_name = "Выступление в школе"
         verbose_name_plural = "Выступления в школах"
 
 
 class ScientificPresentation(Presentation):
+    @property
+    def author(self):
+        return super().conferencePresentation.author
+
     class Meta:
         verbose_name = "Научное выступление"
         verbose_name_plural = "Научные выступления"

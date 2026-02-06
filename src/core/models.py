@@ -7,8 +7,6 @@ from django.db.models import AutoField, BooleanField, CharField, ForeignKey
 
 from core.fields import Uint1Field, Uint2Field
 
-# from publications.models import Publication
-
 
 class Department(models.Model):
     name: CharField = CharField(

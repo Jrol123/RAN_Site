@@ -1,9 +1,10 @@
 # admin.py
 from django.contrib import admin
-from .models import TeachingActivities
 
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.authorAdmin import AuthorOnlyInline
 
+from .models import TeachingActivities
 
 # class TeachingActivitiesForm(forms.ModelForm):
 #     class Meta:
@@ -27,7 +28,7 @@ from core.authorAdmin import AuthorOnlyInline
 
 
 @admin.register(TeachingActivities)
-class TeachingActivitiesAdmin(admin.ModelAdmin):
+class TeachingActivitiesAdmin(AbstractAdmin):
     # form = TeachingActivitiesForm
 
     list_display = (
@@ -95,7 +96,7 @@ class TeachingActivitiesAdmin(admin.ModelAdmin):
         """Отображение типа деятельности (внутренняя/внешняя)"""
         return "Внутренняя" if obj.is_inner else "Внешняя"
 
-    is_inner_display.short_description = "Тип"
+    is_inner_display.short_description = "Тип" #type: ignore
 
     def save_model(self, request, obj, form, change):
         """Сохранение модели с дополнительной логикой"""
@@ -110,6 +111,21 @@ class TeachingActivitiesAdmin(admin.ModelAdmin):
             "admin/js/jquery.init.js",
             "js/teaching_activities_admin.js",  # JavaScript для динамического управления
         )
+        
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Добавляем тип публикации в контекст даже в режиме readonly."""
+        obj = kwargs.get("obj")
+
+        # Добавляем тип публикации в контекст
+        if obj:
+            context["can_edit"] = self._has_full_access(request, obj)
+            context["is_inner"] = obj.is_inner
+        else:
+            context["can_edit"] = True
+
+        return super().render_change_form(request, context, *args, **kwargs)
+        
+    change_form_template = "admin/teaching_activities/teachingactivities/change_form.html"
 
 
 # JavaScript для динамического управления полями

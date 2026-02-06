@@ -10,10 +10,11 @@ from django.db.models import (
     OneToOneField,
     DateField,
 )
+from core.abstraction.abstractModels import CreatedByMixin
 from core.models import Grant, Author
 
 
-class FieldStudy(Model):
+class FieldStudy(CreatedByMixin, Model):
     FINANCING_TYPE_CHOICES = [
         ("budget", "Бюджет"),
         ("grant", "Грант"),

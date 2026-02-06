@@ -3,6 +3,8 @@
         function toggleInlines() {
             var reviewType = $('#id_review_type').val();
 
+            console.log(reviewType)
+            
             // Показываем/скрываем инлайны научных работ
             $('.scientific-work-inline').toggle(reviewType === 'scientific');
 
