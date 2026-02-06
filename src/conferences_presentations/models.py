@@ -1,11 +1,8 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, F
+from django.db.models import Model, OneToOneField, AutoField, CharField, DateField
 from django.db import models
 from polymorphic.models import PolymorphicModel
-from polymorphic.managers import PolymorphicManager
-from psycopg2.extras import DateRange
-from django.utils.functional import cached_property
 
 from core.abstraction.abstractModels import CreatedByMixin
 from core.fields import Uint1Field, Uint2Field
