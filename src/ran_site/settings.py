@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "teaching_activities",
     "field_study",
     "expertise",
+    "reports",
     "admin_autoregister",
     "django_jsonform",
 ]
