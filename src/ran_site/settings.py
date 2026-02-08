@@ -76,6 +76,9 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+CSRF_COOKIE_SECURE = getenv("DJANGO_DEBUG") != "True"
+SESSION_COOKIE_SECURE = getenv("DJANGO_DEBUG") != "True"
+
 ROOT_URLCONF = "ran_site.urls"
 
 TEMPLATES = [

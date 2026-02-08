@@ -32,7 +32,13 @@ class CustomUser(AbstractUser):
 
     @property
     @display(description="ФИО")
-    def full_name(self):
+    def full_name(self) -> str:
+        """
+        ФИО пользователя
+
+        Returns:
+            str: ФИО строчкой
+        """
         return f"{self.last_name} {self.first_name} {self.patronymic}"
 
     def __str__(self):

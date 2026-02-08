@@ -1,6 +1,7 @@
-from typing import TYPE_CHECKING
+from datetime import datetime
+from typing import TYPE_CHECKING, Optional
 from django.conf import settings
-from django.db.models import Model, ForeignKey, SET_NULL
+from django.db.models import Model, ForeignKey, SET_NULL, DateField
 from django.contrib.admin.decorators import display
 
 if TYPE_CHECKING:
@@ -25,19 +26,61 @@ class CreatedByMixin(Model):
 
 class DateMixin(Model):
     """Миксин для корректного отображения дат в формате `view`"""
-    
+
     @property
-    @display(description="Даты")# Todo: Нужно научиться динамически менять название в зависимости от поля #51
+    @display(
+        description="Даты"
+    )  # Todo: Нужно научиться динамически менять название в зависимости от поля #51
     def formatted_dates(self):
-        if self.dates and self.dates.lower and self.dates.upper: # type: ignore
-            start = self.dates.lower.strftime("%d.%m.%Y") # type: ignore
-            end = self.dates.upper.strftime("%d.%m.%Y") # type: ignore
+        if self.dates and self.dates.lower and self.dates.upper:  # type: ignore
+            start = self.dates.lower.strftime("%d.%m.%Y")  # type: ignore
+            end = self.dates.upper.strftime("%d.%m.%Y")  # type: ignore
             if start == end:
                 return start
             return f"{start} — {end}"
-        elif self.single_date: # type: ignore
-            return self.single_date.strftime("%d.%m.%Y") # type: ignore
+        elif self.single_date:  # type: ignore
+            return self.single_date.strftime("%d.%m.%Y")  # type: ignore
         return "Не указано"
 
     class Meta:
         abstract = True
+
+
+class PeriodMixin(Model):
+    """Миксин для работы с периодами"""
+
+    start_date: DateField = DateField()
+    end_date: DateField = DateField()
+    
+    class Meta:
+        abstract = True
+
+    @property
+    def is_one_year(self) -> bool:
+        return (
+            self.start_date.year == self.end_date.year
+            and (self.start_date.month == 1 and self.end_date.month == 12)
+            and (self.start_date.day == 1 and self.end_date.day == 31)
+        )
+
+    @property
+    def is_quartile(self) -> bool:
+        return (
+            self.start_date.year == self.end_date.year
+            and (self.start_date.month == self.end_date.month - 3)
+            and (self.start_date.day == self.end_date.day)
+        )
+
+    @property
+    def period(self) -> str:
+        """
+        Период
+
+        Returns:
+            str: Период строчкой
+        """
+        if self.is_quartile:
+            return f"за {self.start_date.month // 3  + 1} квартал {self.start_date.year} года"
+        if self.is_one_year:
+            return f"за {self.start_date.year} год"
+        return f"с {self.start_date} по {self.start_date}"
