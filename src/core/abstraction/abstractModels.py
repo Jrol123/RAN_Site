@@ -26,6 +26,8 @@ class CreatedByMixin(Model):
 
 class DateMixin(Model):
     """Миксин для корректного отображения дат в формате `view`"""
+    
+    single_date: DateField = DateField(blank=True, null=True)
 
     @property
     @display(

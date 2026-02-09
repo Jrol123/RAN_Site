@@ -38,7 +38,7 @@ class DatesFormMixin(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         obj = self.instance
-        if obj:
+        if obj and obj.pk:
             if not obj.dates:
                 self.initial["dates"] = DateRange(obj.single_date, obj.single_date)
 

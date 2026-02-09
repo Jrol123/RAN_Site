@@ -3,7 +3,8 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, DatesMixin
+from core.abstraction.abstractForms import DatesFormMixin
 from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
@@ -39,12 +40,12 @@ class MonographInline(RLSInlineMixin, admin.StackedInline):
     classes = ("monograph-inline",)
 
 
-class FieldResearchReportForm(forms.ModelForm):
-    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
+class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
 
     class Meta:
         model = FieldResearchReport
-        fields = "__all__"
+        exclude = DatesFormMixin.Meta.exclude
+        widgets = DatesFormMixin.Meta.widgets
 
 
 class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):

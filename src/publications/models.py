@@ -1,3 +1,4 @@
+from datetime import datetime
 from django.contrib.postgres.fields import DateRangeField
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
@@ -12,9 +13,9 @@ from django.db.models import (
     BooleanField,
 )
 from django.utils import timezone
-from django_jsonform.models.fields import ArrayField
+from django_jsonform.models.fields import ArrayField  # type:ignore
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import CreatedByMixin, DateMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
 
@@ -86,6 +87,8 @@ class Publication(CreatedByMixin, models.Model):
     )
     quarter_publication = Uint1Field(
         verbose_name="Квартал публикации",
+        blank=True,
+        null=True,
         # validators=[
         #     MinValueValidator(1, message="Квартал не может быть меньше 1"),
         #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
@@ -98,9 +101,18 @@ class Publication(CreatedByMixin, models.Model):
         max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
     )
 
+    @property
+    def date(self) -> datetime:
+        return datetime(
+            self.year_publication,
+            1 + 3 * (self.quarter_publication - 1),
+            1,
+            tzinfo=timezone.get_current_timezone(),
+        )
+
     def save(self, *args, **kwargs):
         if self.foreign_work:
-            self.count_foreign_work = len(self.foreign_work)
+            self.count_foreign_work = len(self.foreign_work)  # type: ignore
         else:
             self.count_foreign_work = 0
         # self.total_affiliation = self.calculate_total_affiliation()
@@ -171,7 +183,7 @@ class Monograph(models.Model):
     )
 
 
-class FieldResearchReport(models.Model):
+class FieldResearchReport(DateMixin, models.Model):
     publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
