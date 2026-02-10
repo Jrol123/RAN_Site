@@ -1,16 +1,16 @@
-from datetime import datetime
-from django.contrib.postgres.fields import DateRangeField
+
 from django.contrib.contenttypes.fields import GenericRelation
+from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import (
     AutoField,
-    FloatField,
-    IntegerField,
-    ForeignKey,
-    CharField,
-    TextField,
-    OneToOneField,
     BooleanField,
+    CharField,
+    FloatField,
+    ForeignKey,
+    IntegerField,
+    OneToOneField,
+    TextField,
 )
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
@@ -31,6 +31,14 @@ class Publication(CreatedByMixin, models.Model):
     def _get_authors(self):
         return Author.objects.filter(
             content_type__model="publication", object_id=self.id
+        )
+
+    def _get_date(self) -> datetime:
+        return datetime(
+            self.year_publication,
+            1 + 3 * (self.quarter_publication - 1),
+            1,
+            tzinfo=timezone.get_current_timezone(),
         )
 
     def calculate_total_affiliation(self) -> float:
@@ -83,7 +91,10 @@ class Publication(CreatedByMixin, models.Model):
     )
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
-        verbose_name="Год публикации", default=timezone.now().year
+        verbose_name="Год публикации",
+        default=timezone.now().year,
+        blank=True,
+        null=True,
     )
     quarter_publication = Uint1Field(
         verbose_name="Квартал публикации",
@@ -100,21 +111,15 @@ class Publication(CreatedByMixin, models.Model):
     publication_type: CharField = CharField(
         max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
     )
-
-    @property
-    def date(self) -> datetime:
-        return datetime(
-            self.year_publication,
-            1 + 3 * (self.quarter_publication - 1),
-            1,
-            tzinfo=timezone.get_current_timezone(),
-        )
+    date: DateField = DateField(default=BAD_DATE)
 
     def save(self, *args, **kwargs):
         if self.foreign_work:
             self.count_foreign_work = len(self.foreign_work)  # type: ignore
         else:
             self.count_foreign_work = 0
+        if self.year_publication and self.quarter_publication:
+            self.date = self._get_date()
         # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
@@ -131,12 +136,20 @@ class Publication(CreatedByMixin, models.Model):
                         "field_research_report",
                     ]
                 ),
-                name="cns_publications",
+                name="PublicationTypeCheck",
             ),
             models.CheckConstraint(
-                check=models.Q(quarter_publication__gte=1)
+                name="QuartalCheck",
+                check=~models.Q(publication_type__in=["field_research_report"])
+                | models.Q(quarter_publication__gte=1)
                 & models.Q(quarter_publication__lte=4),
-                name="Квартал публикации должен быть между 1 и 4",
+                violation_error_message="Квартал публикации должен быть между 1 и 4",
+            ),
+            models.CheckConstraint(
+                name="YearCheck",
+                check=~models.Q(publication_type__in=["field_research_report"])
+                | ~models.Q(year_publication=None),
+                violation_error_message="Укажите год публикации",
             ),
         ]
 
@@ -179,7 +192,7 @@ class Monograph(models.Model):
     publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
     chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
     has_stamp: BooleanField = BooleanField(
-        blank=True, null=True, verbose_name="Есть гриф?"
+        blank=True, null=True, verbose_name="Наличие грифа"
     )
 
 
