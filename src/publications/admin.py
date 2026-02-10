@@ -1,11 +1,9 @@
 from django import forms
 from django.contrib import admin
-from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
-from core.abstraction.abstractAdmin import AbstractAdmin, DatesMixin
+from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractForms import DatesFormMixin
-from core.abstraction.abstractInlines import RLSInlineMixin
+from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
@@ -48,11 +46,13 @@ class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
         widgets = DatesFormMixin.Meta.widgets
 
 
-class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
+class FieldResearchReportInline(RLSInlineMixin, DatesInlineMixin, admin.StackedInline):
     model = FieldResearchReport
     form = FieldResearchReportForm
     min_num = 1
     can_delete = False
+    
+    fields = ["dates", "place", "place_with_report"]
 
     classes = ("field_research_report-inline",)
 
