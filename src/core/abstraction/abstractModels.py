@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Optional
 from django.conf import settings
 from django.db.models import Model, ForeignKey, SET_NULL, DateField
@@ -25,8 +25,11 @@ class CreatedByMixin(Model):
 
 
 class DateMixin(Model):
-    """Миксин для корректного отображения дат в формате `view`"""
-    
+    """Миксин для корректного отображения дат в формате `view`
+
+    Модель должна иметь dates *Не задаю его здесь чтобы можно было указать `verbose_name`*
+    """
+
     single_date: DateField = DateField(blank=True, null=True)
 
     @property
@@ -44,6 +47,14 @@ class DateMixin(Model):
             return self.single_date.strftime("%d.%m.%Y")  # type: ignore
         return "Не указано"
 
+    def save(self, *args, **kwargs):
+        if self.dates and self.dates.lower and self.dates.upper:  # type: ignore
+            if self.dates.lower == self.dates.upper:  # type: ignore
+                self.single_date = self.dates.lower  # type: ignore
+                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+
+        super().save(*args, **kwargs)
+
     class Meta:
         abstract = True
 
@@ -53,7 +64,7 @@ class PeriodMixin(Model):
 
     start_date: DateField = DateField()
     end_date: DateField = DateField()
-    
+
     class Meta:
         abstract = True
 

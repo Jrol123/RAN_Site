@@ -4,12 +4,12 @@ from django.db.models import Model, OneToOneField, AutoField, CharField, DateFie
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import CreatedByMixin, DateMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(CreatedByMixin, Model):
+class ConferencePresentation(DateMixin, CreatedByMixin, Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id
@@ -53,7 +53,6 @@ class ConferencePresentation(CreatedByMixin, Model):
     conference_name: CharField = CharField(max_length=255, verbose_name="Название")
     place: CharField = CharField(max_length=255, verbose_name="Место проведения")
     dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
-    single_date: DateField = DateField(null=True, blank=True)
     format_event: CharField = CharField(
         max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
     )
@@ -80,14 +79,6 @@ class ConferencePresentation(CreatedByMixin, Model):
     url: models.URLField = models.URLField(
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
-
-    def save(self, *args, **kwargs):
-        if self.dates and self.dates.lower and self.dates.upper:
-            if self.dates.lower == self.dates.upper:
-                self.single_date = self.dates.lower
-                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
-
-        super().save(*args, **kwargs)
 
     class Meta:
         # db_table = 'schema_public.conference_presentations'

@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
@@ -6,6 +7,7 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
+    DateField,
     FloatField,
     ForeignKey,
     IntegerField,
@@ -18,6 +20,8 @@ from django_jsonform.models.fields import ArrayField  # type:ignore
 from core.abstraction.abstractModels import CreatedByMixin, DateMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
+
+BAD_DATE = datetime(1, 1, 1)
 
 
 class Publication(CreatedByMixin, models.Model):
@@ -209,6 +213,14 @@ class FieldResearchReport(DateMixin, models.Model):
         verbose_name="Где хранится отчёт",
         help_text="URL / архив",
     )
+
+    def save(self, *args, **kwargs):
+        if self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.publication.date = self.dates.upper
+            else:
+                self.publication.date = self.dates.upper - timedelta(days=1)
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
