@@ -96,7 +96,7 @@ class PublicationAdmin(AbstractAdmin):
                 },
             ),
             (
-                "Дополнительная информация",
+                None,
                 {
                     "fields": (
                         "year_publication",
