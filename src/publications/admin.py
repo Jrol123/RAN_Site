@@ -23,7 +23,7 @@ class DateInput(forms.DateInput):
 
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
-    extra = 1  # Не показывать лишние пустые формы
+    min_num = 1  # Не показывать лишние пустые формы
     can_delete = False
     # Поля, которые будут отображаться в inline-форме
     fields = ("journal_name", "issue_number", "pages", "doi", "type_journal")
@@ -33,7 +33,7 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
 
 class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
-    extra = 1
+    min_num = 1
     can_delete = False
     fields = ("isbn", "printing", "publisher", "chapter", "has_stamp")
 
@@ -51,7 +51,7 @@ class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
 class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
     model = FieldResearchReport
     form = FieldResearchReportForm
-    extra = 1
+    min_num = 1
     can_delete = False
 
     classes = ("field_research_report-inline",)
@@ -59,7 +59,7 @@ class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
 
 class CollectionInline(RLSInlineMixin, admin.StackedInline):
     model = Collection
-    extra = 1
+    min_num = 1
     can_delete = False
 
     classes = ("collection-inline",)
