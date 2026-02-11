@@ -1,0 +1,10 @@
+{% extends 'admin/hidden_types.html' %}
+{% load i18n admin_urls %}
+
+{% block submit_buttons_bottom %}
+    <div class="submit-row" style="margin-top: 20px;">
+        <button type="submit" name="_generate_stats" value="1" class="button">
+            {% trans 'Сгенерировать статистику' %}
+        </button>
+    </div>
+{% endblock %}

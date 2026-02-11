@@ -15,8 +15,7 @@ from core.models import Author
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
-class DateInput(forms.DateInput):
-    input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
+# region Inlines
 
 
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
@@ -51,7 +50,7 @@ class FieldResearchReportInline(RLSInlineMixin, DatesInlineMixin, admin.StackedI
     form = FieldResearchReportForm
     min_num = 1
     can_delete = False
-    
+
     fields = ["dates", "place", "place_with_report"]
 
     classes = ("field_research_report-inline",)
@@ -63,6 +62,9 @@ class CollectionInline(RLSInlineMixin, admin.StackedInline):
     can_delete = False
 
     classes = ("collection-inline",)
+
+
+# endregion
 
 
 @admin.register(Publication)
