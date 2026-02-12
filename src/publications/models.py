@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
@@ -12,16 +13,22 @@ from django.db.models import (
     ForeignKey,
     IntegerField,
     OneToOneField,
+    QuerySet,
     TextField,
+    F,
 )
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
 
-from core.abstraction.abstractModels import CreatedByMixin, DateMixin
+from core.abstraction.abstractModels import CreatedByMixin, DateMixin, current_date
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
+from django.db.models import Subquery, OuterRef
 
 BAD_DATE = datetime(1, 1, 1)
+
+def _current_year() -> int:
+        return current_date().year
 
 
 class Publication(CreatedByMixin, models.Model):
@@ -32,7 +39,7 @@ class Publication(CreatedByMixin, models.Model):
         ("field_research_report", "Отчёт о полевом исследовании"),
     ]
 
-    def _get_authors(self):
+    def _get_authors(self) -> QuerySet[Author, Author]:
         return Author.objects.filter(
             content_type__model="publication", object_id=self.id
         )
@@ -96,7 +103,7 @@ class Publication(CreatedByMixin, models.Model):
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
         verbose_name="Год публикации",
-        default=timezone.now().year,
+        default=_current_year,
         blank=True,
         null=True,
     )
@@ -158,7 +165,22 @@ class Publication(CreatedByMixin, models.Model):
         ]
 
 
+class AbstractManager(models.Manager):
+    #60
+    def get_queryset(self):
+        subq = Author.objects.filter(
+            content_type__model=self.model, object_id=OuterRef("publication_id")
+        ).values("employee")
+        return (
+            super()
+            .get_queryset()
+            .annotate(date=F("publication__date"), author__employee=Subquery(subq))
+        )
+
+
 class Article(models.Model):
+    # objects = AbstractManager()
+
     TYPE_JOURNAL_CHOICES = [
         ("ВАК", "ВАК"),
         ("РИНЦ", "РИНЦ"),
@@ -181,6 +203,10 @@ class Article(models.Model):
         null=True,
         verbose_name="Вид журнала",
     )
+    
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
 
     class Meta:
         verbose_name = "статья"
@@ -188,6 +214,8 @@ class Article(models.Model):
 
 
 class Monograph(models.Model):
+    # objects = AbstractManager()
+    
     publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
@@ -199,8 +227,14 @@ class Monograph(models.Model):
         blank=True, null=True, verbose_name="Наличие грифа"
     )
 
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
+
 
 class FieldResearchReport(DateMixin, models.Model):
+    # objects = AbstractManager()
+    
     publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
@@ -213,6 +247,10 @@ class FieldResearchReport(DateMixin, models.Model):
         verbose_name="Где хранится отчёт",
         help_text="URL / архив",
     )
+
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
 
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
@@ -228,16 +266,22 @@ class FieldResearchReport(DateMixin, models.Model):
 
 
 class Collection(models.Model):
+    # objects = AbstractManager()
+    
     publication: OneToOneField = OneToOneField(
         Publication, on_delete=models.CASCADE, primary_key=True
     )
     name_object: CharField = CharField(max_length=100, verbose_name="Название доклада")
-    name_conference: CharField = CharField(
-        max_length=100, verbose_name="Название конференции"
-    )
-    count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
+    # name_conference: CharField = CharField(
+    #     max_length=100, verbose_name="Название конференции"
+    # )
+    # count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
     count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
         verbose_name = "сборник"
         verbose_name_plural = "сборники"
+
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
