@@ -105,7 +105,7 @@ class ConferencePresentation(DateMixin, CreatedByMixin, Model):
 
 
 class Conference(Model):
-    conference: OneToOneField = OneToOneField(
+    publication: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
         related_name="conference",
@@ -118,7 +118,7 @@ class Conference(Model):
 
 
 class Presentation(PolymorphicModel):
-    conferencePresentation: OneToOneField = OneToOneField(
+    publication: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
         related_name="ConferencePresentation",
@@ -150,7 +150,7 @@ class MediaPresentation(Presentation):
 
     @property
     def author(self):
-        return super().conferencePresentation.author
+        return super().publication.author
 
     class Meta:
         verbose_name = "Выступление в медиа"
@@ -167,7 +167,7 @@ class EducationalScientificPresentation(Presentation):
 
     @property
     def author(self):
-        return super().conferencePresentation.author
+        return super().publication.author
 
     class Meta:
         verbose_name = "Выступление в школе"
@@ -177,7 +177,7 @@ class EducationalScientificPresentation(Presentation):
 class ScientificPresentation(Presentation):
     @property
     def author(self):
-        return super().conferencePresentation.author
+        return super().publication.author
 
     class Meta:
         verbose_name = "Научное выступление"

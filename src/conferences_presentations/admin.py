@@ -316,53 +316,53 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
 
 # TODO!: Нужно скрыть всё, что находится ниже!
-@admin.register(MediaPresentation)
-class MediaPresentationAdmin(AbstractAdmin):
-    list_display = ("conferencePresentation", "name_media", "type_media")
+# @admin.register(MediaPresentation)
+# class MediaPresentationAdmin(AbstractAdmin):
+#     list_display = ("conferencePresentation", "name_media", "type_media")
 
-    def has_add_permission(self, request):
-        """Запрещаем создание `Review` напрямую"""
-        return False
+#     def has_add_permission(self, request):
+#         """Запрещаем создание `Review` напрямую"""
+#         return False
 
-    def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение `Review` напрямую"""
-        return False
-
-
-@admin.register(EducationalScientificPresentation)
-class EducationalScientificPresentationAdmin(AbstractAdmin):
-    list_display = ("conferencePresentation", "school", "auditory")
-
-    def has_add_permission(self, request):
-        """Запрещаем создание `Review` напрямую"""
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение `Review` напрямую"""
-        return False
+#     def has_change_permission(self, request, obj=None):
+#         """Запрещаем изменение `Review` напрямую"""
+#         return False
 
 
-@admin.register(ScientificPresentation)
-class ScientificPresentationAdmin(AbstractAdmin):
-    list_display = ("conferencePresentation",)
+# @admin.register(EducationalScientificPresentation)
+# class EducationalScientificPresentationAdmin(AbstractAdmin):
+#     list_display = ("conferencePresentation", "school", "auditory")
 
-    def has_add_permission(self, request):
-        """Запрещаем создание `Review` напрямую"""
-        return False
+#     def has_add_permission(self, request):
+#         """Запрещаем создание `Review` напрямую"""
+#         return False
 
-    def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение `Review` напрямую"""
-        return False
+#     def has_change_permission(self, request, obj=None):
+#         """Запрещаем изменение `Review` напрямую"""
+#         return False
 
 
-@admin.register(PopScientificPresentation)
-class PopScientificPresentationAdmin(AbstractAdmin):
-    list_display = ("conferencePresentation", "organizer", "auditory")
+# @admin.register(ScientificPresentation)
+# class ScientificPresentationAdmin(AbstractAdmin):
+#     list_display = ("conferencePresentation",)
 
-    def has_add_permission(self, request):
-        """Запрещаем создание `Review` напрямую"""
-        return False
+#     def has_add_permission(self, request):
+#         """Запрещаем создание `Review` напрямую"""
+#         return False
 
-    def has_change_permission(self, request, obj=None):
-        """Запрещаем изменение `Review` напрямую"""
-        return False
+#     def has_change_permission(self, request, obj=None):
+#         """Запрещаем изменение `Review` напрямую"""
+#         return False
+
+
+# @admin.register(PopScientificPresentation)
+# class PopScientificPresentationAdmin(AbstractAdmin):
+#     list_display = ("conferencePresentation", "organizer", "auditory")
+
+#     def has_add_permission(self, request):
+#         """Запрещаем создание `Review` напрямую"""
+#         return False
+
+#     def has_change_permission(self, request, obj=None):
+#         """Запрещаем изменение `Review` напрямую"""
+#         return False
