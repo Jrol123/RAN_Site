@@ -3,10 +3,13 @@ from typing import TYPE_CHECKING, Optional
 from django.conf import settings
 from django.db.models import Model, ForeignKey, SET_NULL, DateField
 from django.contrib.admin.decorators import display
+from django.utils import timezone
 
 if TYPE_CHECKING:
     pass
 
+def current_date() -> datetime:
+    return timezone.now()
 
 class CreatedByMixin(Model):
     """Миксин для добавления поля created_by."""
