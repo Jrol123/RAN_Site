@@ -1,3 +1,4 @@
+from typing import Optional
 from django.db import models
 from django.db.models import (
     Model,
@@ -17,6 +18,17 @@ from core.models import Author, Department
 from publications.models import Publication
 
 User = get_user_model()
+
+
+class Statistic(Model):
+    id: AutoField = AutoField(primary_key=True)
+    work_name: CharField = CharField(verbose_name="Название работы")
+    class Meta:
+        managed = False
+        verbose_name = "Статистика"
+        verbose_name_plural = verbose_name
+        db_table = 'statistic'
+        
 
 
 class BaseReport(PeriodMixin, Model):
