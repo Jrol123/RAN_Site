@@ -11,6 +11,9 @@ from django.forms import ValidationError
 from django.utils import timezone
 
 from core.models import Department
+from expertise.models import Expertise
+from field_study.models import FieldStudy
+from organizational_work.models import OrganizationalWork
 from publications.models import (
     Publication,
     Article,
@@ -21,11 +24,13 @@ from publications.models import (
 
 from conferences_presentations.models import (
     Conference,
+    ConferencePresentation,
     EducationalScientificPresentation,
     MediaPresentation,
     PopScientificPresentation,
     ScientificPresentation,
 )
+from reviews.models import ScientificWork
 
 User = get_user_model()
 
@@ -66,7 +71,7 @@ class StatisticsService:
         "quartile": _quartile,
     }
 
-    MODELS: list[Model | dict[Model, dict[str, Model]]] = [
+    MODELS: list[Model | dict[Model, dict[str, Model | list[Model]]]] = [
         {
             Publication: {
                 "article": Article,
@@ -75,11 +80,20 @@ class StatisticsService:
                 "field_research_report": FieldResearchReport,
             }
         },
-        Conference,
-        MediaPresentation,
-        EducationalScientificPresentation,
-        ScientificPresentation,
-        PopScientificPresentation,
+        {
+            ConferencePresentation: {
+                "conference": Conference,
+                "oral": [
+                    MediaPresentation,
+                    EducationalScientificPresentation,
+                    ScientificPresentation,
+                    PopScientificPresentation,
+                ],
+            }
+        },
+        Expertise,
+        FieldStudy,
+        OrganizationalWork, {ScientificWork: None}
     ]  # type: ignore
 
     @classmethod
@@ -90,11 +104,19 @@ class StatisticsService:
                 main_model = list(model.keys())[0]
                 qs = main_model.objects.filter(*filters).distinct()
                 for name, submod in model[main_model].items():
-                    result.extend(
-                        submod.objects.filter(
-                            publication__in=qs.filter(publication_type=name)
-                        )  # type: ignore
-                    )
+                    if isinstance(submod, list):
+                        for sub2mod in submod:
+                            result.extend(
+                                sub2mod.objects.filter(
+                                    publication__in=qs.filter(publication_type=name)
+                                )  # type: ignore
+                            )
+                    else:
+                        result.extend(
+                            submod.objects.filter(
+                                publication__in=qs.filter(publication_type=name)
+                            )  # type: ignore
+                        )
             else:
                 qs = model.objects.filter(*filters).distinct()
                 result.extend(qs)  # type: ignore

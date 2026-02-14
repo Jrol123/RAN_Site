@@ -1,11 +1,11 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.fields import ArrayField
+# from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import CreatedByMixin
-from core.fields import Uint2Field
+from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
@@ -15,13 +15,14 @@ class Review(CreatedByMixin, models.Model):
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
     ]
-    review_type: models.CharField = models.CharField(
+    id: models.AutoField = models.AutoField(primary_key=True)
+    publication_type: models.CharField = models.CharField(
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
     )
-    id: models.AutoField = models.AutoField(primary_key=True)
     author = GenericRelation(Author)
 
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
+    quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
 
     class Meta:
         verbose_name = "Рецензия"
@@ -31,9 +32,9 @@ class Review(CreatedByMixin, models.Model):
         return f"Рецензия {self.id} ({self.year})"
 
     def _get_work_content_type(self):
-        if self.review_type == "scientific":
+        if self.publication_type == "scientific":
             content_type = ContentType.objects.get_for_model(ScientificWork)
-        elif self.review_type == "qualifying":
+        elif self.publication_type == "qualifying":
             content_type = ContentType.objects.get_for_model(QualifyingWork)
         return content_type, self.id
 
@@ -51,7 +52,7 @@ class Review(CreatedByMixin, models.Model):
 
 # Модель ScientificWork (связана с Review через OneToOne)
 class ScientificWork(CreatedByMixin, models.Model):
-    review: models.OneToOneField = models.OneToOneField(
+    publication: models.OneToOneField = models.OneToOneField(
         Review,
         on_delete=models.CASCADE,
         primary_key=True,
@@ -83,7 +84,7 @@ class QualifyingWork(CreatedByMixin, models.Model):
         ("degree", "Диссертация"),
         ("masters", "Магистерская"),
     ]
-    review: models.OneToOneField = models.OneToOneField(
+    publication: models.OneToOneField = models.OneToOneField(
         Review,
         on_delete=models.CASCADE,
         primary_key=True,

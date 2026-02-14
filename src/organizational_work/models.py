@@ -1,8 +1,9 @@
+from datetime import timedelta
 from django.contrib.postgres.fields import DateRangeField
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
-from core.abstraction.abstractModels import CreatedByMixin, DateMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin
 from core.fields import Uint2Field
 from core.models import Author
 
@@ -62,6 +63,7 @@ class OrganizationalWork(CreatedByMixin, DateMixin, models.Model):
     )
     dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
     single_date: models.DateField = models.DateField(null=True, blank=True)
+    date: models.DateField = models.DateField(default=BAD_DATE)
     approx_count_participants = Uint2Field(
         blank=True, null=True, verbose_name="Приблизительное количество участников"
     )
@@ -83,6 +85,14 @@ class OrganizationalWork(CreatedByMixin, DateMixin, models.Model):
                 self.single_date = self.dates.lower
                 # Используем тот же день для обеих границ
                 # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+
+        if self.single_date:
+            self.date = self.single_date
+        elif self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.date = self.dates.upper
+            else:
+                self.date = self.dates.upper - timedelta(days=1)
 
         super().save(*args, **kwargs)
 

@@ -8,6 +8,8 @@ from django.utils import timezone
 if TYPE_CHECKING:
     pass
 
+BAD_DATE = datetime(1, 1, 1)
+
 def current_date() -> datetime:
     return timezone.now()
 

@@ -105,6 +105,87 @@ class IndividualReport(BaseReport):
         pass
 
     # def calculate_statistics(self, force_update=False):
+    #     """Вычисление статистики по работам ученого за период"""
+    #     from django.db.models import Count, Sum, Q
+    #     from django.utils import timezone
+
+    #     # Если статистика актуальна и не требуется принудительное обновление
+    #     if (
+    #         self.statistics_updated_at
+    #         and (timezone.now() - self.statistics_updated_at).days < 1
+    #         and not force_update
+    #     ):
+    #         return self.statistics_cache
+
+    #     # Получаем все работы пользователя за период отчета
+    #     content_type = ContentType.objects.get_for_model(Publication)
+    #     user_authors = Author.objects.filter(
+    #         content_type=content_type,
+    #         object_id__in=Publication.objects.filter(
+    #             created_by=self.user,
+    #             created_at__range=[
+    #                 self.str_period.start_date,
+    #                 self.str_period.end_date,
+    #             ],
+    #         ).values_list("id", flat=True),
+    #         employee=self.user,
+    #     )
+
+    #     # Статистика по типам публикаций
+    #     statistics = {
+    #         "publications": {
+    #             "total": Publication.objects.filter(
+    #                 created_by=self.user,
+    #                 created_at__range=[
+    #                     self.str_period.start_date,
+    #                     self.str_period.end_date,
+    #                 ],
+    #             ).count(),
+    #             "by_type": Publication.objects.filter(
+    #                 created_by=self.user,
+    #                 created_at__range=[
+    #                     self.str_period.start_date,
+    #                     self.str_period.end_date,
+    #                 ],
+    #             )
+    #             .values("publication_type")
+    #             .annotate(count=Count("id")),
+    #         },
+    #         "conference_presentations": ConferencePresentation.objects.filter(
+    #             created_by=self.user,
+    #             created_at__range=[
+    #                 self.str_period.start_date,
+    #                 self.str_period.end_date,
+    #             ],
+    #         ).count(),
+    #         "coauthors": {
+    #             "total": user_authors.values("employee").distinct().count(),
+    #             "internal": user_authors.filter(employee__department=self.department)
+    #             .values("employee")
+    #             .distinct()
+    #             .count(),
+    #             "external": user_authors.exclude(employee__department=self.department)
+    #             .values("employee")
+    #             .distinct()
+    #             .count(),
+    #         },
+    #         "total_affiliation": user_authors.aggregate(total=Sum("int_affiliation"))[
+    #             "total"
+    #         ]
+    #         or 0,
+    #     }
+
+    #     # Сохраняем в кэш
+    #     self.statistics_cache = statistics
+    #     self.statistics_updated_at = timezone.now()
+    #     self.save(update_fields=["statistics_cache", "statistics_updated_at"])
+
+    #     return statistics
+
+    # def get_statistics(self):
+    #     """Получение статистики (с вычислением при необходимости)"""
+    #     return self.calculate_statistics()
+
 
 class DepartmentReport(BaseReport):
     """Отчет подразделения"""
@@ -202,3 +283,228 @@ class DepartmentReport(BaseReport):
 
 
 # class KeyResultCategory(models.Model):
+#     """Категория ключевых результатов"""
+
+#     name: CharField = CharField(max_length=200, verbose_name="Название категории")
+#     description = models.TextField(blank=True, verbose_name="Описание")
+#     order = models.IntegerField(default=0, verbose_name="Порядок")
+
+#     class Meta:
+#         verbose_name = "Категория ключевых результатов"
+#         verbose_name_plural = "Категории ключевых результатов"
+#         ordering = ["order", "name"]
+
+#     def __str__(self):
+#         return self.name
+
+
+# class KeyResult(models.Model):
+#     """Ключевой результат работы"""
+
+#     # Ссылка на отчет (индивидуальный или отдела)
+#     content_type: ForeignKey = ForeignKey(ContentType, on_delete=models.CASCADE)
+#     object_id = models.PositiveIntegerField()
+#     report = GenericForeignKey("content_type", "object_id")
+
+#     # Категория результата
+#     category: ForeignKey = ForeignKey(
+#         KeyResultCategory,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         blank=True,
+#         verbose_name="Категория",
+#     )
+
+#     # Ссылка на работу (публикация, выступление и т.д.)
+#     work_content_type: ForeignKey = ForeignKey(
+#         ContentType, on_delete=models.CASCADE, related_name="key_results_work"
+#     )
+#     work_object_id = models.PositiveIntegerField()
+#     work = GenericForeignKey("work_content_type", "work_object_id")
+
+#     # Описание результата
+#     title: CharField = CharField(max_length=500, verbose_name="Заголовок")
+#     description = models.TextField(verbose_name="Описание")
+#     description_source: CharField = CharField(
+#         max_length=50,
+#         choices=[
+#             ("manual", "Ручное заполнение"),
+#             ("ai", "ИИ-генерация"),
+#             ("imported", "Импортировано"),
+#         ],
+#         default="manual",
+#         verbose_name="Источник описания",
+#     )
+
+#     # Мета-информация
+#     created_by: ForeignKey = ForeignKey(
+#         User, on_delete=models.CASCADE, verbose_name="Создатель"
+#     )
+#     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+#     updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата обновления")
+#     is_approved = BooleanField(default=False, verbose_name="Утвержден")
+#     approved_by: ForeignKey = ForeignKey(
+#         User,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         blank=True,
+#         related_name="approved_key_results",
+#         verbose_name="Утвердил",
+#     )
+#     approved_at = models.DateTimeField(
+#         null=True, blank=True, verbose_name="Дата утверждения"
+#     )
+
+#     class Meta:
+#         verbose_name = "Ключевой результат"
+#         verbose_name_plural = "Ключевые результаты"
+#         ordering = ["-created_at"]
+
+#     def __str__(self):
+#         return f"{self.title} ({self.get_report_type_display()})"
+
+#     @property
+#     def report_type(self):
+#         """Тип отчета (индивидуальный или отдел)"""
+#         if self.content_type.model == "individualreport":
+#             return "individual"
+#         elif self.content_type.model == "departmentreport":
+#             return "department"
+#         return "unknown"
+
+#     def get_report_type_display(self):
+#         types = {
+#             "individual": "Индивидуальный",
+#             "department": "Отдел",
+#             "unknown": "Неизвестно",
+#         }
+#         return types.get(self.report_type, "Неизвестно")
+
+
+# class KeyResultTemplate(models.Model):
+#     """Шаблон для описания ключевых результатов"""
+
+#     TEMPLATE_TYPE_CHOICES = [
+#         ("article", "Статья"),
+#         ("monograph", "Монография"),
+#         ("conference", "Выступление на конференции"),
+#         ("patent", "Патент"),
+#         ("project", "Проект"),
+#     ]
+
+#     name: CharField = CharField(max_length=200, verbose_name="Название шаблона")
+#     template_type: CharField = CharField(
+#         max_length=50, choices=TEMPLATE_TYPE_CHOICES, verbose_name="Тип шаблона"
+#     )
+#     content = models.TextField(verbose_name="Содержание шаблона")
+#     variables = models.JSONField(
+#         default=list,
+#         blank=True,
+#         verbose_name="Переменные",
+#         help_text="Список переменных, которые можно использовать в шаблоне",
+#     )
+#     is_active = BooleanField(default=True, verbose_name="Активен")
+
+#     class Meta:
+#         verbose_name = "Шаблон ключевого результата"
+#         verbose_name_plural = "Шаблоны ключевых результатов"
+
+#     def __str__(self):
+#         return f"{self.name} ({self.get_template_type_display()})"
+
+
+# class AIProcessingRequest(models.Model):
+#     """Запрос на обработку ИИ"""
+
+#     STATUS_CHOICES = [
+#         ("pending", "Ожидает"),
+#         ("processing", "В обработке"),
+#         ("completed", "Завершено"),
+#         ("failed", "Ошибка"),
+#     ]
+
+#     key_result: ForeignKey = ForeignKey(
+#         KeyResult,
+#         on_delete=models.CASCADE,
+#         related_name="ai_requests",
+#         verbose_name="Ключевой результат",
+#     )
+#     uploaded_file = models.FileField(
+#         upload_to="ai_processing/%Y/%m/%d/", verbose_name="Загруженный файл"
+#     )
+#     status: CharField = CharField(
+#         max_length=20, choices=STATUS_CHOICES, default="pending", verbose_name="Статус"
+#     )
+#     ai_service: CharField = CharField(
+#         max_length=100,
+#         default="openai",
+#         verbose_name="Сервис ИИ",
+#         help_text="Используемый сервис ИИ (OpenAI, YandexGPT и т.д.)",
+#     )
+#     request_data = models.JSONField(
+#         default=dict, blank=True, verbose_name="Данные запроса"
+#     )
+#     response_data = models.JSONField(
+#         default=dict, blank=True, verbose_name="Данные ответа"
+#     )
+#     generated_description = models.TextField(
+#         blank=True, verbose_name="Сгенерированное описание"
+#     )
+#     error_message = models.TextField(blank=True, verbose_name="Сообщение об ошибке")
+
+#     # Тайминги
+#     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+#     started_at = models.DateTimeField(
+#         null=True, blank=True, verbose_name="Дата начала обработки"
+#     )
+#     completed_at = models.DateTimeField(
+#         null=True, blank=True, verbose_name="Дата завершения"
+#     )
+
+#     class Meta:
+#         verbose_name = "Запрос на обработку ИИ"
+#         verbose_name_plural = "Запросы на обработку ИИ"
+#         ordering = ["-created_at"]
+
+#     def __str__(self):
+#         return f"AI запрос для {self.key_result.title} ({self.status})"
+
+
+# class ReportSubmissionTracking(models.Model):
+#     """Отслеживание отправки отчетов"""
+
+#     department: ForeignKey = ForeignKey(
+#         "core.Department", on_delete=models.CASCADE, verbose_name="Подразделение"
+#     )
+#     period: ForeignKey = ForeignKey(
+#         ReportPeriod, on_delete=models.CASCADE, verbose_name="Период"
+#     )
+#     user: ForeignKey = ForeignKey(
+#         User, on_delete=models.CASCADE, verbose_name="Пользователь"
+#     )
+#     individual_report: ForeignKey = ForeignKey(
+#         IndividualReport,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         blank=True,
+#         verbose_name="Индивидуальный отчет",
+#     )
+#     has_submitted = BooleanField(default=False, verbose_name="Отчет отправлен")
+#     submitted_at = models.DateTimeField(
+#         null=True, blank=True, verbose_name="Дата отправки"
+#     )
+#     reminder_sent_at = models.DateTimeField(
+#         null=True, blank=True, verbose_name="Дата отправки напоминания"
+#     )
+#     reminders_count = models.IntegerField(
+#         default=0, verbose_name="Количество напоминаний"
+#     )
+
+#     class Meta:
+#         verbose_name = "Отслеживание отправки отчетов"
+#         verbose_name_plural = "Отслеживание отправки отчетов"
+#         unique_together = ["department", "period", "user"]
+
+#     def __str__(self):
+#         status = "отправлен" if self.has_submitted else "не отправлен"
+#         return f"{self.user} - {self.period.name} ({status})"

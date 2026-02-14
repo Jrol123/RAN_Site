@@ -116,7 +116,7 @@ class ScientificWorkAdmin(AbstractAdmin):
         "get_review_authors_count",
     )
     search_fields = ("journal",)
-    list_filter = ("review__year",)
+    list_filter = ("publication__year",)
 
     change_form_template = "admin/reviews/ScientificWork/change_form.html"
 
@@ -143,19 +143,19 @@ class ScientificWorkAdmin(AbstractAdmin):
 
     def get_review_authors_count(self, obj):
         """Количество авторов рецензии"""
-        return obj.review.get_authors().count()
+        return obj.publication.get_authors().count()
 
     get_review_authors_count.short_description = "Авторов рецензии"  # type: ignore
 
     def get_review_id(self, obj):
-        if obj.review:
-            return f"Рецензия #{obj.review.id}"
+        if obj.publication:
+            return f"Рецензия #{obj.publication.id}"
         return "Нет рецензии"
 
     get_review_id.short_description = "ID рецензии"  # type: ignore
 
     def get_year(self, obj):
-        if obj.review:
+        if obj.publication:
             return obj.review.year
         return "Нет года"
 
@@ -275,7 +275,7 @@ class QualifyingWorkAdmin(AbstractAdmin):
         "work_name",
         "get_review_authors_count",
     )
-    list_filter = ("work_type", "review__year")
+    list_filter = ("work_type", "publication__year")
     search_fields = ("work_author", "work_name")
 
     # Используем кастомный AuthorInline для Review
@@ -403,16 +403,16 @@ class DissertationCouncilAdmin(ModelAdmin):
 class ReviewAdmin(AbstractAdmin):
     list_display = (
         "id",
-        "review_type",
+        "publication_type",
         "year",
         "get_linked_object",
         "get_authors_count",
     )
-    list_filter = ("review_type", "year")
+    list_filter = ("publication_type", "year")
     search_fields = ("year",)
     readonly_fields = (
         "id",
-        "review_type",
+        "publication_type",
         "year",
         "get_linked_object_link",
         "get_authors_list",

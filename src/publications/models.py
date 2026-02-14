@@ -20,24 +20,29 @@ from django.db.models import (
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
 
-from core.abstraction.abstractModels import CreatedByMixin, DateMixin, current_date
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    DateMixin,
+    current_date,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
 from django.db.models import Subquery, OuterRef
 
-BAD_DATE = datetime(1, 1, 1)
 
 def _current_year() -> int:
-        return current_date().year
+    return current_date().year
 
 
 class Publication(CreatedByMixin, models.Model):
-    PUBLICATION_TYPE_CHOICES = [
-        ("article", "Статья"),
-        ("monograph", "Монография"),
-        ("collection", "Сборник"),
-        ("field_research_report", "Отчёт о полевом исследовании"),
-    ]
+    TYPES = {
+        "article": "Статья",
+        "monograph": "Монография",
+        "collection": "Сборник",
+        "field_research_report": "Отчёт о полевом исследовании",
+    }
+    PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
     def _get_authors(self) -> QuerySet[Author, Author]:
         return Author.objects.filter(
@@ -166,7 +171,7 @@ class Publication(CreatedByMixin, models.Model):
 
 
 class AbstractManager(models.Manager):
-    #60
+    # 60
     def get_queryset(self):
         subq = Author.objects.filter(
             content_type__model=self.model, object_id=OuterRef("publication_id")
@@ -188,7 +193,7 @@ class Article(models.Model):
         ("Другое", "Другое"),
     ]
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication, on_delete=models.CASCADE, primary_key=True, related_name="article"
     )
     journal_name: CharField = CharField(max_length=255, verbose_name="Журнал")
     issue_number = Uint1Field(verbose_name="№ выпуска")
@@ -203,7 +208,7 @@ class Article(models.Model):
         null=True,
         verbose_name="Вид журнала",
     )
-    
+
     @property
     def date(self) -> DateField:
         return self.publication.date
@@ -215,9 +220,12 @@ class Article(models.Model):
 
 class Monograph(models.Model):
     # objects = AbstractManager()
-    
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="monograph",
     )
     isbn: CharField = CharField(max_length=20, verbose_name="ISBN")
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
@@ -234,9 +242,12 @@ class Monograph(models.Model):
 
 class FieldResearchReport(DateMixin, models.Model):
     # objects = AbstractManager()
-    
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="field_research_report",
     )
     place: CharField = CharField(max_length=20, verbose_name="Место")
     dates = DateRangeField(verbose_name="Даты")
@@ -267,9 +278,12 @@ class FieldResearchReport(DateMixin, models.Model):
 
 class Collection(models.Model):
     # objects = AbstractManager()
-    
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="collection",
     )
     name_object: CharField = CharField(max_length=100, verbose_name="Название доклада")
     # name_conference: CharField = CharField(

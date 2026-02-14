@@ -1,10 +1,11 @@
+from datetime import timedelta
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
 from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import CreatedByMixin, DateMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
@@ -79,6 +80,15 @@ class ConferencePresentation(DateMixin, CreatedByMixin, Model):
     url: models.URLField = models.URLField(
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
+    date: DateField = DateField(default=BAD_DATE)
+    
+    def save(self, *args, **kwargs):
+        if self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.date = self.dates.upper
+            else:
+                self.date = self.dates.upper - timedelta(days=1)
+        super().save(*args, **kwargs)
 
     class Meta:
         # db_table = 'schema_public.conference_presentations'
@@ -121,7 +131,7 @@ class Presentation(PolymorphicModel):
     publication: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
-        related_name="ConferencePresentation",
+        related_name="oral",
         primary_key=True,
     )
     PRESENTATION_CHOICES = [
