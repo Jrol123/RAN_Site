@@ -30,6 +30,8 @@ class Command(BaseCommand):
                 "core.author:*",
                 "users.*:view",
                 "core.grant:view",
+                "reports.Statistic:*",
+                "reports.IndividualReport:*",
             ]
         },
         "Руководитель грантов": {
@@ -48,6 +50,7 @@ class Command(BaseCommand):
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
                 "users.*:view",
+                "reports.*:*",
             ]
         },
         "Секретарь института": {
@@ -62,6 +65,7 @@ class Command(BaseCommand):
                 "teaching_activities.*:*",
                 "core.*:*",
                 "users.*:*",
+                "reports.*:*",
             ]
         },
     }
