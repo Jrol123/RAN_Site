@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
-# from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.utils import timezone
 from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import CreatedByMixin
@@ -15,6 +17,15 @@ class Review(CreatedByMixin, models.Model):
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
     ]
+    
+    def _get_date(self) -> datetime:
+        return datetime(
+            self.year,
+            1 + 3 * (self.quartile - 1),
+            1,
+            tzinfo=timezone.get_current_timezone(),
+        )
+    
     id: models.AutoField = models.AutoField(primary_key=True)
     publication_type: models.CharField = models.CharField(
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
@@ -23,6 +34,7 @@ class Review(CreatedByMixin, models.Model):
 
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
     quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
+    date: models.DateField = models.DateField()
 
     class Meta:
         verbose_name = "Рецензия"
@@ -30,18 +42,6 @@ class Review(CreatedByMixin, models.Model):
 
     def __str__(self):
         return f"Рецензия {self.id} ({self.year})"
-
-    def _get_work_content_type(self):
-        if self.publication_type == "scientific":
-            content_type = ContentType.objects.get_for_model(ScientificWork)
-        elif self.publication_type == "qualifying":
-            content_type = ContentType.objects.get_for_model(QualifyingWork)
-        return content_type, self.id
-
-    def get_authors(self):
-        """`AuthorObject`ы привязанные к `Review`"""
-        content_type, work_id = self._get_work_content_type()
-        return Author.objects.filter(content_type=content_type, object_id=work_id)
 
     # def delete(self, *args, **kwargs):
     #     authors = self.get_authors()
@@ -51,17 +51,10 @@ class Review(CreatedByMixin, models.Model):
 
 
 # Модель ScientificWork (связана с Review через OneToOne)
-class ScientificWork(CreatedByMixin, models.Model):
-    publication: models.OneToOneField = models.OneToOneField(
-        Review,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="scientific_work",
-    )
+class ScientificWork(Review):
     journal: models.CharField = models.CharField(
         "Журнал", max_length=255, null=True, blank=True
     )
-    author = GenericRelation(Author)
 
     authors: ArrayField = ArrayField(
         models.CharField(max_length=255),
@@ -79,14 +72,7 @@ class ScientificWork(CreatedByMixin, models.Model):
 
 
 # Модель QualifyingWork (связана с Review через OneToOne)
-class QualifyingWork(CreatedByMixin, models.Model):
-    publication: models.OneToOneField = models.OneToOneField(
-        Review,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="qualifying_work",
-    )
-    author = GenericRelation(Author)
+class QualifyingWork(Review):
     TYPES = {"degree": "Диссертация", "masters": "Магистерская"}
     TYPE_WORK_CHOICES = list(TYPES.items())
 
@@ -142,7 +128,7 @@ class DegreeWork(models.Model):
         QualifyingWork,
         on_delete=models.CASCADE,
         primary_key=True,
-        related_name="degree_work",
+        related_name="degree",
     )
     degree: models.CharField = models.CharField(
         "Степень", max_length=100, choices=DEGREE_CHOICES
@@ -173,7 +159,7 @@ class MastersWork(models.Model):
         QualifyingWork,
         on_delete=models.CASCADE,
         primary_key=True,
-        related_name="masters_work",
+        related_name="masters",
     )
     university: models.CharField = models.CharField("Университет", max_length=100)
 

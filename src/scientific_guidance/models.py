@@ -1,11 +1,14 @@
+from datetime import datetime
 from typing import Literal
+
 from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
+from django.utils import timezone
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, current_year
 from core.fields import Uint2Field
 from core.models import Author
 
@@ -23,6 +26,9 @@ class ScientificGuidance(CreatedByMixin, models.Model):
         max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
     )
 
+    year = Uint2Field(verbose_name="Год", default=current_year)
+    date: DateField = DateField(default=BAD_DATE)
+
     # Поля для информации о студенте/аспиранте
     first_name: CharField = CharField(max_length=100, verbose_name="Имя")
     second_name: CharField = CharField(max_length=100, verbose_name="Отчество")
@@ -33,6 +39,13 @@ class ScientificGuidance(CreatedByMixin, models.Model):
     defence_date: DateField = DateField(
         null=True, blank=True, verbose_name="Дата защиты"
     )
+
+    def save(self, *args, **kwargs) -> None:
+        if self.year:
+            self.date = datetime(
+                self.year, 1 + 3 * 3, 1, tzinfo=timezone.get_current_timezone()
+            )
+        super().save(*args, **kwargs)
 
     class Meta:
         # Если используется схема public

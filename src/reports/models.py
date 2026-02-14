@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from typing import Optional
 from django.db import models
 from django.db.models import (
@@ -12,10 +13,12 @@ from django.db.models import (
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
-from core.abstraction.abstractModels import PeriodMixin
+from core.abstraction.abstractModels import CreatedByMixin, PeriodMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Department
 from publications.models import Publication
+from .services import StatisticsService
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -23,15 +26,15 @@ User = get_user_model()
 class Statistic(Model):
     id: AutoField = AutoField(primary_key=True)
     work_name: CharField = CharField(verbose_name="Название работы")
+
     class Meta:
         managed = False
         verbose_name = "Статистика"
         verbose_name_plural = verbose_name
-        db_table = 'statistic'
-        
+        db_table = "statistic"
 
 
-class BaseReport(PeriodMixin, Model):
+class BaseReport(PeriodMixin, CreatedByMixin, Model):
     """Базовая модель для всех отчетов"""
 
     STATUS_CHOICES = [
@@ -57,12 +60,37 @@ class BaseReport(PeriodMixin, Model):
         default="draft",
         verbose_name="Статус отправки",
     )
-    
+
+    @property
+    def dates(self) -> tuple[datetime, datetime]:
+        if self.quartile:
+            return (
+                datetime(
+                    self.start_year,
+                    1 + 3 * (self.quartile - 1),
+                    1,
+                    tzinfo=timezone.get_current_timezone(),
+                ),
+                datetime(
+                    self.start_year,
+                    1 + 3 * (self.quartile),
+                    1,
+                    tzinfo=timezone.get_current_timezone(),
+                )
+                - timedelta(days=1),
+            )
+        return (
+            datetime(self.start_year, 1, 1, tzinfo=timezone.get_current_timezone()),
+            datetime(self.start_year + 1, 1, 1, tzinfo=timezone.get_current_timezone()),
+        )
+
     @property
     def statistics(self):
         """
         Статистика
         """
+        pass
+        
 
     class Meta:
         abstract = True
@@ -90,19 +118,19 @@ class IndividualReport(BaseReport):
         verbose_name = "Индивидуальный отчет"
         verbose_name_plural = "Индивидуальные отчеты"
         # ordering = ["-period__start_date", "user__last_name"]
+        
+    @property
+    def statistics(self):
+        return StatisticsService.get_statistics(self.dates, self.user)
 
     def __str__(self):
         return f"Отчет {self.user.full_name} {self.period}"
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, **kwargs) -> None:
         if not self.department:
             # Автоматически заполняем департамент. Заполнение лишь первичное.
             self.department = self.user.department
         super().save(*args, **kwargs)
-        
-    @property
-    def statistics(self):
-        pass
 
     # def calculate_statistics(self, force_update=False):
     #     """Вычисление статистики по работам ученого за период"""
@@ -223,7 +251,7 @@ class DepartmentReport(BaseReport):
         department_users = User.objects.filter(department=self.department)
 
         # Получаем индивидуальные отчеты сотрудников за этот период
-        individual_reports = IndividualReport.objects.filter(
+        individual_reports = IndividualReport.statistics.filter(
             user__in=department_users, period=self.period
         )
 
@@ -258,13 +286,17 @@ class DepartmentReport(BaseReport):
 
         return statistics
 
+    @property
+    def statistics(self):
+        return StatisticsService.get_statistics(self.dates, department=self.department)
+    
     def get_statistics(self):
         return self.calculate_statistics()
 
     def get_individual_reports_status(self):
         """Статус индивидуальных отчетов сотрудников"""
         department_users = User.objects.filter(department=self.department)
-        individual_reports = IndividualReport.objects.filter(
+        individual_reports = IndividualReport.statistics.filter(
             user__in=department_users, period=self.period
         )
 

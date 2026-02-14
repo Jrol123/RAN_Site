@@ -24,15 +24,11 @@ from core.abstraction.abstractModels import (
     BAD_DATE,
     CreatedByMixin,
     DateMixin,
-    current_date,
+    current_year,
 )
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
 from django.db.models import Subquery, OuterRef
-
-
-def _current_year() -> int:
-    return current_date().year
 
 
 class Publication(CreatedByMixin, models.Model):
@@ -108,7 +104,7 @@ class Publication(CreatedByMixin, models.Model):
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
         verbose_name="Год публикации",
-        default=_current_year,
+        default=current_year,
         blank=True,
         null=True,
     )

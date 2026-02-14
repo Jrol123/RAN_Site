@@ -30,7 +30,8 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
-from reviews.models import ScientificWork
+from reviews.models import QualifyingWork, ScientificWork
+from scientific_guidance.models import ScientificGuidance
 
 User = get_user_model()
 
@@ -71,52 +72,46 @@ class StatisticsService:
         "quartile": _quartile,
     }
 
-    MODELS: list[Model | dict[Model, dict[str, Model | list[Model]]]] = [
-        {
-            Publication: {
-                "article": Article,
-                "monograph": Monograph,
-                "collection": Collection,
-                "field_research_report": FieldResearchReport,
-            }
-        },
-        {
-            ConferencePresentation: {
-                "conference": Conference,
-                "oral": [
-                    MediaPresentation,
-                    EducationalScientificPresentation,
-                    ScientificPresentation,
-                    PopScientificPresentation,
-                ],
-            }
-        },
+    MODELS: list[Model | dict[Model, list[str | list[str]]]] = [
+        {Publication: list(Publication.TYPES.keys())},
+        {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},
         Expertise,
         FieldStudy,
-        OrganizationalWork, {ScientificWork: None}
+        OrganizationalWork,
+        ScientificWork,
+        {QualifyingWork: list(QualifyingWork.TYPES.keys())},
+        ScientificGuidance,
     ]  # type: ignore
 
     @classmethod
     def get_objects(cls, filters: list[Q]) -> list[QuerySet]:
+
+        def _work_with_lists(list_submodels: list[str | list[str]]) -> list[Q]:
+            filters: list[Q] = []
+            for subtype in list_submodels:
+                if isinstance(subtype, str):
+                    filters.append(Q(**{f"{subtype}__isnull": False}))
+                elif isinstance(subtype, list) and all(
+                    type(x) in [list, str] for x in subtype
+                ):
+                    filters.extend(
+                        _work_with_lists(subtype)
+                    )  # pyright: ignore[reportArgumentType]
+                else:
+                    raise ValueError("Неправильно составлен список MODELS")
+            return filters
+
         result: list[QuerySet[Model]] = []
         for model in cls.MODELS:
             if isinstance(model, dict):
                 main_model = list(model.keys())[0]
                 qs = main_model.objects.filter(*filters).distinct()
-                for name, submod in model[main_model].items():
-                    if isinstance(submod, list):
-                        for sub2mod in submod:
-                            result.extend(
-                                sub2mod.objects.filter(
-                                    publication__in=qs.filter(publication_type=name)
-                                )  # type: ignore
-                            )
-                    else:
-                        result.extend(
-                            submod.objects.filter(
-                                publication__in=qs.filter(publication_type=name)
-                            )  # type: ignore
-                        )
+                if isinstance(model[main_model], list) and all(
+                    type(x) in [list, str] for x in model[main_model]
+                ):
+                    subfilters = _work_with_lists(model[main_model])
+                    for subfilter in subfilters:
+                        result.extend(qs.filter(subfilter))
             else:
                 qs = model.objects.filter(*filters).distinct()
                 result.extend(qs)  # type: ignore
@@ -138,7 +133,7 @@ class StatisticsService:
     def get_statistics(
         cls,
         input_dates: str | tuple[str, int] | tuple[datetime, datetime],
-        user: "User" = None,  # type: ignore
+        user: "User" | None = None,  # type: ignore
         department: Department | None = None,
     ) -> list[QuerySet]:
         filters: list[Q] = []
