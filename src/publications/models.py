@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
@@ -25,6 +25,7 @@ from core.abstraction.abstractModels import (
     CreatedByMixin,
     DateMixin,
     current_year,
+    date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
@@ -43,14 +44,6 @@ class Publication(CreatedByMixin, models.Model):
     def _get_authors(self) -> QuerySet[Author, Author]:
         return Author.objects.filter(
             content_type__model="publication", object_id=self.id
-        )
-
-    def _get_date(self) -> datetime:
-        return datetime(
-            self.year_publication,
-            1 + 3 * (self.quarter_publication - 1),
-            1,
-            tzinfo=timezone.get_current_timezone(),
         )
 
     def calculate_total_affiliation(self) -> float:
@@ -131,7 +124,9 @@ class Publication(CreatedByMixin, models.Model):
         else:
             self.count_foreign_work = 0
         if self.year_publication and self.quarter_publication:
-            self.date = self._get_date()
+            self.date = date_for_quartile(
+                self.year_publication, self.quarter_publication
+            )
         # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 

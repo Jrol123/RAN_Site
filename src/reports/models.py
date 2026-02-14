@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 from typing import Optional
 from django.db import models
 from django.db.models import (
@@ -13,7 +13,12 @@ from django.db.models import (
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
-from core.abstraction.abstractModels import CreatedByMixin, PeriodMixin
+from core.abstraction.abstractModels import (
+    CreatedByMixin,
+    PeriodMixin,
+    dates_for_quartile,
+    dates_for_year,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Department
 from publications.models import Publication
@@ -62,27 +67,10 @@ class BaseReport(PeriodMixin, CreatedByMixin, Model):
     )
 
     @property
-    def dates(self) -> tuple[datetime, datetime]:
+    def dates(self) -> tuple[date, date]:
         if self.quartile:
-            return (
-                datetime(
-                    self.start_year,
-                    1 + 3 * (self.quartile - 1),
-                    1,
-                    tzinfo=timezone.get_current_timezone(),
-                ),
-                datetime(
-                    self.start_year,
-                    1 + 3 * (self.quartile),
-                    1,
-                    tzinfo=timezone.get_current_timezone(),
-                )
-                - timedelta(days=1),
-            )
-        return (
-            datetime(self.start_year, 1, 1, tzinfo=timezone.get_current_timezone()),
-            datetime(self.start_year + 1, 1, 1, tzinfo=timezone.get_current_timezone()),
-        )
+            return dates_for_quartile(self.start_year, self.quartile)
+        return dates_for_year(self.start_year)
 
     @property
     def statistics(self):
@@ -90,7 +78,6 @@ class BaseReport(PeriodMixin, CreatedByMixin, Model):
         Статистика
         """
         pass
-        
 
     class Meta:
         abstract = True
@@ -118,10 +105,10 @@ class IndividualReport(BaseReport):
         verbose_name = "Индивидуальный отчет"
         verbose_name_plural = "Индивидуальные отчеты"
         # ordering = ["-period__start_date", "user__last_name"]
-        
+
     @property
     def statistics(self):
-        return StatisticsService.get_statistics(self.dates, self.user)
+        return StatisticsService.get_filtered_objects(self.dates, self.user)
 
     def __str__(self):
         return f"Отчет {self.user.full_name} {self.period}"
@@ -129,7 +116,7 @@ class IndividualReport(BaseReport):
     def save(self, *args, **kwargs) -> None:
         if not self.department:
             # Автоматически заполняем департамент. Заполнение лишь первичное.
-            self.department = self.user.department
+            self.department = self.user.department # type: ignore
         super().save(*args, **kwargs)
 
     # def calculate_statistics(self, force_update=False):
@@ -288,8 +275,10 @@ class DepartmentReport(BaseReport):
 
     @property
     def statistics(self):
-        return StatisticsService.get_statistics(self.dates, department=self.department)
-    
+        return StatisticsService.get_filtered_objects(
+            self.dates, department=self.department
+        )
+
     def get_statistics(self):
         return self.calculate_statistics()
 

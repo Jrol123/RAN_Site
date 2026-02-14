@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
@@ -16,7 +14,12 @@ from django.db.models import (
 )
 from django.utils import timezone
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, current_year
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    current_year,
+    date_for_quartile,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
@@ -31,14 +34,6 @@ class TeachingActivities(CreatedByMixin, Model):
         ("Учебная", "Учебная"),
         ("Научно-просветительская", "Научно-просветительская"),
     ]
-
-    def _get_date(self) -> datetime:
-        return datetime(
-            self.year,
-            1 + 3 * (self.quartile - 1),
-            1,
-            tzinfo=timezone.get_current_timezone(),
-        )
 
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
@@ -84,10 +79,10 @@ class TeachingActivities(CreatedByMixin, Model):
             ),
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.course_name} - {self.auditory} ({self.activity_type})"
 
-    def clean(self):
+    def clean(self) -> None:
         """Дополнительная валидация данных"""
         super().clean()
 
@@ -104,7 +99,7 @@ class TeachingActivities(CreatedByMixin, Model):
         """Переопределение save для автоматической валидации"""
         self.full_clean()
         if self.year and self.quartile:
-            self.date = self._get_date()
+            self.date = date_for_quartile(self.year, self.quartile)
         super().save(*args, **kwargs)
 
     @property

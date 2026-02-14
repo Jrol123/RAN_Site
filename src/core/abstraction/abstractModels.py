@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Optional
 from django.conf import settings
 from django.db.models import Model, ForeignKey, SET_NULL, DateField
@@ -8,13 +8,34 @@ from django.utils import timezone
 if TYPE_CHECKING:
     pass
 
-BAD_DATE = datetime(1, 1, 1)
+BAD_DATE = date(1, 1, 1)
 
-def current_date() -> datetime:
-    return timezone.now()
+
+def current_date() -> date:
+    return timezone.now().date()
+
 
 def current_year() -> int:
     return current_date().year
+
+
+def date_for_year(year: int) -> date:
+    return date(year, 1, 1)
+
+
+def dates_for_year(year: int) -> tuple[date, date]:
+    return date_for_year(year), date_for_year(year + 1)
+
+
+def date_for_quartile(year: int, quartile: int) -> date:
+    return date(year + (quartile - 1) // 4, 1 + 3 * ((quartile - 1) % 4), 1) - (
+        timedelta(days=(quartile - 1) // 4)
+    )
+
+
+def dates_for_quartile(year: int, quartile: int) -> tuple[date, date]:
+    return (date_for_quartile(year, quartile), date_for_quartile(year, quartile + 1))
+
 
 class CreatedByMixin(Model):
     """Миксин для добавления поля created_by."""

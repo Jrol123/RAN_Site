@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal
 
 from django.contrib.admin.decorators import display
@@ -6,9 +5,8 @@ from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
-from django.utils import timezone
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, current_year
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, current_year, date_for_year
 from core.fields import Uint2Field
 from core.models import Author
 
@@ -42,9 +40,7 @@ class ScientificGuidance(CreatedByMixin, models.Model):
 
     def save(self, *args, **kwargs) -> None:
         if self.year:
-            self.date = datetime(
-                self.year, 1 + 3 * 3, 1, tzinfo=timezone.get_current_timezone()
-            )
+            self.date = date_for_year(self.year)
         super().save(*args, **kwargs)
 
     class Meta:

@@ -1,12 +1,9 @@
-from datetime import datetime
-
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
-from django.utils import timezone
 from django_jsonform.models.fields import ArrayField
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, date_for_quartile
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
@@ -17,15 +14,7 @@ class Review(CreatedByMixin, models.Model):
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
     ]
-    
-    def _get_date(self) -> datetime:
-        return datetime(
-            self.year,
-            1 + 3 * (self.quartile - 1),
-            1,
-            tzinfo=timezone.get_current_timezone(),
-        )
-    
+
     id: models.AutoField = models.AutoField(primary_key=True)
     publication_type: models.CharField = models.CharField(
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
@@ -34,11 +23,16 @@ class Review(CreatedByMixin, models.Model):
 
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
     quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
-    date: models.DateField = models.DateField()
+    date: models.DateField = models.DateField(default=BAD_DATE)
 
     class Meta:
         verbose_name = "Рецензия"
         verbose_name_plural = "Рецензии"
+
+    def save(self, *args, **kwargs) -> None:
+        if self.year and self.quartile:
+            self.date = date_for_quartile
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Рецензия {self.id} ({self.year})"

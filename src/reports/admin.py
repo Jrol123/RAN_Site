@@ -89,7 +89,7 @@ class StatisticAdmin(ModelAdmin):
         date_to = datetime(2026, 12, 31)
 
         # 2. Вызываем ваш сервис
-        stats_service = StatisticsService.get_statistics(
+        stats_service = StatisticsService.get_filtered_objects(
             (date_from, date_to), request.user
         )
         print("GOTTEN OBJECTS:")

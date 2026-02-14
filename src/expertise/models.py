@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date as date_type
 
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db.models import (
@@ -12,7 +12,7 @@ from django.db.models import (
 )
 from django.utils import timezone
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, date_for_quartile
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
@@ -24,14 +24,6 @@ class Expertise(CreatedByMixin, Model):
         ("public_org", "Общественная организация"),
         ("other", "Другое"),
     ]
-
-    def _get_date(self) -> datetime:
-        return datetime(
-            self.year,
-            1 + 3 * (self.quarter - 1),
-            1,
-            tzinfo=timezone.get_current_timezone(),
-        )
 
     # def calculate_total_affiliation(self) -> float:
     #     """Высчитывание `float` аффиляции
@@ -79,7 +71,7 @@ class Expertise(CreatedByMixin, Model):
 
     def save(self, *args, **kwargs):
         if self.year and self.quarter:
-            self.date = self._get_date()
+            self.date = date_for_quartile(self.year, self.quarter)
         # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
