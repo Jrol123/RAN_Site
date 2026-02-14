@@ -1,3 +1,4 @@
+from typing import Literal
 from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
@@ -9,7 +10,7 @@ from core.fields import Uint2Field
 from core.models import Author
 
 
-class ScientificGuidance(CreatedByMixin,models.Model):
+class ScientificGuidance(CreatedByMixin, models.Model):
     WORK_TYPE_CHOICES = [
         ("Кандидатская", "Кандидатская"),
         ("Докторская", "Докторская"),
@@ -71,13 +72,13 @@ class ScientificGuidance(CreatedByMixin,models.Model):
 
     @property
     @display(description="Полное имя кандидата")
-    def student_full_name(self):
+    def student_full_name(self) -> str:
         """Полное имя кандидата"""
         return f"{self.last_name} {self.first_name} {self.second_name}"
 
     @property
     @display(description="Статус работы")
-    def status(self):
+    def status(self) -> Literal["Защищена"] | Literal["В процессе"]:
         """Статус работы"""
         if self.defence_date:
             return "Защищена"

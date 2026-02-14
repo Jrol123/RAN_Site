@@ -93,7 +93,7 @@ class TeachingActivities(CreatedByMixin,Model):
 
     @property
     @display(description="Вид деятельности")
-    def activity_type_display(self):
+    def activity_type_display(self) -> str:
         """Отображение типа деятельности"""
         return dict(self.ACTIVITY_TYPE_CHOICES).get(
             self.activity_type, self.activity_type
@@ -101,6 +101,6 @@ class TeachingActivities(CreatedByMixin,Model):
 
     @property
     @display(description="Аудитория")
-    def auditory_display(self):
+    def auditory_display(self) -> str:
         """Отображение аудитории"""
         return dict(self.AUDITORY_CHOICES).get(self.auditory, self.auditory)

@@ -80,10 +80,6 @@ class ScientificWork(CreatedByMixin, models.Model):
 
 # Модель QualifyingWork (связана с Review через OneToOne)
 class QualifyingWork(CreatedByMixin, models.Model):
-    TYPE_WORK_CHOICES = [
-        ("degree", "Диссертация"),
-        ("masters", "Магистерская"),
-    ]
     publication: models.OneToOneField = models.OneToOneField(
         Review,
         on_delete=models.CASCADE,
@@ -91,6 +87,8 @@ class QualifyingWork(CreatedByMixin, models.Model):
         related_name="qualifying_work",
     )
     author = GenericRelation(Author)
+    TYPES = {"degree": "Диссертация", "masters": "Магистерская"}
+    TYPE_WORK_CHOICES = list(TYPES.items())
 
     work_author: models.CharField = models.CharField("Автор работы", max_length=255)
     work_name: models.CharField = models.CharField("Название работы", max_length=100)
