@@ -260,7 +260,7 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
 
         # Обновляем presentation_type для всех связанных Presentation
         if form.instance.publication_type == "oral":
-            presentations = form.instance.ConferencePresentation  # через related_name
+            presentations = form.instance.oral  # через related_name
 
             if hasattr(presentations, "specific"):  # Используем полимофную связь
                 presentation = presentations.specific

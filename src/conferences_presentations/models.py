@@ -44,10 +44,9 @@ class ConferencePresentation(DateMixin, CreatedByMixin, Model):
         ("Стендовый", "Стендовый"),
     ]
 
-    PUBLICATION_TYPE_CHOICES = [
-        ("oral", "Презентация"),
-        ("conference", "Конференция"),
-    ]
+    TYPES = {"oral": "Презентация", "conference": "Конференция"}
+
+    PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
@@ -81,7 +80,7 @@ class ConferencePresentation(DateMixin, CreatedByMixin, Model):
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
     date: DateField = DateField(default=BAD_DATE)
-    
+
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
             if self.dates.upper_inc:
@@ -134,6 +133,7 @@ class Presentation(PolymorphicModel):
         related_name="oral",
         primary_key=True,
     )
+    
     PRESENTATION_CHOICES = [
         ("media", "Медиа"),
         ("school", "Образовательное"),
