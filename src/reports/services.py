@@ -2,15 +2,18 @@
 Статистика
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Callable
 
 from django.contrib.auth import get_user_model
 from django.db.models import Model, Q, QuerySet
 from django.forms import ValidationError
-from django.utils import timezone
 
-from core.abstraction.abstractModels import current_year, dates_for_quartile
+from core.abstraction.abstractModels import (
+    current_year,
+    dates_for_quartile,
+    dates_for_year,
+)
 from core.models import Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
@@ -43,10 +46,7 @@ class StatisticsService:
         Returns:
             tuple[str, tuple[date, date]]: Текущий год
         """
-        return "Текущий Год", (
-            date(timezone.now().year, 1, 1),
-            date(timezone.now().year, 12, 31),
-        )
+        return "Текущий Год", dates_for_year()
 
     @staticmethod
     def _quartile(quartile: int = 1) -> tuple[str, tuple[date, date]]:
@@ -56,14 +56,9 @@ class StatisticsService:
         Args:
             quartile (int, optional): Квартиль. Defaults to 1.
 
-        Raises:
-            ValueError: Неправильно введённый квартиль (Должен быть от 1 до 4)
-
         Returns:
             tuple[str, tuple[date, date]]: Квартиль этого года
         """
-        if quartile not in range(1, 5):
-            raise ValueError("Квартиль должен быть от 1 до 4")
         return (
             f"Квартиль {quartile}",
             dates_for_quartile(current_year(), quartile),
@@ -75,18 +70,18 @@ class StatisticsService:
     }
 
     MODELS: list[Model | dict[Model, list[str | list[str]]]] = [
-        {Publication: list(Publication.TYPES.keys())},
-        {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},
-        Expertise,
-        FieldStudy,
-        OrganizationalWork,
-        ScientificWork,
-        {QualifyingWork: list(QualifyingWork.TYPES.keys())},
-        ScientificGuidance,
+        {Publication: list(Publication.TYPES.keys())},  # type: ignore
+        {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},  # type: ignore
+        Expertise,  # type: ignore
+        FieldStudy,  # type: ignore
+        OrganizationalWork,  # type: ignore
+        ScientificWork,  # type: ignore
+        {QualifyingWork: list(QualifyingWork.TYPES.keys())},  # type: ignore
+        ScientificGuidance,  # type: ignore
     ]  # type: ignore
 
     @classmethod
-    def filter_objects(cls, filters: list[Q]) -> list[QuerySet]:
+    def filter_objects(cls, filters: list[Q]) -> list[Model]:
 
         def _recursive_work_with_lists(
             list_submodels: list[str | list[str]],
@@ -103,7 +98,7 @@ class StatisticsService:
                     raise ValueError("Неправильно составлен список MODELS")
             return filters
 
-        result: list[QuerySet[Model]] = []
+        result: list[Model] = []
         for model in cls.MODELS:
             if isinstance(model, dict):
                 main_model = list(model.keys())[0]
@@ -116,7 +111,7 @@ class StatisticsService:
                         result.extend(qs.filter(subfilter))
             else:
                 qs = model.objects.filter(*filters).distinct()
-                result.extend(qs)  # type: ignore
+                result.extend(qs)
         return result
 
     @classmethod
@@ -137,21 +132,24 @@ class StatisticsService:
         input_dates: str | tuple[str, int] | tuple[date, date],
         user: "User | None" = None,  # type: ignore
         department: Department | None = None,
-    ) -> list[QuerySet]:
+    ) -> list[Model]:
         filters: list[Q] = []
 
-        # region: Dates
-        dates: tuple[date, date]
-
-        # region: DateCheck
+        # region: Dates assign
+        dates: tuple[date, date] = None
+        # region: Outer type check
         if isinstance(input_dates, str) and input_dates in cls.TYPE_STR.keys():
             # `str`
             dates = cls.TYPE_STR[input_dates](-1)[
                 1
             ]  # pyright: ignore[reportArgumentType]
-        elif isinstance(input_dates, tuple):
+        elif not isinstance(input_dates, tuple):
+            raise ValidationError("Неправильный формат даты")
+        # endregion
+        # region: Inner type check
+        if not dates:
             if len(input_dates) != 2:
-                raise ValidationError("Неправильный формат `tuple`")
+                raise ValidationError(f"Неправильный формат `tuple`. Полученные данные: {input_dates}")
             if isinstance(input_dates[0], str) and isinstance(input_dates[1], int):
                 # `tuple[str, int]`
                 if input_dates[0] not in cls.TYPE_STR.keys():
@@ -163,15 +161,21 @@ class StatisticsService:
                 ]  # pyright: ignore[reportArgumentType]
             elif all([isinstance(input_dates[idx], date) for idx in range(2)]):
                 # `tuple[date, date]`
-                dates = input_dates  # pyright: ignore[reportAssignmentType]
+                dates = input_dates  # type: ignore
+            else:
+                raise ValidationError(f"Неправильные данные даты. Полученные данные: {input_dates}")
         # endregion
-
         filters.append(cls.date_filter(dates))
         # endregion
 
         # region: User/Department
         if user is None and department is None:
             raise ValidationError("Укажите пользователя или департамент")
+        elif user is not None and department is not None:
+            raise ValidationError(
+                "Фильтрация не должна идти одновременно и по пользователю и по департаменту"
+            )
+
         if department is None:
             filters.append(cls.user_filter(user))  # pyright: ignore[reportArgumentType]
         else:
