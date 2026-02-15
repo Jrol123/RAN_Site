@@ -8,6 +8,8 @@ from django.utils import timezone
 if TYPE_CHECKING:
     pass
 
+ONE_DAY = timedelta(days=1)
+
 BAD_DATE = date(1, 1, 1)
 
 
@@ -19,22 +21,28 @@ def current_year() -> int:
     return current_date().year
 
 
-def date_for_year(year: int) -> date:
+def date_for_year(year: int = current_year()) -> date:
     return date(year, 1, 1)
 
 
-def dates_for_year(year: int) -> tuple[date, date]:
-    return date_for_year(year), date_for_year(year + 1)
+def dates_for_year(year: int = current_year()) -> tuple[date, date]:
+    return date_for_year(year), date_for_year(year + 1) - ONE_DAY
 
 
 def date_for_quartile(year: int, quartile: int) -> date:
-    return date(year + (quartile - 1) // 4, 1 + 3 * ((quartile - 1) % 4), 1) - (
-        timedelta(days=(quartile - 1) // 4)
-    )
+    # quartile = 5 — переход на следующий год
+    quartile -= 1
+    if quartile not in range(0, 4 + 1):
+        raise ValueError("Квартиль должен быть от 1 до 4")
+
+    return date(year + quartile // 4, 1 + 3 * (quartile % 4), 1)
 
 
 def dates_for_quartile(year: int, quartile: int) -> tuple[date, date]:
-    return (date_for_quartile(year, quartile), date_for_quartile(year, quartile + 1))
+    return (
+        date_for_quartile(year, quartile),
+        date_for_quartile(year, quartile + 1) - ONE_DAY,
+    )
 
 
 class CreatedByMixin(Model):
