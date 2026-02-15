@@ -33,6 +33,7 @@ class ReviewAuthorInline(BaseAuthorInline):
     Кастомный `AuthorInline`, который работает с `Review`,
     но отображается в админках `ScientificWork` и `QualifyingWork`
     """
+    pass
 
     # def get_formset(self, request, obj=None, **kwargs):
     #     """
@@ -82,12 +83,6 @@ class ScientificWorkForm(forms.ModelForm):
         # widgets = {
         #     "authors": forms.Textarea(attrs={"rows": 3, "cols": 80}),
         # }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Если объект уже существует, заполняем поле year из связанного Review
-        if self.instance and self.instance.pk and self.instance.review:
-            self.fields["year"].initial = self.instance.review.year
 
     # def clean(self):
     #     cleaned_data = super().clean()
@@ -212,7 +207,7 @@ class QualifyingWorkForm(forms.ModelForm):
 class QualifyingWorkAdmin(AbstractAdmin):
     form = QualifyingWorkForm
     list_display = (
-        "get_year",
+        "year",
         "work_type",
         "work_author",
         "work_name",
@@ -249,11 +244,6 @@ class QualifyingWorkAdmin(AbstractAdmin):
             return filtered_formsets
 
         return formsets_with_inlines
-
-    def get_year(self, obj) -> int:
-        return obj.year
-
-    get_year.short_description = "Год"  # type: ignore
 
     class Media:
         js = (
