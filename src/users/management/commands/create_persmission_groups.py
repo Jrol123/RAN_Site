@@ -30,8 +30,8 @@ class Command(BaseCommand):
                 "core.author:*",
                 "users.*:view",
                 "core.grant:view",
-                "reports.Statistic:*",
-                "reports.IndividualReport:*",
+                "reports.statistic:*",
+                "reports.individualreport:*",
             ]
         },
         "Руководитель грантов": {
