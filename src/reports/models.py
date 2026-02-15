@@ -29,6 +29,7 @@ User = get_user_model()
 
 
 class Statistic(Model):
+    """Модель для просмотра статистики"""
     id: AutoField = AutoField(primary_key=True)
     work_name: CharField = CharField(verbose_name="Название работы")
 
