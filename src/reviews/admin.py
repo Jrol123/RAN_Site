@@ -2,9 +2,6 @@ from typing import Literal
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
-from django.urls import reverse
-from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 from django.contrib.admin import ModelAdmin
 
 from core.abstraction.abstractAdmin import CleanAbstractAdmin, AbstractAdmin
