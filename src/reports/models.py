@@ -67,6 +67,8 @@ class Statistic(Model):
 
 class BaseReport(CreatedByMixin, Model):
     """Базовая модель для всех отчетов"""
+    
+    JSON_FIELDS = ["Актуальность", "Новизна"]
 
     STATUS_CHOICES = [
         ("draft", "Черновик"),
@@ -91,7 +93,7 @@ class BaseReport(CreatedByMixin, Model):
         choices=STATUS_CHOICES,
         default="draft",
         verbose_name="Статус",
-    )
+    ) # Можно временно сделать так, чтобы пользователь менял ручками
 
     @property
     def dates(self) -> tuple[date, date]:
@@ -165,7 +167,7 @@ class DepartmentReport(BaseReport):
         # ordering = ["-period__start_date", "department__name"]
 
     def __str__(self):
-        return f"Отчет по {self.department} за {self.period}"
+        return f"Отчет по {self.department} за {self.dates[0].year}"
 
     @property
     def statistics(self):
@@ -177,7 +179,7 @@ class DepartmentReport(BaseReport):
         """Статус индивидуальных отчетов сотрудников"""
         department_users = User.objects.filter(department=self.department)
         individual_reports = IndividualReport.statistics.filter(
-            user__in=department_users, period=self.period
+            user__in=department_users, dates=self.dates
         )
 
         status = []

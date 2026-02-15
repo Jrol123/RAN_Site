@@ -12,7 +12,13 @@ from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
 from core.models import Author
 
-from .models import DepartmentReport, IndividualReport, ReportItem, Statistic
+from .models import (
+    BaseReport,
+    DepartmentReport,
+    IndividualReport,
+    ReportItem,
+    Statistic,
+)
 from .services import StatisticsService
 
 
@@ -52,7 +58,7 @@ class IndividualReportAdmin(AbstractAdmin):
 
         filtered_objects: list[Model]
         """Объекты пользователя"""
-        if user and input_dates is not None:
+        if user is not None and input_dates is not None:
             filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
 
         previous_ids: dict[int, list[int]] = {}
@@ -71,17 +77,20 @@ class IndividualReportAdmin(AbstractAdmin):
 
         content_type_map = self._get_content_type_map(filtered_objects)
 
+        extra_fields = BaseReport.JSON_FIELDS
+
         context.update(
             {
                 "filtered_objects": filtered_objects,
                 "previous_ids": previous_ids,
                 "previous_comments": previous_comments,
                 "content_type_map": content_type_map,
+                "extra_fields": extra_fields,
             }
         )
 
         print(
-            f"Context:\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}",
+            f"Context:\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
         )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
@@ -91,15 +100,12 @@ class IndividualReportAdmin(AbstractAdmin):
             obj.start_date, obj.end_date = dates_for_year(current_year())
         super().save_model(request, obj, form, change)
 
-        # Получаем свежий список доступных объектов по актуальным данным из obj
         user = obj.created_by
         input_dates: tuple[date, date] = obj.dates
 
-        available_objects = []
-        if user and input_dates:
-            available_objects = StatisticsService.get_filtered_objects(
-                input_dates=input_dates, user=user
-            )
+        available_objects = StatisticsService.get_filtered_objects(
+            input_dates=input_dates, user=user
+        )
 
         # Строим множество ключей для быстрой проверки
         new_keys = set()
@@ -121,25 +127,36 @@ class IndividualReportAdmin(AbstractAdmin):
         for work_obj in available_objects:
             ct = ContentType.objects.get_for_model(work_obj)
             key = (ct.pk, work_obj.pk)
+            str_key = f"{ct.pk}_{work_obj.pk}"
 
             # Проверяем, был ли отмечен чекбокс в POST
             checkbox_name = f"selected_work_{ct.pk}_{work_obj.pk}"
-            is_selected = checkbox_name in request.POST  # значение 'on'
-            is_selected += 2
+            is_selected = checkbox_name in request.POST
+
+            extra_data = {}
+            prefix = f"extra_{str_key}_"
+
+            for param in request.POST:
+                if param.startswith(prefix):
+                    field_name = param[len(prefix) :]
+                    extra_data[field_name] = request.POST[param]
 
             if key in existing_items:
-                # Обновляем существующий
                 item = existing_items[key]
-                if item.is_selected != is_selected:
-                    item.is_selected = is_selected
-                    item.save()
+                if is_selected:
+                    # Если выбран, сохраняем словарь (даже пустой)
+                    item.comment_fields = extra_data if extra_data else {}
+                else:
+                    item.comment_fields = None
+                item.save()
             else:
-                # Создаём новый
+                # Создаём запись всегда, даже если не выбран (comment_fields = None)
+                comment_fields = extra_data if is_selected else None
                 ReportItem.objects.create(
                     report=obj,
                     content_type=ct,
                     object_id=work_obj.pk,
-                    comment_fields={} if is_selected else None,
+                    comment_fields=comment_fields,
                 )
 
     def _get_content_type_map(self, objects):
