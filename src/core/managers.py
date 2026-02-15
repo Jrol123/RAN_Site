@@ -137,7 +137,7 @@ class RLSManagerPermissions:
         """
         Проверяет, может ли пользователь редактировать объект.
         """
-        if not obj:
+        if not obj or not obj.pk:
             return True
 
         if user.is_superuser:  # type: ignore
