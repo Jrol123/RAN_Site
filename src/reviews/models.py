@@ -28,6 +28,7 @@ class Review(CreatedByMixin, models.Model):
     class Meta:
         verbose_name = "Рецензия"
         verbose_name_plural = "Рецензии"
+        abstract=True
 
     def save(self, *args, **kwargs) -> None:
         if self.year and self.quartile:
