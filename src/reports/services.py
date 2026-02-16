@@ -3,7 +3,7 @@
 """
 
 from datetime import date
-from typing import Any, Callable
+from typing import Any, Callable, Type
 
 from django.contrib.auth import get_user_model
 from django.db.models import Model, Q, QuerySet
@@ -64,51 +64,46 @@ class StatisticsService:
             dates_for_quartile(current_year(), quartile),
         )
 
-    TYPE_STR: dict[str, Callable[[int], tuple[str, tuple[date, date]]]] = {
+    DATES_PRESETS: dict[str, Callable[[int], tuple[str, tuple[date, date]]]] = {
         "current_year": _current_year,
         "quartile": _quartile,
     }
 
-    MODELS: list[Model | dict[Model, list[str | list[str]]]] = [
-        {Publication: list(Publication.TYPES.keys())},  # type: ignore
-        {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},  # type: ignore
-        Expertise,  # type: ignore
-        FieldStudy,  # type: ignore
-        OrganizationalWork,  # type: ignore
-        ScientificWork,  # type: ignore
-        {QualifyingWork: list(QualifyingWork.TYPES.keys())},  # type: ignore
-        ScientificGuidance,  # type: ignore
-    ]  # type: ignore
+    MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
+        {Publication: list(Publication.TYPES.keys())},
+        {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},
+        Expertise,
+        FieldStudy,
+        OrganizationalWork,
+        ScientificWork,
+        {QualifyingWork: list(QualifyingWork.TYPES.keys())},
+        ScientificGuidance,
+    ]
 
     @classmethod
     def filter_objects(cls, filters: list[Q]) -> list[Model]:
-
-        def _recursive_work_with_lists(
-            list_submodels: list[str | list[str]],
-        ) -> list[Q]:
-            filters: list[Q] = []
-            for subtype in list_submodels:
-                if isinstance(subtype, str):
-                    filters.append(Q(**{f"{subtype}__isnull": False}))
-                elif isinstance(subtype, list) and all(
-                    type(x) in (list, str) for x in subtype
-                ):
-                    filters.extend(_recursive_work_with_lists(subtype))
-                else:
-                    raise ValueError("Неправильно составлен список MODELS")
-            return filters
+        def _bad_model(mod_dict: dict, model_name) -> bool:
+            return not (
+                isinstance(mod_dict[model_name], list)
+                and all(isinstance(x, str) for x in mod_dict[model_name])
+            )
 
         result: list[Model] = []
         for model in cls.MODELS:
             if isinstance(model, dict):
                 main_model = list(model.keys())[0]
-                qs = main_model.objects.filter(*filters).distinct()
-                if isinstance(model[main_model], list) and all(
-                    type(x) in [list, str] for x in model[main_model]
-                ):
-                    subfilters = _recursive_work_with_lists(model[main_model])
-                    for subfilter in subfilters:
-                        result.extend(qs.filter(subfilter))
+                if _bad_model(model, main_model):
+                    raise ValueError(
+                        "Неправильно задана модель в MODELS: ",
+                        main_model,
+                        model,
+                    )
+                qs = main_model.objects.filter(*filters).distinct().select_related()
+                for item in qs:
+                    for sub in model[main_model]:
+                        if hasattr(item, sub):
+                            result.append(getattr(item, sub))
+                            break
             else:
                 qs = model.objects.filter(*filters).distinct()
                 result.extend(qs)
@@ -136,11 +131,11 @@ class StatisticsService:
         filters: list[Q] = []
 
         # region: Dates assign
-        dates: tuple[date, date] = None
+        dates: tuple[date, date] | None = None
         # region: Outer type check
-        if isinstance(input_dates, str) and input_dates in cls.TYPE_STR.keys():
+        if isinstance(input_dates, str) and input_dates in cls.DATES_PRESETS.keys():
             # `str`
-            dates = cls.TYPE_STR[input_dates](-1)[
+            dates = cls.DATES_PRESETS[input_dates](-1)[
                 1
             ]  # pyright: ignore[reportArgumentType]
         elif not isinstance(input_dates, tuple):
@@ -148,22 +143,27 @@ class StatisticsService:
         # endregion
         # region: Inner type check
         if not dates:
+            # `tuple`
             if len(input_dates) != 2:
-                raise ValidationError(f"Неправильный формат `tuple`. Полученные данные: {input_dates}")
+                raise ValidationError(
+                    f"Неправильный формат `tuple`. Полученные данные: {input_dates}"
+                )
             if isinstance(input_dates[0], str) and isinstance(input_dates[1], int):
                 # `tuple[str, int]`
-                if input_dates[0] not in cls.TYPE_STR.keys():
+                if input_dates[0] not in cls.DATES_PRESETS.keys():
                     raise ValidationError(
-                        f"Неправильный тип даты. Доступные типы: {list(cls.TYPE_STR.keys())}"
+                        f"Неправильный тип даты. Доступные типы: {list(cls.DATES_PRESETS.keys())}"
                     )
-                dates = cls.TYPE_STR[input_dates[0]](input_dates[1])[
+                dates = cls.DATES_PRESETS[input_dates[0]](input_dates[1])[
                     1
                 ]  # pyright: ignore[reportArgumentType]
             elif all([isinstance(input_dates[idx], date) for idx in range(2)]):
                 # `tuple[date, date]`
                 dates = input_dates  # type: ignore
             else:
-                raise ValidationError(f"Неправильные данные даты. Полученные данные: {input_dates}")
+                raise ValidationError(
+                    f"Неправильные данные даты. Полученные данные: {input_dates}"
+                )
         # endregion
         filters.append(cls.date_filter(dates))
         # endregion

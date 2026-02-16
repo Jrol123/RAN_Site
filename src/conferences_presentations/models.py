@@ -83,10 +83,7 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
 
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
-            if self.dates.upper_inc:
-                self.date = self.dates.upper
-            else:
-                self.date = self.dates.upper - timedelta(days=1)
+            self.date = self.dates.upper
         super().save(*args, **kwargs)
 
     class Meta:

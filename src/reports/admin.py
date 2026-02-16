@@ -90,7 +90,7 @@ class IndividualReportAdmin(AbstractAdmin):
         )
 
         print(
-            f"Context:\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
+            f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
         )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
