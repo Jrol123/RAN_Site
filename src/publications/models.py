@@ -24,6 +24,7 @@ from core.abstraction.abstractModels import (
     BAD_DATE,
     CreatedByMixin,
     DateMixin,
+    GenericReportItemMixin,
     current_year,
     date_for_quartile,
 )
@@ -32,7 +33,7 @@ from core.models import Author, Grant
 from django.db.models import Subquery, OuterRef
 
 
-class Publication(CreatedByMixin, models.Model):
+class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     TYPES = {
         "article": "Статья",
         "monograph": "Монография",

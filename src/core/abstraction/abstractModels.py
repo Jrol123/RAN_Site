@@ -1,8 +1,10 @@
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
+
 from django.conf import settings
-from django.db.models import Model, ForeignKey, SET_NULL, DateField
 from django.contrib.admin.decorators import display
+from django.contrib.contenttypes.fields import GenericRelation
+from django.db.models import SET_NULL, DateField, ForeignKey, Model
 from django.utils import timezone
 
 if TYPE_CHECKING:
@@ -43,6 +45,15 @@ def dates_for_quartile(year: int, quartile: int) -> tuple[date, date]:
         date_for_quartile(year, quartile),
         date_for_quartile(year, quartile + 1) - ONE_DAY,
     )
+
+
+class GenericReportItemMixin(Model):
+    """Mixin для `GenericKey` для `ReportItem`"""
+
+    report = GenericRelation("reports.ReportItem")
+
+    class Meta:
+        abstract = True
 
 
 class CreatedByMixin(Model):

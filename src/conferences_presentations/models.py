@@ -5,12 +5,12 @@ from django.db.models import Model, OneToOneField, AutoField, CharField, DateFie
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin, GenericReportItemMixin
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(DateMixin, CreatedByMixin, Model):
+class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id

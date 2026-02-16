@@ -3,12 +3,12 @@ from django.contrib.postgres.fields import DateRangeField
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin, GenericReportItemMixin
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class OrganizationalWork(CreatedByMixin, DateMixin, models.Model):
+class OrganizationalWork(GenericReportItemMixin,CreatedByMixin, DateMixin, models.Model):
     STATUS_CHOICES = [
         ("Международная", "Международная"),
         ("Всероссийская", "Всероссийская"),

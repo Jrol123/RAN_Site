@@ -12,12 +12,17 @@ from django.db.models import (
 )
 from django.utils import timezone
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, date_for_quartile
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    GenericReportItemMixin,
+    date_for_quartile,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class Expertise(CreatedByMixin, Model):
+class Expertise(GenericReportItemMixin, CreatedByMixin, Model):
     EXPERTISE_TYPES_CHOICES = [
         ("goverment_bodies", "Органы власти"),
         ("budget_org", "Бюджетная организация"),

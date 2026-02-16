@@ -13,7 +13,7 @@ from django.db.models import (
     PositiveIntegerField,
 )
 from django.contrib.auth import get_user_model
-from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from core.abstraction.abstractModels import (
     CreatedByMixin,

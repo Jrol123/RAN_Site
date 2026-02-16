@@ -6,12 +6,12 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, current_year, date_for_year
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, GenericReportItemMixin, current_year, date_for_year
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class ScientificGuidance(CreatedByMixin, models.Model):
+class ScientificGuidance(GenericReportItemMixin,CreatedByMixin, models.Model):
     WORK_TYPE_CHOICES = [
         ("Кандидатская", "Кандидатская"),
         ("Докторская", "Докторская"),

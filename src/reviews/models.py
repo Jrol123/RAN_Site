@@ -3,13 +3,18 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django_jsonform.models.fields import ArrayField
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, date_for_quartile
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    GenericReportItemMixin,
+    date_for_quartile,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
 # Основная модель Review
-class Review(CreatedByMixin, models.Model):
+class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
     REVIEW_TYPE_CHOICES = [
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
@@ -28,7 +33,7 @@ class Review(CreatedByMixin, models.Model):
     class Meta:
         verbose_name = "Рецензия"
         verbose_name_plural = "Рецензии"
-        abstract=True
+        abstract = True
 
     def save(self, *args, **kwargs) -> None:
         if self.year and self.quartile:
