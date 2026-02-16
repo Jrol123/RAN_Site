@@ -38,6 +38,7 @@ class StatisticsService:
     Объекты с периодами должны получаться **ПО НАЧАЛЬНОЙ ДАТЕ**
     """
 
+    # region: Date methods
     @staticmethod
     def _current_year(_: Any) -> tuple[str, tuple[date, date]]:
         """
@@ -68,6 +69,7 @@ class StatisticsService:
         "current_year": _current_year,
         "quartile": _quartile,
     }
+    # endregion
 
     MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
         {Publication: list(Publication.TYPES.keys())},
@@ -109,6 +111,7 @@ class StatisticsService:
                 result.extend(qs)
         return result
 
+    # region: Filters
     @classmethod
     def date_filter(cls, dates: tuple[date, date]) -> Q:
         return Q(date__gte=dates[0]) & Q(date__lte=dates[1])
@@ -120,6 +123,7 @@ class StatisticsService:
     @classmethod
     def department_filter(cls, department: Department) -> Q:
         return Q(author__department_at_moment=department)
+    # endregion
 
     @classmethod
     def get_filtered_objects(
@@ -168,7 +172,7 @@ class StatisticsService:
         filters.append(cls.date_filter(dates))
         # endregion
 
-        # region: User/Department
+        # region: User/Department assign
         if user is None and department is None:
             raise ValidationError("Укажите пользователя или департамент")
         elif user is not None and department is not None:
