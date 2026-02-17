@@ -96,7 +96,7 @@ class StatisticsService:
                 main_model = list(model.keys())[0]
                 if _bad_model(model, main_model):
                     raise ValueError(
-                        "Неправильно задана модель в MODELS: ",
+                        "Неправильно задана model в MODELS: ",
                         main_model,
                         model,
                     )
