@@ -1,7 +1,11 @@
+from typing import Any
 from django import template
 
 register = template.Library()
 
+@register.filter
+def is_none(obj) -> bool:
+    return obj is None
 
 @register.filter
 def get_item(dictionary, key):
@@ -11,6 +15,10 @@ def get_item(dictionary, key):
 @register.filter
 def get_tuple(item1, item2):
     return (item1, item2)
+
+@register.filter
+def get_triple_tuple(item1, tuple1: tuple[Any, Any]):
+    return (item1, *tuple1)
 
 
 @register.filter

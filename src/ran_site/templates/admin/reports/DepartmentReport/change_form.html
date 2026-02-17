@@ -1,0 +1,84 @@
+{% extends 'admin/change_form.html' %}
+{% load report_extras %}
+
+{% block after_field_sets %}
+  <div class="module aligned">
+    {% for employee in filtered_employees %}
+    {%with eid_str=employee.id|stringformat:"s" %} 
+      {%with report=filtered_reports|get_item:employee%}
+        <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% else %}{{ report_statuses|get_item:report.status }}{% endif %}</h2>
+      {% endwith %}
+      <table>
+        <thead>
+          <tr>
+            <th>Выбран главным результатом отдела</th>
+            <th>Выбран главным результатом сотрудника</th>
+            <th>Объект</th>
+            <th>Тип</th>
+            <th>Дополнительные поля</th>
+          </tr>
+        </thead>
+        <tbody> 
+          {% for report_item, obj, ct_id in employee_objects|get_item:employee %}
+          {% with ct_id_str=ct_id|stringformat:"s" pk_str=obj.pk|stringformat:"s" %}
+          {% with ct_pk=ct_id|get_tuple:obj.pk %}
+          {% with user_selected=report_item.is_selected_user department_selected=report_item.is_selected_department key=eid_str|add:"_"|add:ct_id_str|add:"_"|add:pk_str %}          
+          <tr>
+            <td>
+              <input type="checkbox"
+                    name="selected_department_{{key}}"
+                    id="chk_d_{{key}}"
+                    class="department-checkbox"
+                    {% if department_selected %}checked{%endif%} />
+            </td> 
+            <td>
+              <input type="checkbox"
+                    name="selected_user_{{key}}"
+                    id="chk_u_{{key}}"
+                    class="user-checkbox"
+                    {% if user_selected %}checked{%endif%}
+                    disabled/>
+            </td> 
+            <td>{{ obj }}</td>
+            <td>{{ obj|get_verbose_model_name }}</td>
+            <td>
+              <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
+                {% for field_name in extra_fields %}
+                  {% with value=report_item.comment_fields|get_item:field_name|default:'' %}
+                    <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
+                      <input type="text"
+                            name="extra_{{ key }}_{{ field_name }}"
+                            id="{{ field_name }}_{{ key }}"
+                            value="{{ value }}">
+                  {% endwith %}
+                {% endfor %}
+              </div>
+            </td>
+          {% endwith %}
+          {% endwith %}
+          {% endwith %}  
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endwith %}
+    {% endfor %}
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const checkboxes = document.querySelectorAll('.work-checkbox')
+      checkboxes.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          const key = this.id.replace('chk_', '')
+          const extraDiv = document.getElementById('extra_' + key)
+          if (this.checked) {
+            extraDiv.style.display = 'block'
+          } else {
+            extraDiv.style.display = 'none'
+          }
+        })
+      })
+    })
+  </script>
+{% endblock %}

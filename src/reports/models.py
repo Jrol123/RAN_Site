@@ -1,31 +1,23 @@
-from datetime import date, timedelta
-from typing import Any, Optional
+from datetime import date
 from django.db import models
 from django.db.models import (
     Model,
     CharField,
     DateField,
-    BooleanField,
     ForeignKey,
     AutoField,
-    TextField,
-    OneToOneField,
     PositiveIntegerField,
+    BooleanField,
 )
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from core.abstraction.abstractModels import (
     CreatedByMixin,
-    PeriodMixin,
-    dates_for_quartile,
-    dates_for_year,
 )
-from core.fields import Uint1Field, Uint2Field
-from core.models import Author, Department
-from publications.models import Publication
+from core.fields import Uint2Field
+from core.models import Department
 from .services import StatisticsService
-from django.utils import timezone
 
 User = get_user_model()
 
@@ -49,14 +41,16 @@ class Statistic(Model):
     )
     start_date: DateField = DateField(verbose_name="Начальная дата")
     end_date: DateField = DateField(verbose_name="Конечная дата")
-    
+
     @property
     def dates(self) -> tuple[date, date]:
         return (self.start_date, self.end_date)
-    
+
     @property
     def statistics(self) -> list[Model]:
-        return StatisticsService.get_filtered_objects(self.dates, self.user, self.department)
+        return StatisticsService.get_filtered_objects(
+            self.dates, self.user, self.department
+        )
 
     class Meta:
         managed = False
@@ -67,16 +61,8 @@ class Statistic(Model):
 
 class BaseReport(CreatedByMixin, Model):
     """Базовая модель для всех отчетов"""
-    
-    JSON_FIELDS = ["Актуальность", "Новизна"]
 
-    STATUS_CHOICES = [
-        ("draft", "Черновик"),
-        ("submitted", "На проверке"),
-        # ("reviewed", "Рассмотрен"),
-        ("approved", "Утвержден"),
-        ("rejected", "Отклонен"),
-    ]
+    JSON_FIELDS = ["Актуальность", "Новизна"]
 
     id: AutoField = AutoField(primary_key=True)
     department: ForeignKey = ForeignKey(
@@ -85,15 +71,9 @@ class BaseReport(CreatedByMixin, Model):
         null=True,
         verbose_name="Департамент",
     )
+    year_report: Uint2Field = Uint2Field()
     start_date: DateField = DateField(verbose_name="Начальная дата")
     end_date: DateField = DateField(verbose_name="Конечная дата")
-
-    status: CharField = CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default="draft",
-        verbose_name="Статус",
-    ) # Можно временно сделать так, чтобы пользователь менял ручками
 
     @property
     def dates(self) -> tuple[date, date]:
@@ -110,6 +90,7 @@ class BaseReport(CreatedByMixin, Model):
         if not self.department:
             # Автоматически заполняем департамент. Заполнение лишь первичное.
             self.department = self.created_by.department  # type: ignore
+        self.year_report = self.start_date.year
         super().save(*args, **kwargs)
 
     class Meta:
@@ -118,6 +99,22 @@ class BaseReport(CreatedByMixin, Model):
 
 class IndividualReport(BaseReport):
     """Индивидуальный отчет ученого"""
+
+    USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}
+
+    FULL_STATUS_TYPES = USER_STATUS_TYPES | {
+        "declined": "Отклонен",
+        "accepted": "Принят",
+    }
+
+    STATUS_CHOICES = list(FULL_STATUS_TYPES.items())
+
+    status: CharField = CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="draft",
+        verbose_name="Статус",
+    )  # Можно временно сделать так, чтобы пользователь менял ручками
 
     class Meta:
         verbose_name = "Индивидуальный отчет"
@@ -129,7 +126,7 @@ class IndividualReport(BaseReport):
     def statistics(self) -> list[Model]:
         return StatisticsService.get_filtered_objects(self.dates, self.created_by)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Отчет {self.created_by.full_name} за  {self.dates[0].year}"
 
 
@@ -137,11 +134,18 @@ class ReportItem(Model):
     report: ForeignKey = ForeignKey(
         IndividualReport,
         on_delete=models.CASCADE,
-        related_name="items",
+        related_name="r_items",
     )
     content_type: ForeignKey = ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id: PositiveIntegerField = PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
+
+    is_selected_user: BooleanField = BooleanField(
+        default=None, blank=True
+    )  # Выбрана в пользовательском отчете
+    is_selected_department: BooleanField = BooleanField(
+        default=False
+    )  # Выбрана в департаментском отчете
 
     comment_fields = models.JSONField(
         blank=True, null=True
@@ -150,19 +154,27 @@ class ReportItem(Model):
     class Meta:
         unique_together = ("report", "content_type", "object_id")
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+
 
 class DepartmentReport(BaseReport):
     """Отчет подразделения"""
 
-    department: ForeignKey = ForeignKey(
-        Department,
-        on_delete=models.CASCADE,
-        verbose_name="Подразделение",
+    STATUS_TYPES = {"draft": "Черновик", "one": "Закончен"}
+    STATUS_CHOICES = list(STATUS_TYPES.items())
+
+    status: CharField = CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="draft",
+        verbose_name="Статус",
     )
 
     class Meta:
         verbose_name = "Отчет подразделения"
         verbose_name_plural = "Отчеты подразделений"
+        unique_together = ("department", "start_date", "end_date")
         # unique_together = ["department", "period"]
         # ordering = ["-period__start_date", "department__name"]
 

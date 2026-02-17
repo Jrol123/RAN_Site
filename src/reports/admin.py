@@ -1,16 +1,32 @@
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Type
 
 from django.contrib.admin import ModelAdmin, register
+from django.contrib.auth import get_user_model
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Model
+from django.db.models import Model, Q, QuerySet
+from django.db.models.query import QuerySet
 from django.forms import CharField, ModelForm, TextInput
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
 
+from conferences_presentations.models import (
+    Conference,
+    EducationalScientificPresentation,
+    MediaPresentation,
+    PopScientificPresentation,
+    ScientificPresentation,
+)
 from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
-from core.models import Author
+from core.models import Author, Department
+from expertise.models import Expertise
+from field_study.models import FieldStudy
+from organizational_work.models import OrganizationalWork
+from publications.models import Article, Collection, FieldResearchReport, Monograph
+from reviews.models import DegreeWork, MastersWork, ScientificWork
+from scientific_guidance.models import ScientificGuidance
 
 from .models import (
     BaseReport,
@@ -20,6 +36,34 @@ from .models import (
     Statistic,
 )
 from .services import StatisticsService
+
+User = get_user_model()
+
+
+def _get_content_type_map() -> dict[Type[Model], int]:
+    """Возвращает словарь `{Model: content_type_id}`"""
+    list_models: list[Type[Model]] = [
+        Expertise,
+        FieldStudy,
+        OrganizationalWork,
+        ScientificWork,
+        ScientificGuidance,
+        DegreeWork,
+        MastersWork,
+        Conference,
+        MediaPresentation,
+        EducationalScientificPresentation,
+        ScientificPresentation,
+        PopScientificPresentation,
+        Article,
+        Monograph,
+        FieldResearchReport,
+        Collection,
+    ]
+    mapping = {}
+    for obj in list_models:
+        mapping[obj] = ContentType.objects.get_for_model(obj).pk
+    return mapping
 
 
 class IndividualReportForm(ModelForm):
@@ -52,7 +96,6 @@ class IndividualReportAdmin(AbstractAdmin):
             input_dates = obj.dates
         else:
             user = request.user
-            department = request.user.department  # type: ignore
             input_dates = dates_for_year(current_year())
         # endregion
 
@@ -65,7 +108,7 @@ class IndividualReportAdmin(AbstractAdmin):
         previous_comments: dict[tuple[int, int], str] = {}
         """Объект: id по существующим ReportItem"""
         if obj:
-            previous_items = obj.items.all().values_list(
+            previous_items = obj.r_items.all().values_list(
                 "content_type_id", "object_id", "comment_fields"
             )
             for ct_id, obj_id, comment_json in previous_items:
@@ -75,6 +118,7 @@ class IndividualReportAdmin(AbstractAdmin):
                     previous_ids[ct_id] = [obj_id]
                 previous_comments[(ct_id, obj_id)] = comment_json
 
+        # 65
         content_type_map = self._get_content_type_map(filtered_objects)
 
         extra_fields = BaseReport.JSON_FIELDS
@@ -115,7 +159,7 @@ class IndividualReportAdmin(AbstractAdmin):
 
         # Получаем все существующие ReportItem для этого отчёта
         existing_items = {
-            (item.content_type_id, item.object_id): item for item in obj.items.all()
+            (item.content_type_id, item.object_id): item for item in obj.r_items.all()
         }
 
         # Удаляем те, которых нет в new_keys
@@ -144,19 +188,20 @@ class IndividualReportAdmin(AbstractAdmin):
             if key in existing_items:
                 item = existing_items[key]
                 if is_selected:
-                    # Если выбран, сохраняем словарь (даже пустой)
                     item.comment_fields = extra_data if extra_data else {}
+                    item.is_selected_user = True
                 else:
-                    item.comment_fields = None
+                    item.comment_fields = {}
+                    item.is_selected_user = False
                 item.save()
             else:
-                # Создаём запись всегда, даже если не выбран (comment_fields = None)
-                comment_fields = extra_data if is_selected else None
+                comment_fields = extra_data if is_selected else {}
                 ReportItem.objects.create(
                     report=obj,
                     content_type=ct,
                     object_id=work_obj.pk,
                     comment_fields=comment_fields,
+                    is_selected_user=is_selected,
                 )
 
     def _get_content_type_map(self, objects):
@@ -171,7 +216,103 @@ class IndividualReportAdmin(AbstractAdmin):
 
 @register(DepartmentReport)
 class DepartmentReportAdmin(AbstractAdmin):
-    pass
+    readonly_fields = ["status"]
+    fields = readonly_fields  # type:ignore
+
+    def render_change_form(
+        self,
+        request,
+        context,
+        add=False,
+        change=False,
+        form_url="",
+        obj=None,
+    ):
+        # region Get data
+        if obj:
+            department = obj.department
+            input_dates = obj.dates
+        else:
+            department = request.user.department  # type: ignore
+            input_dates = dates_for_year(current_year())
+        content_type_map = _get_content_type_map()
+        # endregion
+
+        def _get_users_for_department(
+            department: Department,
+        ) -> QuerySet[User, User]:
+            sd = User.objects.filter(department=department)
+            return sd
+
+        if not (department is not None and input_dates is not None):
+            raise ValueError("Как у вас это вышло? У вас нет департамента и/или даты!")
+
+        filtered_employees = _get_users_for_department(department)
+
+        filtered_reports: dict[User, IndividualReport | None] = {}
+        for employee in filtered_employees:
+            user_report = (
+                IndividualReport.objects.filter(
+                    Q(created_by=employee) & Q(year_report=input_dates[0].year)
+                )
+                .select_related()
+                .first()
+            )
+            filtered_reports[employee] = user_report
+            # if qs:
+            #     filtered_reports[employee] = qs.items
+            # else:
+            #     filtered_reports[employee] = None
+
+        employee_reportitems: dict[tuple[User, int, int], ReportItem] = {}
+
+        employee_objects: dict[
+            User, list[tuple[ReportItem, Type[Model], int]] | None
+        ] = {}
+        for employee in filtered_employees:
+            employee_report = filtered_reports[employee]
+
+            if employee_report is None:
+                employee_objects[employee] = None
+                continue
+
+            # print(f"I HAVE THESE ITEMS: {employee_report.r_items} WITH THE COUNT OF: {employee_report.r_items.count()}")
+
+            if employee_report.r_items.count() == 0:
+                employee_objects[employee] = []
+                continue
+
+            employee_items: list[tuple[ReportItem, Type[Model], int]] = []
+            for report_item in employee_report.r_items.all():
+                ct_id = ContentType.objects.get_for_model(report_item.content_object).pk
+                employee_items.append(
+                    (
+                        report_item,
+                        report_item.content_object,
+                        ct_id,
+                    )
+                )
+            employee_objects[employee] = employee_items
+
+        extra_fields = BaseReport.JSON_FIELDS
+
+        context.update(
+            {
+                "filtered_employees": filtered_employees,
+                "filtered_reports": filtered_reports,
+                "report_statuses": IndividualReport.FULL_STATUS_TYPES,
+                "employee_objects": employee_objects,
+                "extra_fields": extra_fields,
+            }
+        )
+
+        print(
+            f"Context:\nDepartment: {department}\nDates: {input_dates}\nFO: {filtered_reports}\nCTM: {content_type_map}\nEF: {extra_fields}",
+        )
+
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    change_form_template = "admin/reports/DepartmentReport/change_form.html"
 
 
 @register(Statistic)
