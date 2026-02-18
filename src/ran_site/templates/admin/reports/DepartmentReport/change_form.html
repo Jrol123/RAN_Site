@@ -44,13 +44,10 @@
             <td>
               <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
                 {% for field_name in extra_fields %}
-                  {% with value=report_item.comment_fields|get_item:field_name|default:'' %}
-                    <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
-                      <input type="text"
-                            name="extra_{{ key }}_{{ field_name }}"
-                            id="{{ field_name }}_{{ key }}"
-                            value="{{ value }}">
-                  {% endwith %}
+                <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
+                  <textarea style="height: 75px; width: 200px;" 
+                        name="extra_{{ key }}_{{ field_name }}"
+                        id="{{ field_name }}_{{ key }}">{{ report_item.comment_fields|get_item:field_name|default:'' }}</textarea>
                 {% endfor %}
               </div>
             </td>

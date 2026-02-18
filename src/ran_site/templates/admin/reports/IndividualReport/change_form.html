@@ -32,21 +32,10 @@
                   <td>
                     <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
                       {% for field_name in extra_fields %}
-                        {% if previous_comments and previous_comments|get_item:ct_pk%}
-                          {% with value=previous_comments|get_item:ct_pk|get_item:field_name|default:'' %}
-                            <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
-                            <input type="text"
-                                  name="extra_{{ key }}_{{ field_name }}"
+                        <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
+                        <textarea style="height: 75px; width: 200px;" name="extra_{{ key }}_{{ field_name }}"
                                   id="{{ field_name }}_{{ key }}"
-                                  value="{{ value }}">
-                          {% endwith %}
-                        {% else %}
-                          <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
-                            <input type="text"
-                                  name="extra_{{ key }}_{{ field_name }}"
-                                  id="{{ field_name }}_{{ key }}"
-                                  value="">
-                          {% endif %}
+                                  >{% if previous_comments and previous_comments|get_item:ct_pk%}{{ previous_comments|get_item:ct_pk|get_item:field_name|default:'' }}{% endif %}</textarea>
                       {% endfor %}
                     </div>
                   </td>
