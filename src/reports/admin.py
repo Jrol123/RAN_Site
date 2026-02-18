@@ -77,8 +77,7 @@ class IndividualReportForm(ModelForm):
 
 @register(IndividualReport)
 class IndividualReportAdmin(AbstractAdmin):
-    readonly_fields = ["status"]
-    fields = readonly_fields  # type:ignore
+    fields = ["status"]
     form = IndividualReportForm
 
     def render_change_form(
@@ -105,18 +104,19 @@ class IndividualReportAdmin(AbstractAdmin):
             filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
 
         previous_ids: dict[int, list[int]] = {}
-        previous_comments: dict[tuple[int, int], str] = {}
+        previous_comments: dict[tuple[int, int], (str, str)] = {}
         """Объект: id по существующим ReportItem"""
         if obj:
             previous_items = obj.r_items.all().values_list(
-                "content_type_id", "object_id", "comment_fields"
+                "is_selected_user", "content_type_id", "object_id", "comment_fields"
             )
-            for ct_id, obj_id, comment_json in previous_items:
+            for is_selected_user, ct_id, obj_id, comment_json in previous_items:
                 if previous_ids.get(ct_id):
                     previous_ids[ct_id].append(obj_id)
                 else:
                     previous_ids[ct_id] = [obj_id]
-                previous_comments[(ct_id, obj_id)] = comment_json
+                previous_comments[(ct_id, obj_id)] = (comment_json, is_selected_user)
+                # 69
 
         # 65
         content_type_map = self._get_content_type_map(filtered_objects)
@@ -187,12 +187,8 @@ class IndividualReportAdmin(AbstractAdmin):
 
             if key in existing_items:
                 item = existing_items[key]
-                if is_selected:
-                    item.comment_fields = extra_data if extra_data else {}
-                    item.is_selected_user = True
-                else:
-                    item.comment_fields = {}
-                    item.is_selected_user = False
+                item.is_selected_user = is_selected
+                item.comment_fields = extra_data if extra_data else {}
                 item.save()
             else:
                 comment_fields = extra_data if is_selected else {}
@@ -214,10 +210,16 @@ class IndividualReportAdmin(AbstractAdmin):
     change_form_template = "admin/reports/IndividualReport/change_form.html"
 
 
+def _get_users_for_department(
+    department: Department,
+) -> QuerySet[User, User]:
+    sd = User.objects.filter(department=department)
+    return sd
+
+
 @register(DepartmentReport)
 class DepartmentReportAdmin(AbstractAdmin):
-    readonly_fields = ["status"]
-    fields = readonly_fields  # type:ignore
+    fields = ["status"]
 
     def render_change_form(
         self,
@@ -235,14 +237,7 @@ class DepartmentReportAdmin(AbstractAdmin):
         else:
             department = request.user.department  # type: ignore
             input_dates = dates_for_year(current_year())
-        content_type_map = _get_content_type_map()
         # endregion
-
-        def _get_users_for_department(
-            department: Department,
-        ) -> QuerySet[User, User]:
-            sd = User.objects.filter(department=department)
-            return sd
 
         if not (department is not None and input_dates is not None):
             raise ValueError("Как у вас это вышло? У вас нет департамента и/или даты!")
@@ -263,8 +258,6 @@ class DepartmentReportAdmin(AbstractAdmin):
             #     filtered_reports[employee] = qs.items
             # else:
             #     filtered_reports[employee] = None
-
-        employee_reportitems: dict[tuple[User, int, int], ReportItem] = {}
 
         employee_objects: dict[
             User, list[tuple[ReportItem, Type[Model], int]] | None
@@ -306,11 +299,64 @@ class DepartmentReportAdmin(AbstractAdmin):
             }
         )
 
-        print(
-            f"Context:\nDepartment: {department}\nDates: {input_dates}\nFO: {filtered_reports}\nCTM: {content_type_map}\nEF: {extra_fields}",
-        )
+        # print(
+        #     f"Context:\nDepartment: {department}\nDates: {input_dates}\nFO: {filtered_reports}\nCTM: {content_type_map}\nEF: {extra_fields}",
+        # )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def save_model(self, request, obj, form, change):
+        if not obj or not obj.pk:
+            obj.start_date, obj.end_date = dates_for_year(current_year())
+        super().save_model(request, obj, form, change)
+
+        department = obj.department
+        input_dates: tuple[date, date] = obj.dates
+
+        filtered_employees = _get_users_for_department(department)
+
+        for employee in filtered_employees:
+            user_report = (
+                IndividualReport.objects.filter(
+                    Q(created_by=employee) & Q(year_report=input_dates[0].year)
+                )
+                .select_related()
+                .first()
+            )
+            if not user_report:
+                continue
+
+            filtered_reportItems: list[ReportItem] = user_report.r_items.all()
+            for report_item in filtered_reportItems:
+                report_item_obj = report_item.content_object
+                ct_id = ContentType.objects.get_for_model(report_item_obj).pk
+                key = (employee.id, ct_id, report_item_obj.pk)
+                str_key = "_".join(map(str, key))
+                checkbox_dep = f"selected_department_{str_key}"  # chk_d_1_28_1
+                is_selected_dep = checkbox_dep in request.POST
+                # checkbox_emp = f"selected_user_{str_key}"
+                # is_selected_emp = checkbox_emp in request.POST
+
+                prefix = f"extra_{str_key}_"
+                extra_data = {}
+
+                for param in request.POST:
+                    if not param.startswith(prefix):
+                        continue
+                    field_name = param[len(prefix) :]
+                    extra_data[field_name] = request.POST[param]
+                print("CHECK: ")
+                print(extra_data, checkbox_dep, is_selected_dep, str_key)
+
+                report_item.is_selected_department = is_selected_dep
+                report_item.comment_fields = extra_data if extra_data else {}
+
+                report_item.save()
+            user_report_status = f"status_{employee.id}"
+            if user_report_status:
+                gotten_status = request.POST[user_report_status]
+                user_report.status = gotten_status
+                user_report.save()
 
     change_form_template = "admin/reports/DepartmentReport/change_form.html"
 
