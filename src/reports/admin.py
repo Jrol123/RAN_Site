@@ -140,6 +140,11 @@ class IndividualReportAdmin(AbstractAdmin):
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def save_model(self, request, obj, form, change):
+        # Выполняется, только если есть какие-то изменения
+        if request.POST["status"] == "accepted":
+            obj.status = "in_progress"
+        elif request.POST["status"] == "declined":
+            obj.status = "draft"
         if not obj or not obj.pk:
             obj.start_date, obj.end_date = dates_for_year(current_year())
         super().save_model(request, obj, form, change)

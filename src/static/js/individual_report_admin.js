@@ -1,5 +1,5 @@
 django.jQuery(document).ready(function ($) {
-    // region: extra fields 
+    //#region: extra fields 
     function updateExtraFields(checkbox) {
         var key = checkbox.id.replace('chk_', '');
         var d_key = 'd_' + key;
@@ -22,8 +22,8 @@ django.jQuery(document).ready(function ($) {
     $('.work-checkbox').change(function () {
         updateExtraFields(this);
     });
-    // endregion
-    // region: status
+    //#endregion
+    //#region: status
     /**
      * При выборе определённых значений в select'е удаляет элементы с указанными значениями.
      * @param {string|jQuery} selectElement - селектор или jQuery-объект целевого select'а.
@@ -41,7 +41,7 @@ django.jQuery(document).ready(function ($) {
                     if (valuesToDisable.includes(django.jQuery(this).attr(valueAttribute))) {
                         django.jQuery(this).remove();
                     }
-                    else{
+                    else {
                         django.jQuery(this).prop('disabled', true);
                     }
                 }
@@ -52,9 +52,8 @@ django.jQuery(document).ready(function ($) {
             django.jQuery(targetSelector).each(function () {
                 if (valuesToDisable.includes(django.jQuery(this).attr(valueAttribute))) {
                     django.jQuery(this).prop('disabled', true);
-                    django.jQuery(this).prop('readonly', true);
-                    $select.prop('disabled', true)
-                    $select.prop('readonly', true)
+                    $select.prop('readonly', true);
+                    $select.prop('disabled', true);
                 }
             });
         }
@@ -74,5 +73,17 @@ django.jQuery(document).ready(function ($) {
         ['declined', 'accepted'],
         ['accepted']
     );
-    // endregion
+    //#endregion
 });
+
+django.jQuery(function ($) {
+    $('form').on('submit', function () {
+        $(this).find('option').each(function () {
+            $(this).prop('disabled', false);
+            $(this).prop('readonly', false)
+        });
+        $(this).find('select').prop('disabled', false);
+        $(this).find('select').prop('readonly', false);
+    });
+});
+
