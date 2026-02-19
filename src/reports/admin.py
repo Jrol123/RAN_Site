@@ -108,14 +108,14 @@ class IndividualReportAdmin(AbstractAdmin):
         """Объект: id по существующим ReportItem"""
         if obj:
             previous_items = obj.r_items.all().values_list(
-                "is_selected_user", "content_type_id", "object_id", "comment_fields"
+                "is_selected_user", "is_selected_department", "content_type_id", "object_id", "comment_fields"
             )
-            for is_selected_user, ct_id, obj_id, comment_json in previous_items:
+            for is_selected_user, is_selected_department, ct_id, obj_id, comment_json in previous_items:
                 if previous_ids.get(ct_id):
                     previous_ids[ct_id].append(obj_id)
                 else:
                     previous_ids[ct_id] = [obj_id]
-                previous_comments[(ct_id, obj_id)] = (comment_json, is_selected_user)
+                previous_comments[(ct_id, obj_id)] = (comment_json, is_selected_user, is_selected_department)
                 # 69
 
         # 65
@@ -206,6 +206,12 @@ class IndividualReportAdmin(AbstractAdmin):
         for obj in objects:
             mapping[obj] = ContentType.objects.get_for_model(obj).pk
         return mapping
+    
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/individual_report_admin.js",
+        )
 
     change_form_template = "admin/reports/IndividualReport/change_form.html"
 

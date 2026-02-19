@@ -3,7 +3,7 @@
 
 {% block after_field_sets %}
   <div class="module aligned">
-    <h2>Доступные работы</h2>
+    <h2>Доступные работы: </h2>
     {% if filtered_objects %}
       <table>
         <thead>
@@ -18,9 +18,14 @@
           {% for obj in filtered_objects %}
             {% with pk_str=obj.pk|stringformat:"s" ct_id=content_type_map|get_item:obj %}
               {% with  ct_pk=ct_id|get_tuple:obj.pk key=ct_id|stringformat:"s"|add:"_"|add:pk_str%}
-                
               <tr>
                   <td>
+                    <input type="checkbox"
+                          name="selected_work_d_{{ ct_id }}_{{ obj.pk }}"
+                          id="chk_d_{{ key }}" class="work-checkbox-d"
+                          {% if previous_ids and obj.pk in previous_ids|get_item:ct_id and previous_comments|get_item:ct_pk|get_by_idx:2 %}checked{%endif%}
+                          hidden
+                          disabled/>
                     <input type="checkbox"
                           name="selected_work_{{ ct_id }}_{{ obj.pk }}"
                           id="chk_{{ key }}"
@@ -49,21 +54,4 @@
       <p>Нет работ, удовлетворяющих условиям.</p>
     {% endif %}
   </div>
-
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const checkboxes = document.querySelectorAll('.work-checkbox');
-      checkboxes.forEach(function(cb) {
-        cb.addEventListener('change', function() {
-          const key = this.id.replace('chk_', '');
-          const extraDiv = document.getElementById('extra_' + key);
-          if (this.checked) {
-            extraDiv.style.display = 'block';
-          } else {
-            extraDiv.style.display = 'none';
-          }
-        });
-      });
-    });
-  </script>
 {% endblock %}
