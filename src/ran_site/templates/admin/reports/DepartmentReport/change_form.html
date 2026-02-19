@@ -6,7 +6,7 @@
     {% for employee in filtered_employees %}
     {%with eid_str=employee.id|stringformat:"s" %} 
       {%with report=filtered_reports|get_item:employee%}
-        <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% else %}<select name="status_{{eid_str}}" id="id_status_{{eid_str}}">{% for possible_status in report_statuses %}<option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>{% endfor %}</select>{% endif %}</h2>
+        <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% elif report|is_str %}{{report_statuses|get_item:report}}{% else %}<select name="status_{{eid_str}}" id="id_status_{{eid_str}}">{% for possible_status in display_report_statuses %}<option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>{% endfor %}</select>{% endif %}</h2>
       {% endwith %}
       <table>
         <thead>

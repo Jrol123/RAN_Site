@@ -39,6 +39,8 @@ from .services import StatisticsService
 
 User = get_user_model()
 
+DRAFT = "draft"
+
 
 def _get_content_type_map() -> dict[Type[Model], int]:
     """Возвращает словарь `{Model: content_type_id}`"""
@@ -108,14 +110,28 @@ class IndividualReportAdmin(AbstractAdmin):
         """Объект: id по существующим ReportItem"""
         if obj:
             previous_items = obj.r_items.all().values_list(
-                "is_selected_user", "is_selected_department", "content_type_id", "object_id", "comment_fields"
+                "is_selected_user",
+                "is_selected_department",
+                "content_type_id",
+                "object_id",
+                "comment_fields",
             )
-            for is_selected_user, is_selected_department, ct_id, obj_id, comment_json in previous_items:
+            for (
+                is_selected_user,
+                is_selected_department,
+                ct_id,
+                obj_id,
+                comment_json,
+            ) in previous_items:
                 if previous_ids.get(ct_id):
                     previous_ids[ct_id].append(obj_id)
                 else:
                     previous_ids[ct_id] = [obj_id]
-                previous_comments[(ct_id, obj_id)] = (comment_json, is_selected_user, is_selected_department)
+                previous_comments[(ct_id, obj_id)] = (
+                    comment_json,
+                    is_selected_user,
+                    is_selected_department,
+                )
                 # 69
 
         # 65
@@ -144,7 +160,7 @@ class IndividualReportAdmin(AbstractAdmin):
         if request.POST["status"] == "accepted":
             obj.status = "in_progress"
         elif request.POST["status"] == "declined":
-            obj.status = "draft"
+            obj.status = DRAFT
         if not obj or not obj.pk:
             obj.start_date, obj.end_date = dates_for_year(current_year())
         super().save_model(request, obj, form, change)
@@ -211,7 +227,7 @@ class IndividualReportAdmin(AbstractAdmin):
         for obj in objects:
             mapping[obj] = ContentType.objects.get_for_model(obj).pk
         return mapping
-    
+
     class Media:
         js = (
             "admin/js/jquery.init.js",
@@ -242,7 +258,7 @@ class DepartmentReportAdmin(AbstractAdmin):
         obj=None,
     ):
         # region Get data
-        if obj:
+        if obj and obj.pk:
             department = obj.department
             input_dates = obj.dates
         else:
@@ -255,7 +271,7 @@ class DepartmentReportAdmin(AbstractAdmin):
 
         filtered_employees = _get_users_for_department(department)
 
-        filtered_reports: dict[User, IndividualReport | None] = {}
+        filtered_reports: dict[User, IndividualReport | str | None] = {}
         for employee in filtered_employees:
             user_report = (
                 IndividualReport.objects.filter(
@@ -264,7 +280,11 @@ class DepartmentReportAdmin(AbstractAdmin):
                 .select_related()
                 .first()
             )
-            filtered_reports[employee] = user_report
+            if user_report is not None and user_report.status == DRAFT:
+                filtered_reports[employee] = user_report.status
+            else:
+                filtered_reports[employee] = user_report
+
             # if qs:
             #     filtered_reports[employee] = qs.items
             # else:
@@ -276,7 +296,7 @@ class DepartmentReportAdmin(AbstractAdmin):
         for employee in filtered_employees:
             employee_report = filtered_reports[employee]
 
-            if employee_report is None:
+            if employee_report is None or isinstance(employee_report, str):
                 employee_objects[employee] = None
                 continue
 
@@ -299,12 +319,17 @@ class DepartmentReportAdmin(AbstractAdmin):
             employee_objects[employee] = employee_items
 
         extra_fields = BaseReport.JSON_FIELDS
+        report_statuses = IndividualReport.FULL_STATUS_TYPES.copy()
+        display_report_statuses = report_statuses.copy()
+        display_report_statuses.pop(DRAFT)
+        display_report_statuses.keys()
 
         context.update(
             {
                 "filtered_employees": filtered_employees,
                 "filtered_reports": filtered_reports,
-                "report_statuses": IndividualReport.FULL_STATUS_TYPES,
+                "report_statuses": report_statuses,
+                "display_report_statuses": display_report_statuses,
                 "employee_objects": employee_objects,
                 "extra_fields": extra_fields,
             }
@@ -406,9 +431,6 @@ class StatisticAdmin(ModelAdmin):
         stats_service = StatisticsService.get_filtered_objects(
             (date_from, date_to), request.user
         )
-        print("GOTTEN OBJECTS:")
-        print(stats_service)
-        print("THEIR AUTHORS: ")
         for obj in stats_service:
             print(obj.publication._get_authors())
         # Предположим, GetStatistic принимает user_id, date_from, date_to

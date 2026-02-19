@@ -10,6 +10,11 @@ def get_by_idx(obj, id: int):
 
 
 @register.filter
+def is_str(obj) -> bool:
+    return isinstance(obj, str)
+
+
+@register.filter
 def is_none(obj) -> bool:
     return obj is None
 
