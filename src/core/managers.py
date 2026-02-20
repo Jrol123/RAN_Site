@@ -65,6 +65,14 @@ class RLSManagerQuerySets(Manager):
         if "Руководитель департамента" in user_groups:
             return queryset.filter(Q(department=user.department) | Q(created_by=user)).distinct()
         return queryset.filter(Q(created_by=user))
+    
+    @classmethod
+    def policy_reports_departmentreport(cls,queryset: "QuerySet", user: "User", user_groups):
+        if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
+            return queryset
+        if "Руководитель департамента" in user_groups:
+            return queryset.filter(Q(department=user.department) | Q(created_by=user)).distinct()
+        return queryset.filter(Q(created_by=user))
 
     # Политики для конкретных моделей
 
