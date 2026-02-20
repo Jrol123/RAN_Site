@@ -11,6 +11,7 @@ from django.forms import CharField, ModelForm, TextInput
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
 from django.urls import path
+from django.urls.resolvers import URLPattern
 
 from conferences_presentations.models import (
     Conference,
@@ -84,7 +85,7 @@ class IndividualReportAdmin(AbstractAdmin):
     fields = ["status"]
     form = IndividualReportForm
 
-    def get_urls(self):
+    def get_urls(self) -> list[URLPattern]:
         urls = super().get_urls()
         custom_urls = [
             path(
@@ -93,7 +94,6 @@ class IndividualReportAdmin(AbstractAdmin):
                 name="individualreport-custom-report",
             ),
         ]
-        print(custom_urls)
         return custom_urls + urls
 
     def render_change_form(
