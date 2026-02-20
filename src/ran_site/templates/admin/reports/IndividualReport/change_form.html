@@ -55,3 +55,15 @@
     {% endif %}
   </div>
 {% endblock %}
+
+{% block object-tools-items %}
+  {% comment %} <li> {% endcomment %}
+      <form method="post" action="{% url 'admin:individualreport-custom-report' object_id=original.pk %}">
+          {% csrf_token %}
+          <!-- Передаём, например, все ID связанных объектов -->
+          <input type="hidden" name="selected_items" value="123">
+          <button type="submit" class="historylink">Сгенерировать отчёт (все связанные)</button>
+      </form>
+  {% comment %} </li> {% endcomment %}
+  {{ block.super }}
+{% endblock %}

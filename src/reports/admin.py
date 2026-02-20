@@ -10,6 +10,7 @@ from django.db.models.query import QuerySet
 from django.forms import CharField, ModelForm, TextInput
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
+from django.urls import path
 
 from conferences_presentations.models import (
     Conference,
@@ -25,6 +26,7 @@ from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
 from publications.models import Article, Collection, FieldResearchReport, Monograph
+from reports.views import generate_individual_report
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
@@ -81,6 +83,18 @@ class IndividualReportForm(ModelForm):
 class IndividualReportAdmin(AbstractAdmin):
     fields = ["status"]
     form = IndividualReportForm
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "<path:object_id>/generate-report/",
+                self.admin_site.admin_view(generate_individual_report),
+                name="individualreport-custom-report",
+            ),
+        ]
+        print(custom_urls)
+        return custom_urls + urls
 
     def render_change_form(
         self,
@@ -149,9 +163,9 @@ class IndividualReportAdmin(AbstractAdmin):
             }
         )
 
-        print(
-            f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
-        )
+        # print(
+        #     f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
+        # )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
 
