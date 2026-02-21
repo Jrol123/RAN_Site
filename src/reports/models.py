@@ -74,6 +74,10 @@ class BaseReport(CreatedByMixin, Model):
     year_report: Uint2Field = Uint2Field()
     start_date: DateField = DateField(verbose_name="Начальная дата")
     end_date: DateField = DateField(verbose_name="Конечная дата")
+    
+    @property
+    def year(self) -> int:
+        return self.start_date.year
 
     @property
     def dates(self) -> tuple[date, date]:

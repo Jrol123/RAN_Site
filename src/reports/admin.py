@@ -83,6 +83,8 @@ class IndividualReportForm(ModelForm):
 @register(IndividualReport)
 class IndividualReportAdmin(AbstractAdmin):
     fields = ["status"]
+    list_display = ["year", "status"]
+    search_fields = ["year_report"]
     form = IndividualReportForm
 
     def get_urls(self) -> list[URLPattern]:
@@ -261,6 +263,8 @@ def _get_users_for_department(
 @register(DepartmentReport)
 class DepartmentReportAdmin(AbstractAdmin):
     fields = ["status"]
+    list_display = ["year", "department", "status"]
+    search_fields = ["year_report"]
 
     def render_change_form(
         self,
