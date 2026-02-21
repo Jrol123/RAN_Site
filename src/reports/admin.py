@@ -83,7 +83,7 @@ class IndividualReportForm(ModelForm):
 @register(IndividualReport)
 class IndividualReportAdmin(AbstractAdmin):
     fields = ["status"]
-    list_display = ["year", "status"]
+    list_display = ["year_report", "status"]
     search_fields = ["year_report"]
     form = IndividualReportForm
 
@@ -263,7 +263,7 @@ def _get_users_for_department(
 @register(DepartmentReport)
 class DepartmentReportAdmin(AbstractAdmin):
     fields = ["status"]
-    list_display = ["year", "department", "status"]
+    list_display = ["year_report", "department", "status"]
     search_fields = ["year_report"]
 
     def render_change_form(

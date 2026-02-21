@@ -1,4 +1,5 @@
 from datetime import date
+from django.contrib.admin.decorators import display
 from django.db import models
 from django.db.models import (
     Model,
@@ -71,13 +72,9 @@ class BaseReport(CreatedByMixin, Model):
         null=True,
         verbose_name="Департамент",
     )
-    year_report: Uint2Field = Uint2Field()
+    year_report: Uint2Field = Uint2Field(verbose_name="Год")
     start_date: DateField = DateField(verbose_name="Начальная дата")
     end_date: DateField = DateField(verbose_name="Конечная дата")
-    
-    @property
-    def year(self) -> int:
-        return self.start_date.year
 
     @property
     def dates(self) -> tuple[date, date]:
