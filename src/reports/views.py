@@ -5,7 +5,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model
 from django.http import HttpResponse, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from docxtpl import DocxTemplate
 
@@ -50,6 +50,12 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     for obj in list_models:
         mapping[obj] = ContentType.objects.get_for_model(obj)
     return mapping
+
+
+@staff_member_required
+def statistics_view(request) -> HttpResponse:
+    context = {}
+    return render(request, "admin/reports/Statistics/statistics.html", context)
 
 
 @staff_member_required

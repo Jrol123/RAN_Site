@@ -1,0 +1,29 @@
+{% extends 'admin/base_site.html' %}
+{% load i18n static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" type="text/css" href="{% static 'admin/css/dashboard.css' %}" />
+{% endblock %}
+
+{% comment %} {% block coltype %}
+  colMS
+{% endblock %} {% endcomment %}
+
+{% block bodyclass %}
+  {{ block.super }} dashboard
+{% endblock %}
+
+{% comment %} {% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    › Статистика
+  </div>
+{% endblock %} {% endcomment %}
+
+{% comment %} {% block content %}
+  <div id="content-main">
+    <h1>Статистика</h1>
+    <!-- Ваш контент -->
+  </div>
+{% endblock %} {% endcomment %}

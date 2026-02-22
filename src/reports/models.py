@@ -23,41 +23,41 @@ from .services import StatisticsService
 User = get_user_model()
 
 
-class Statistic(Model):
-    """Модель для просмотра статистики"""
+# class Statistic(Model):
+#     """Модель для просмотра статистики"""
 
-    id: AutoField = AutoField(primary_key=True)
-    work_name: CharField = CharField(verbose_name="Название работы")
-    user: ForeignKey = ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        verbose_name="Создатель",
-    )
-    department: ForeignKey = ForeignKey(
-        Department,
-        on_delete=models.SET_NULL,
-        null=True,
-        verbose_name="Департамент",
-    )
-    start_date: DateField = DateField(verbose_name="Начальная дата")
-    end_date: DateField = DateField(verbose_name="Конечная дата")
+#     id: AutoField = AutoField(primary_key=True)
+#     work_name: CharField = CharField(verbose_name="Название работы")
+#     user: ForeignKey = ForeignKey(
+#         User,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         verbose_name="Создатель",
+#     )
+#     department: ForeignKey = ForeignKey(
+#         Department,
+#         on_delete=models.SET_NULL,
+#         null=True,
+#         verbose_name="Департамент",
+#     )
+#     start_date: DateField = DateField(verbose_name="Начальная дата")
+#     end_date: DateField = DateField(verbose_name="Конечная дата")
 
-    @property
-    def dates(self) -> tuple[date, date]:
-        return (self.start_date, self.end_date)
+#     @property
+#     def dates(self) -> tuple[date, date]:
+#         return (self.start_date, self.end_date)
 
-    @property
-    def statistics(self) -> list[Model]:
-        return StatisticsService.get_filtered_objects(
-            self.dates, self.user, self.department
-        )
+#     @property
+#     def statistics(self) -> list[Model]:
+#         return StatisticsService.get_filtered_objects(
+#             self.dates, self.user, self.department
+#         )
 
-    class Meta:
-        managed = False
-        verbose_name = "Статистика"
-        verbose_name_plural = verbose_name
-        db_table = "statistic"
+#     class Meta:
+#         managed = False
+#         verbose_name = "Статистика"
+#         verbose_name_plural = verbose_name
+#         db_table = "statistic"
 
 
 class BaseReport(CreatedByMixin, Model):
