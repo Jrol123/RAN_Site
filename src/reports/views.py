@@ -23,7 +23,7 @@ from publications.models import Article, Collection, FieldResearchReport, Monogr
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import DepartmentReport, IndividualReport
+from .models import DepartmentReport, IndividualReport, ReportItem
 
 
 def _get_content_type_map() -> dict[Type[Model], int]:
@@ -71,7 +71,6 @@ def generate_individual_report(
         user = obj.created_by
         report_items = obj.r_items.select_related().all()
         # endregion
-        # selected_ids = request.POST.getlist("selected_items")  # список ID
 
         dict_objects = {}
         for model in [
@@ -122,3 +121,78 @@ def generate_individual_report(
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_individualreport_change", args=[object_id]))
+
+
+@staff_member_required
+def generate_department_report(
+    request, object_id
+) -> HttpResponse | HttpResponseRedirect:
+    obj = get_object_or_404(DepartmentReport, pk=object_id)
+
+    content_types = _get_content_type_map()
+
+    if request.method == "POST":
+        # region: Get  data
+        user = obj.created_by
+        report_ids = request.POST.getlist("IndividualReport")  # список ID
+        filtered_reports = [
+            IndividualReport.objects.filter(pk=idx).select_related().first()
+            for idx in report_ids
+        ]
+        filtered_objects = []
+
+        for report in filtered_reports:
+            filtered_objects.extend(report.r_items.select_related().all())
+        selected_objects = list(filter(lambda rp: rp.is_selected_department, filtered_objects))
+        """Объекты с пометкой 'главный результат департамента'"""
+        # endregion
+
+        dict_objects = {}
+        for model in [
+            Expertise,
+            FieldStudy,
+            OrganizationalWork,
+            ScientificWork,
+            ScientificGuidance,
+            DegreeWork,
+            MastersWork,
+            Conference,
+            MediaPresentation,
+            EducationalScientificPresentation,
+            ScientificPresentation,
+            PopScientificPresentation,
+            Article,
+            Monograph,
+            FieldResearchReport,
+            Collection,
+        ]:
+            filtered_objs = filter(lambda rp: rp.content_type==content_types[model], filtered_objects)
+            lt = []
+            for filtered_obj in filtered_objs:
+                lt.append((filtered_obj, filtered_obj.content_object))
+            dict_objects[model._meta.model_name] = {
+                "title": model._meta.verbose_name,
+                "params": lt,
+            }
+
+        response = HttpResponse(content_type="text/docx")
+        response["Content-Disposition"] = (
+            f'attachment; filename="DepartmentReport_{obj.start_date.year}.docx"'
+        )
+
+        doc = DocxTemplate(
+            "./src/reports/report_templates/DepartmentReportTemplate.docx"
+        )
+        doc_context = {
+            "user": user,
+            "dict_objects": dict_objects,
+        }
+        doc.render(doc_context)
+        doc.save(response)
+
+        # Если возвращаете файл, браузер останется на текущей странице
+        return response
+    print("I didn't return anything")
+
+    # Если GET-запрос – возможно, просто редирект на страницу редактирования
+    return redirect(reverse("admin:reports_departmentreport_change", args=[object_id]))

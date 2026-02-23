@@ -61,21 +61,17 @@
     {% endwith %}
     {% endfor %}
   </div>
+{% endblock %}
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      const checkboxes = document.querySelectorAll('.work-checkbox')
-      checkboxes.forEach(function (cb) {
-        cb.addEventListener('change', function () {
-          const key = this.id.replace('chk_', '')
-          const extraDiv = document.getElementById('extra_' + key)
-          if (this.checked) {
-            extraDiv.style.display = 'block'
-          } else {
-            extraDiv.style.display = 'none'
-          }
-        })
-      })
-    })
-  </script>
+{% block object-tools-items %}
+    <form method="post" action="{% url 'admin:departmentreport-custom-report' object_id=original.pk %}">
+      {% csrf_token %}
+      {% for report in filtered_reports.values %}
+        {% if report %}
+        <input type="hidden" name="IndividualReport" value="{{ report.id }}">
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="historylink">Сгенерировать отчёт (По сохранённой версии)</button>
+    </form>
+  {{ block.super }}
 {% endblock %}

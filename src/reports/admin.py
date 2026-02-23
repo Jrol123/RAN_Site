@@ -27,7 +27,7 @@ from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
 from publications.models import Article, Collection, FieldResearchReport, Monograph
-from reports.views import generate_individual_report
+from reports.views import generate_department_report, generate_individual_report
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
@@ -265,6 +265,17 @@ class DepartmentReportAdmin(AbstractAdmin):
     list_display = ["year_report", "department", "status"]
     search_fields = ["year_report"]
 
+    def get_urls(self) -> list[URLPattern]:
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "<path:object_id>/generate-report/",
+                self.admin_site.admin_view(generate_department_report),
+                name="departmentreport-custom-report",
+            ),
+        ]
+        return custom_urls + urls
+
     def render_change_form(
         self,
         request,
@@ -352,9 +363,9 @@ class DepartmentReportAdmin(AbstractAdmin):
             }
         )
 
-        # print(
-        #     f"Context:\nDepartment: {department}\nDates: {input_dates}\nFO: {filtered_reports}\nCTM: {content_type_map}\nEF: {extra_fields}",
-        # )
+        print(
+            f"Context:\nDepartment: {department}\nDates: {input_dates}\nFR: {filtered_reports}\nEF: {extra_fields}",
+        )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
 
@@ -411,75 +422,10 @@ class DepartmentReportAdmin(AbstractAdmin):
                 user_report.status = gotten_status
                 user_report.save()
 
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/department_report_admin.js",
+        )
+
     change_form_template = "admin/reports/DepartmentReport/change_form.html"
-
-
-# @register(Statistic)
-# class StatisticAdmin(ModelAdmin):
-#     def has_add_permission(self, request):
-#         return False
-
-#     def has_delete_permission(self, request, obj=None):
-#         return False
-
-#     def has_change_permission(self, request, obj=None):
-#         return False
-
-#     # def get_changelist(self, request, **kwargs):
-#     #     """
-#     #     Используем стандартный ChangeList, но позже полностью заменим его содержимое.
-#     #     """
-#     #     return super().get_changelist(request, **kwargs)
-
-#     def changelist_view(self, request, extra_context=None):
-#         """
-#         Основное представление списка (change list).
-#         Здесь мы формируем данные для отчёта.
-#         """
-#         # 1. Получаем параметры фильтрации из GET-запроса
-#         #    Например: ?user_id=5&date_from=2023-01-01&date_to=2023-12-31
-#         user_id = request.GET.get("user")
-#         date_from = request.GET.get("date_from")
-#         date_to = request.GET.get("date_to")
-#         # date_from = datetime(2026, 1, 1)
-#         # date_to = datetime(2026, 12, 31)
-
-#         # 2. Вызываем ваш сервис
-#         stats_service = StatisticsService.get_filtered_objects(
-#             (date_from, date_to), request.user
-#         )
-#         for obj in stats_service:
-#             print(obj.publication._get_authors())
-#         # Предположим, GetStatistic принимает user_id, date_from, date_to
-#         # и возвращает список словарей или объектов с указанными полями
-#         raw_data = stats_service.GetStatistic(
-#             user_id=user_id, date_from=date_from, date_to=date_to
-#         )
-
-#         # 3. Превращаем полученные данные в список экземпляров нашей модели
-#         fake_queryset = []
-#         for idx, item in enumerate(raw_data, start=1):
-#             # item — предположительно словарь
-#             fake_queryset.append(
-#                 UserWorkStatistic(
-#                     work_id=item.get("id", idx),
-#                     title=item.get("title", ""),
-#                     date=item.get("date"),
-#                     status=item.get("status", ""),
-#                     user_name=item.get("user_name", ""),
-#                 )
-#             )
-
-#         # 4. Создаём объект ChangeList, но заменим его result_list
-#         cl = super().changelist_view(request, extra_context).context_data["cl"]
-#         cl.result_list = fake_queryset
-#         cl.full_result_count = len(fake_queryset)
-#         cl.result_count = len(fake_queryset)
-
-#         # 5. Передаём в контекст дополнительные переменные (например, для формы фильтра)
-#         extra_context = extra_context or {}
-#         extra_context["user_id"] = user_id
-#         extra_context["date_from"] = date_from
-#         extra_context["date_to"] = date_to
-
-#         return super().changelist_view(request, extra_context=extra_context)
