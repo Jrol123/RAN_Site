@@ -5,7 +5,12 @@ from django.db.models import Model, OneToOneField, AutoField, CharField, DateFie
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, DateMixin, GenericReportItemMixin
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    DateMixin,
+    GenericReportItemMixin,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
@@ -130,7 +135,15 @@ class Presentation(PolymorphicModel):
         related_name="oral",
         primary_key=True,
     )
-    
+
+    @property
+    def date(self):
+        return self.publication.date
+
+    @property
+    def author(self):
+        return self.publication.author
+
     PRESENTATION_CHOICES = [
         ("media", "Медиа"),
         ("school", "Образовательное"),
@@ -155,9 +168,8 @@ class MediaPresentation(Presentation):
         max_length=255, verbose_name="Вид медиа", help_text="Радио, ТВ и т.д."
     )
 
-    @property
-    def author(self):
-        return super().publication.author
+    def __str__(self) -> str:
+        return f"Образовательное выступление на {self.name_media} ({self.type_media})"
 
     class Meta:
         verbose_name = "Выступление в медиа"
@@ -172,9 +184,8 @@ class EducationalScientificPresentation(Presentation):
         help_text="Школьники, Родители, Учителя и т.д.",
     )
 
-    @property
-    def author(self):
-        return super().publication.author
+    def __str__(self) -> str:
+        return f"Образовательное выступление в {self.school} для {self.auditory}"
 
     class Meta:
         verbose_name = "Выступление в школе"
@@ -182,9 +193,8 @@ class EducationalScientificPresentation(Presentation):
 
 
 class ScientificPresentation(Presentation):
-    @property
-    def author(self):
-        return super().publication.author
+    def __str__(self) -> str:
+        return f"Научное выступление в {self.publication.conference}"
 
     class Meta:
         verbose_name = "Научное выступление"
@@ -194,6 +204,9 @@ class ScientificPresentation(Presentation):
 class PopScientificPresentation(Presentation):
     organizer: CharField = CharField(max_length=255)
     auditory: CharField = CharField(max_length=255)
+
+    def __str__(self) -> str:
+        return f"Научно-популярное выступление на {self.publication.conference} от {self.organizer} для {self.auditory}"
 
     class Meta:
         verbose_name = "Научно-популярное выступление"

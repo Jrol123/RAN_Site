@@ -100,6 +100,7 @@ class StatisticsService:
                         main_model,
                         model,
                     )
+                
                 qs = main_model.objects.filter(*filters).distinct().select_related()
                 for item in qs:
                     for sub in model[main_model]:

@@ -1,9 +1,11 @@
+from datetime import date, datetime, time
 from typing import Type
 
-from django.contrib import messages
+from django import forms
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Model
+from django.db.models import Model, Q
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -11,50 +13,187 @@ from docxtpl import DocxTemplate
 
 from conferences_presentations.models import (
     Conference,
+    ConferencePresentation,
     EducationalScientificPresentation,
     MediaPresentation,
     PopScientificPresentation,
     ScientificPresentation,
 )
+from core.models import Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
-from publications.models import Article, Collection, FieldResearchReport, Monograph
-from reviews.models import DegreeWork, MastersWork, ScientificWork
+from publications.models import (
+    Article,
+    Collection,
+    FieldResearchReport,
+    Monograph,
+    Publication,
+)
+from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
 from .models import DepartmentReport, IndividualReport, ReportItem
 
+User = get_user_model()
 
-def _get_content_type_map() -> dict[Type[Model], int]:
+LIST_MODELS: list[Type[Model]] = [
+    Expertise,
+    FieldStudy,
+    OrganizationalWork,
+    ScientificWork,
+    ScientificGuidance,
+    DegreeWork,
+    MastersWork,
+    Conference,
+    MediaPresentation,
+    EducationalScientificPresentation,
+    ScientificPresentation,
+    PopScientificPresentation,
+    Article,
+    Monograph,
+    FieldResearchReport,
+    Collection,
+]
+
+MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
+    {Publication: list(Publication.TYPES.keys())},
+    {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},
+    Expertise,
+    FieldStudy,
+    OrganizationalWork,
+    ScientificWork,
+    {QualifyingWork: list(QualifyingWork.TYPES.keys())},
+    ScientificGuidance,
+]
+
+
+def _get_content_type_map() -> dict[Type[Model], ContentType]:
     """Возвращает словарь `{Model: content_type_id}`"""
-    list_models: list[Type[Model]] = [
-        Expertise,
-        FieldStudy,
-        OrganizationalWork,
-        ScientificWork,
-        ScientificGuidance,
-        DegreeWork,
-        MastersWork,
-        Conference,
-        MediaPresentation,
-        EducationalScientificPresentation,
-        ScientificPresentation,
-        PopScientificPresentation,
-        Article,
-        Monograph,
-        FieldResearchReport,
-        Collection,
-    ]
-    mapping = {}
-    for obj in list_models:
+    mapping: dict[Type[Model], ContentType] = {}
+    for obj in LIST_MODELS:
         mapping[obj] = ContentType.objects.get_for_model(obj)
     return mapping
 
 
+class StatisticsForm(forms.Form):
+    STATISTIC_TYPES = [
+        ("dep", "По департаменту"),
+        ("user", "По пользователю"),
+    ]
+    statistic_type = forms.ChoiceField(
+        choices=STATISTIC_TYPES, label="Тип статистики", initial="dep"
+    )
+    start_date = forms.DateField(
+        label="Начальная дата", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    end_date = forms.DateField(
+        label="Конечная дата", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    department = forms.ModelChoiceField(
+        queryset=Department.objects.all(), required=False, label="Департамент"
+    )
+    user = forms.ModelChoiceField(
+        queryset=User.objects.all(), required=False, label="Пользователь"
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        stat_type = cleaned_data.get("statistic_type")
+        department = cleaned_data.get("department")
+        user = cleaned_data.get("user")
+
+        if stat_type == "dep" and not department:
+            raise forms.ValidationError("Необходимо выбрать департамент.")
+        if stat_type == "user" and not user:
+            raise forms.ValidationError("Необходимо выбрать пользователя.")
+        return cleaned_data
+
+
+def get_filtered_objects(filters: list[Q]) -> list[Model]:
+    """Возвращает отфильтрованные `Model` из всех моделей из `MODELS`"""
+
+    def _bad_model(mod_dict: dict, model_name) -> bool:
+        return not (
+            isinstance(mod_dict[model_name], list)
+            and all(isinstance(x, str) for x in mod_dict[model_name])
+        )
+
+    result: list[Model] = []
+    for model in MODELS:
+        if isinstance(model, dict):
+            main_model = list(model.keys())[0]
+            if _bad_model(model, main_model):
+                raise ValueError(
+                    "Неправильно задана model в MODELS: ",
+                    main_model,
+                    model,
+                )
+
+            qs = main_model.objects.filter(*filters).distinct().select_related()
+            for item in qs:
+                for sub in model[main_model]:
+                    if hasattr(item, sub):
+                        result.append(getattr(item, sub))
+                        break
+        else:
+            qs = model.objects.filter(*filters).distinct()
+            result.extend(qs)
+    return result
+
+
+def date_filter(dates: tuple[date, date]) -> Q:
+    return Q(date__gte=dates[0]) & Q(date__lte=dates[1])
+
+
+def user_filter(user: "User") -> Q:
+    return Q(author__employee=user)
+
+
+def department_filter(department: Department) -> Q:
+    return Q(author__department_at_moment=department)
+
+
 @staff_member_required
 def statistics_view(request) -> HttpResponse:
-    context = {}
+    form = StatisticsForm(request.POST or None)
+    statistics_data = None
+
+    if request.method == "POST" and form.is_valid():
+        stat_type = form.cleaned_data["statistic_type"]
+        start_date = form.cleaned_data["start_date"]
+        end_date = form.cleaned_data["end_date"]
+        dates = (start_date, end_date)
+
+        filters = [date_filter(dates)]
+
+        if stat_type == "dep":
+            department = form.cleaned_data["department"]
+            filters.append(department_filter(department))
+            objs = get_filtered_objects(filters)
+            for obj in objs:
+                print(obj.__str__())
+            statistics_data = {
+                "type": "dep",
+                "department": department,
+                "total_objects": len(objs),
+                "objects": objs,
+            }
+        elif stat_type == "user":
+            user = form.cleaned_data["user"]
+            filters.append(user_filter(user))
+            objs = get_filtered_objects(filters)
+            statistics_data = {
+                "type": "user",
+                "user": user,
+                "total_objects": len(objs),
+                "objects": objs,
+            }
+
+    context = {
+        "form": form,
+        "statistics_data": statistics_data,
+    }
     return render(request, "admin/reports/Statistics/statistics.html", context)
 
 
@@ -139,11 +278,13 @@ def generate_department_report(
             IndividualReport.objects.filter(pk=idx).select_related().first()
             for idx in report_ids
         ]
-        filtered_objects = []
+        filtered_objects: list[ReportItem] = []
 
         for report in filtered_reports:
             filtered_objects.extend(report.r_items.select_related().all())
-        selected_objects = list(filter(lambda rp: rp.is_selected_department, filtered_objects))
+        selected_objects: list[ReportItem] = list(
+            filter(lambda rp: rp.is_selected_department, filtered_objects)
+        )
         """Объекты с пометкой 'главный результат департамента'"""
         # endregion
 
@@ -166,7 +307,9 @@ def generate_department_report(
             FieldResearchReport,
             Collection,
         ]:
-            filtered_objs = filter(lambda rp: rp.content_type==content_types[model], filtered_objects)
+            filtered_objs = filter(
+                lambda rp: rp.content_type == content_types[model], filtered_objects
+            )
             lt = []
             for filtered_obj in filtered_objs:
                 lt.append((filtered_obj, filtered_obj.content_object))
