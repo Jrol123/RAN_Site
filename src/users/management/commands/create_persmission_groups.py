@@ -41,7 +41,7 @@ class Command(BaseCommand):
                 "core.grant:*",  # Полный доступ к грантам
             ]
         },
-        "Руководитель департамента": {
+        "Руководитель отдела": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",

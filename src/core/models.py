@@ -16,8 +16,8 @@ class Department(models.Model):
     )
 
     class Meta:
-        verbose_name = "Департамент"
-        verbose_name_plural = "Департаменты"
+        verbose_name = "Отдел"
+        verbose_name_plural = "Отделы"
 
     def __str__(self):
         return f"{self.name}"
@@ -41,8 +41,8 @@ class Author(models.Model):
         # to_field="name",
         on_delete=models.CASCADE,
         related_name="author",
-        verbose_name="Департамент",
-        help_text="Департамент, в котором автор был на момент работы",
+        verbose_name="Отдел",
+        help_text="Отдел, в котором автор был на момент работы",
     )
     int_affiliation: Uint1Field = Uint1Field(
         default=1, verbose_name="Количество аффиляций"

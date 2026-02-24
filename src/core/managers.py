@@ -49,7 +49,7 @@ class RLSManagerQuerySets(Manager):
         """
         if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
             return queryset
-        if "Руководитель департамента" in user_groups:
+        if "Руководитель отдела" in user_groups:
             return queryset.filter(
                 Q(author__department_at_moment=user.department)
                 | Q(author__employee=user)
@@ -62,7 +62,7 @@ class RLSManagerQuerySets(Manager):
     def policy_reports_individualreport(cls,queryset: "QuerySet", user: "User", user_groups):
         if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
             return queryset
-        if "Руководитель департамента" in user_groups:
+        if "Руководитель отдела" in user_groups:
             return queryset.filter(Q(department=user.department) | Q(created_by=user)).distinct()
         return queryset.filter(Q(created_by=user))
     
@@ -70,7 +70,7 @@ class RLSManagerQuerySets(Manager):
     def policy_reports_departmentreport(cls,queryset: "QuerySet", user: "User", user_groups):
         if any(special_group in user_groups for special_group in cls.SPECIAL_GROUPS):
             return queryset
-        if "Руководитель департамента" in user_groups:
+        if "Руководитель отдела" in user_groups:
             return queryset.filter(Q(department=user.department) | Q(created_by=user)).distinct()
         return queryset.filter(Q(created_by=user))
 
@@ -146,7 +146,7 @@ class RLSManagerPermissions:
     Содержит методы для проверки прав на объекты и queryset.
     """
 
-    SPECIAL_GROUPS = GLOBAL_SPECIAL_GROUPS + ["Руководитель департамента"]
+    SPECIAL_GROUPS = GLOBAL_SPECIAL_GROUPS + ["Руководитель отдела"]
 
     @classmethod
     def can_edit_object(cls, user: "User", obj: "Model") -> bool:  # type: ignore
