@@ -121,6 +121,9 @@ class JournalType(models.Model):
     priority: Uint1Field = Uint1Field(
         default=10, verbose_name="Приоритет", help_text="меньше = важнее"
     )
+    
+    class Meta:
+        ordering = ["priority"]
 
     def __str__(self):
         return self.name
