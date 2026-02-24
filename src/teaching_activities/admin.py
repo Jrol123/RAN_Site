@@ -1,4 +1,5 @@
 # admin.py
+from typing import Literal
 from django.contrib import admin
 
 from core.abstraction.abstractAdmin import AbstractAdmin
@@ -37,7 +38,7 @@ class TeachingActivitiesAdmin(AbstractAdmin):
         "auditory_display",
         "activity_type_display",
         "count_hours",
-        "quartet",
+        "quartile",
         "is_inner_display",
         "organization",
     )
@@ -46,7 +47,7 @@ class TeachingActivitiesAdmin(AbstractAdmin):
         "auditory",
         "activity_type",
         "is_inner",
-        "quartet",
+        "quartile",
     )
 
     search_fields = (
@@ -70,7 +71,7 @@ class TeachingActivitiesAdmin(AbstractAdmin):
             {
                 "fields": (
                     "count_hours",
-                    "quartet",
+                    "quartile",
                 )
             },
         ),
@@ -92,7 +93,7 @@ class TeachingActivitiesAdmin(AbstractAdmin):
     )
     inlines=[AuthorOnlyInline]
 
-    def is_inner_display(self, obj):
+    def is_inner_display(self, obj) -> Literal['Внутренняя'] | Literal['Внешняя']:
         """Отображение типа деятельности (внутренняя/внешняя)"""
         return "Внутренняя" if obj.is_inner else "Внешняя"
 

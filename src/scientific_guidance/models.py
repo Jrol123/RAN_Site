@@ -1,15 +1,17 @@
+from typing import Literal
+
 from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import AutoField, CharField, DateField
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, GenericReportItemMixin, current_year, date_for_year
 from core.fields import Uint2Field
 from core.models import Author
 
 
-class ScientificGuidance(CreatedByMixin,models.Model):
+class ScientificGuidance(GenericReportItemMixin,CreatedByMixin, models.Model):
     WORK_TYPE_CHOICES = [
         ("Кандидатская", "Кандидатская"),
         ("Докторская", "Докторская"),
@@ -22,6 +24,9 @@ class ScientificGuidance(CreatedByMixin,models.Model):
         max_length=100, choices=WORK_TYPE_CHOICES, verbose_name="Вид работы"
     )
 
+    year = Uint2Field(verbose_name="Год", default=current_year)
+    date: DateField = DateField(default=BAD_DATE)
+
     # Поля для информации о студенте/аспиранте
     first_name: CharField = CharField(max_length=100, verbose_name="Имя")
     second_name: CharField = CharField(max_length=100, verbose_name="Отчество")
@@ -32,6 +37,11 @@ class ScientificGuidance(CreatedByMixin,models.Model):
     defence_date: DateField = DateField(
         null=True, blank=True, verbose_name="Дата защиты"
     )
+
+    def save(self, *args, **kwargs) -> None:
+        if self.year:
+            self.date = date_for_year(self.year)
+        super().save(*args, **kwargs)
 
     class Meta:
         # Если используется схема public
@@ -71,13 +81,13 @@ class ScientificGuidance(CreatedByMixin,models.Model):
 
     @property
     @display(description="Полное имя кандидата")
-    def student_full_name(self):
+    def student_full_name(self) -> str:
         """Полное имя кандидата"""
         return f"{self.last_name} {self.first_name} {self.second_name}"
 
     @property
     @display(description="Статус работы")
-    def status(self):
+    def status(self) -> Literal["Защищена"] | Literal["В процессе"]:
         """Статус работы"""
         if self.defence_date:
             return "Защищена"

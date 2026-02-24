@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "teaching_activities",
     "field_study",
     "expertise",
+    "reports",
     "admin_autoregister",
     "django_jsonform",
 ]
@@ -74,6 +75,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+CSRF_COOKIE_SECURE = getenv("DJANGO_DEBUG") != "True"
+SESSION_COOKIE_SECURE = getenv("DJANGO_DEBUG") != "True"
 
 ROOT_URLCONF = "ran_site.urls"
 

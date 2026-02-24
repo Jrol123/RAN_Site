@@ -1,33 +1,48 @@
-from django.contrib.postgres.fields import DateRangeField
+from datetime import timedelta
+
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
+from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import (
     AutoField,
-    FloatField,
-    IntegerField,
-    ForeignKey,
-    CharField,
-    TextField,
-    OneToOneField,
     BooleanField,
+    CharField,
+    DateField,
+    FloatField,
+    ForeignKey,
+    IntegerField,
+    OneToOneField,
+    QuerySet,
+    TextField,
+    F,
 )
 from django.utils import timezone
-from django_jsonform.models.fields import ArrayField
+from django_jsonform.models.fields import ArrayField  # type:ignore
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    DateMixin,
+    GenericReportItemMixin,
+    current_year,
+    date_for_quartile,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author, Grant
+from django.db.models import Subquery, OuterRef
 
 
-class Publication(CreatedByMixin, models.Model):
-    PUBLICATION_TYPE_CHOICES = [
-        ("article", "Статья"),
-        ("monograph", "Монография"),
-        ("collection", "Сборник"),
-        ("field_research_report", "Отчёт о полевом исследовании"),
-    ]
+class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
+    TYPES = {
+        "article": "Статья",
+        "monograph": "Монография",
+        "collection": "Сборник",
+        "field_research_report": "Отчёт о полевом исследовании",
+    }
+    PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
-    def _get_authors(self):
+    def _get_authors(self) -> QuerySet[Author, Author]:
         return Author.objects.filter(
             content_type__model="publication", object_id=self.id
         )
@@ -82,10 +97,15 @@ class Publication(CreatedByMixin, models.Model):
     )
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
     year_publication = Uint2Field(
-        verbose_name="Год публикации", default=timezone.now().year
+        verbose_name="Год публикации",
+        default=current_year,
+        blank=True,
+        null=True,
     )
     quarter_publication = Uint1Field(
         verbose_name="Квартал публикации",
+        blank=True,
+        null=True,
         # validators=[
         #     MinValueValidator(1, message="Квартал не может быть меньше 1"),
         #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
@@ -97,12 +117,17 @@ class Publication(CreatedByMixin, models.Model):
     publication_type: CharField = CharField(
         max_length=21, choices=PUBLICATION_TYPE_CHOICES, verbose_name="Вид публикации"
     )
+    date: DateField = DateField(default=BAD_DATE)
 
     def save(self, *args, **kwargs):
         if self.foreign_work:
-            self.count_foreign_work = len(self.foreign_work)
+            self.count_foreign_work = len(self.foreign_work)  # type: ignore
         else:
             self.count_foreign_work = 0
+        if self.year_publication and self.quarter_publication:
+            self.date = date_for_quartile(
+                self.year_publication, self.quarter_publication
+            )
         # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
@@ -119,17 +144,40 @@ class Publication(CreatedByMixin, models.Model):
                         "field_research_report",
                     ]
                 ),
-                name="cns_publications",
+                name="PublicationTypeCheck",
             ),
             models.CheckConstraint(
-                check=models.Q(quarter_publication__gte=1)
+                name="QuartalCheck",
+                check=~models.Q(publication_type__in=["field_research_report"])
+                | models.Q(quarter_publication__gte=1)
                 & models.Q(quarter_publication__lte=4),
-                name="Квартал публикации должен быть между 1 и 4",
+                violation_error_message="Квартал публикации должен быть между 1 и 4",
+            ),
+            models.CheckConstraint(
+                name="YearCheck",
+                check=~models.Q(publication_type__in=["field_research_report"])
+                | ~models.Q(year_publication=None),
+                violation_error_message="Укажите год публикации",
             ),
         ]
 
 
+class AbstractManager(models.Manager):
+    # 60
+    def get_queryset(self):
+        subq = Author.objects.filter(
+            content_type__model=self.model, object_id=OuterRef("publication_id")
+        ).values("employee")
+        return (
+            super()
+            .get_queryset()
+            .annotate(date=F("publication__date"), author__employee=Subquery(subq))
+        )
+
+
 class Article(models.Model):
+    # objects = AbstractManager()
+
     TYPE_JOURNAL_CHOICES = [
         ("ВАК", "ВАК"),
         ("РИНЦ", "РИНЦ"),
@@ -137,7 +185,7 @@ class Article(models.Model):
         ("Другое", "Другое"),
     ]
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication, on_delete=models.CASCADE, primary_key=True, related_name="article"
     )
     journal_name: CharField = CharField(max_length=255, verbose_name="Журнал")
     issue_number = Uint1Field(verbose_name="№ выпуска")
@@ -153,27 +201,45 @@ class Article(models.Model):
         verbose_name="Вид журнала",
     )
 
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
+
     class Meta:
         verbose_name = "статья"
         verbose_name_plural = "статьи"
 
 
 class Monograph(models.Model):
+    # objects = AbstractManager()
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="monograph",
     )
     isbn: CharField = CharField(max_length=20, verbose_name="ISBN")
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
     publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
     chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
     has_stamp: BooleanField = BooleanField(
-        blank=True, null=True, verbose_name="Есть гриф?"
+        blank=True, null=True, verbose_name="Наличие грифа"
     )
 
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
 
-class FieldResearchReport(models.Model):
+
+class FieldResearchReport(DateMixin, models.Model):
+    # objects = AbstractManager()
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="field_research_report",
     )
     place: CharField = CharField(max_length=20, verbose_name="Место")
     dates = DateRangeField(verbose_name="Даты")
@@ -185,22 +251,43 @@ class FieldResearchReport(models.Model):
         help_text="URL / архив",
     )
 
+    @property
+    def date(self) -> DateField:
+        return self.publication.date
+
+    def save(self, *args, **kwargs):
+        if self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.publication.date = self.dates.upper
+            else:
+                self.publication.date = self.dates.upper - timedelta(days=1)
+        super().save(*args, **kwargs)
+
     class Meta:
         verbose_name = "отчёт о полевом исследовании"
         verbose_name_plural = "отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
+    # objects = AbstractManager()
+
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="collection",
     )
     name_object: CharField = CharField(max_length=100, verbose_name="Название доклада")
-    name_conference: CharField = CharField(
-        max_length=100, verbose_name="Название конференции"
-    )
-    count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
+    # name_conference: CharField = CharField(
+    #     max_length=100, verbose_name="Название конференции"
+    # )
+    # count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
     count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
         verbose_name = "сборник"
         verbose_name_plural = "сборники"
+
+    @property
+    def date(self) -> DateField:
+        return self.publication.date

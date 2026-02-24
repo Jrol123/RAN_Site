@@ -1,13 +1,28 @@
-from django.db.models import Model, AutoField, CharField, BooleanField, CheckConstraint, Q
-from django.utils import timezone
-from django.contrib.contenttypes.fields import GenericRelation
+from datetime import date as date_type
 
-from core.abstraction.abstractModels import CreatedByMixin
-from core.fields import Uint2Field
+from django.contrib.contenttypes.fields import GenericRelation
+from django.db.models import (
+    AutoField,
+    BooleanField,
+    CharField,
+    CheckConstraint,
+    DateField,
+    Model,
+    Q,
+)
+from django.utils import timezone
+
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    GenericReportItemMixin,
+    date_for_quartile,
+)
+from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class Expertise(CreatedByMixin, Model):
+class Expertise(GenericReportItemMixin, CreatedByMixin, Model):
     EXPERTISE_TYPES_CHOICES = [
         ("goverment_bodies", "Органы власти"),
         ("budget_org", "Бюджетная организация"),
@@ -41,13 +56,29 @@ class Expertise(CreatedByMixin, Model):
 
     material_type: CharField = CharField(verbose_name="Тип работы")
     work_name: CharField = CharField(verbose_name="Название работы")
-    year: Uint2Field = Uint2Field(verbose_name="Год (выпуска работы?)", default=timezone.now().year)
+    year: Uint2Field = Uint2Field(
+        verbose_name="Год (выпуска работы?)", default=timezone.now().year
+    )
+    quarter = Uint1Field(
+        verbose_name="Квартал публикации",
+        # validators=[
+        #     MinValueValidator(1, message="Квартал не может быть меньше 1"),
+        #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
+        # ],
+    )
+    date: DateField = DateField(default=BAD_DATE)
     is_commercial_base: BooleanField = BooleanField(
         verbose_name="Сделано ли на коммерческой основе"
     )
     client_type: CharField = CharField(
         verbose_name="Вид клиента", choices=EXPERTISE_TYPES_CHOICES, max_length=25
     )
+
+    def save(self, *args, **kwargs):
+        if self.year and self.quarter:
+            self.date = date_for_quartile(self.year, self.quarter)
+        # self.total_affiliation = self.calculate_total_affiliation()
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "экспертиза"

@@ -1,15 +1,21 @@
+from datetime import timedelta
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
 from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    DateMixin,
+    GenericReportItemMixin,
+)
 from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(CreatedByMixin, Model):
+class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, Model):
     # def calculate_total_affiliation(self) -> float:
     #     authors = Author.objects.filter(
     #         content_type__model="publication", object_id=self.id
@@ -43,17 +49,15 @@ class ConferencePresentation(CreatedByMixin, Model):
         ("Стендовый", "Стендовый"),
     ]
 
-    PUBLICATION_TYPE_CHOICES = [
-        ("oral", "Презентация"),
-        ("conference", "Конференция"),
-    ]
+    TYPES = {"oral": "Презентация", "conference": "Конференция"}
+
+    PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
     conference_name: CharField = CharField(max_length=255, verbose_name="Название")
     place: CharField = CharField(max_length=255, verbose_name="Место проведения")
     dates: DateRangeField = DateRangeField(verbose_name="Даты проведения")
-    single_date: DateField = DateField(null=True, blank=True)
     format_event: CharField = CharField(
         max_length=20, choices=FORMAT_EVENT_CHOICES, verbose_name="Формат проведения"
     )
@@ -80,13 +84,11 @@ class ConferencePresentation(CreatedByMixin, Model):
     url: models.URLField = models.URLField(
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
+    date: DateField = DateField(default=BAD_DATE)
 
     def save(self, *args, **kwargs):
-        if self.dates and self.dates.lower and self.dates.upper:
-            if self.dates.lower == self.dates.upper:
-                self.single_date = self.dates.lower
-                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
-
+        if self.dates and self.dates.upper is not None:
+            self.date = self.dates.upper
         super().save(*args, **kwargs)
 
     class Meta:
@@ -114,7 +116,7 @@ class ConferencePresentation(CreatedByMixin, Model):
 
 
 class Conference(Model):
-    conference: OneToOneField = OneToOneField(
+    publication: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
         related_name="conference",
@@ -127,12 +129,21 @@ class Conference(Model):
 
 
 class Presentation(PolymorphicModel):
-    conferencePresentation: OneToOneField = OneToOneField(
+    publication: OneToOneField = OneToOneField(
         ConferencePresentation,
         on_delete=models.CASCADE,
-        related_name="ConferencePresentation",
+        related_name="oral",
         primary_key=True,
     )
+
+    @property
+    def date(self):
+        return self.publication.date
+
+    @property
+    def author(self):
+        return self.publication.author
+
     PRESENTATION_CHOICES = [
         ("media", "Медиа"),
         ("school", "Образовательное"),
@@ -157,9 +168,8 @@ class MediaPresentation(Presentation):
         max_length=255, verbose_name="Вид медиа", help_text="Радио, ТВ и т.д."
     )
 
-    @property
-    def author(self):
-        return super().conferencePresentation.author
+    def __str__(self) -> str:
+        return f"Образовательное выступление на {self.name_media} ({self.type_media})"
 
     class Meta:
         verbose_name = "Выступление в медиа"
@@ -174,9 +184,8 @@ class EducationalScientificPresentation(Presentation):
         help_text="Школьники, Родители, Учителя и т.д.",
     )
 
-    @property
-    def author(self):
-        return super().conferencePresentation.author
+    def __str__(self) -> str:
+        return f"Образовательное выступление в {self.school} для {self.auditory}"
 
     class Meta:
         verbose_name = "Выступление в школе"
@@ -184,9 +193,8 @@ class EducationalScientificPresentation(Presentation):
 
 
 class ScientificPresentation(Presentation):
-    @property
-    def author(self):
-        return super().conferencePresentation.author
+    def __str__(self) -> str:
+        return f"Научное выступление в {self.publication.conference}"
 
     class Meta:
         verbose_name = "Научное выступление"
@@ -196,6 +204,9 @@ class ScientificPresentation(Presentation):
 class PopScientificPresentation(Presentation):
     organizer: CharField = CharField(max_length=255)
     auditory: CharField = CharField(max_length=255)
+
+    def __str__(self) -> str:
+        return f"Научно-популярное выступление на {self.publication.conference} от {self.organizer} для {self.auditory}"
 
     class Meta:
         verbose_name = "Научно-популярное выступление"

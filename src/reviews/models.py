@@ -1,46 +1,47 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django_jsonform.models.fields import ArrayField
 
-from core.abstraction.abstractModels import CreatedByMixin
-from core.fields import Uint2Field
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    GenericReportItemMixin,
+    date_for_quartile,
+)
+from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
 # Основная модель Review
-class Review(CreatedByMixin, models.Model):
+class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
     REVIEW_TYPE_CHOICES = [
         ("scientific", "Научная"),
         ("qualifying", "Квалификационная"),
     ]
-    review_type: models.CharField = models.CharField(
+
+    id: models.AutoField = models.AutoField(primary_key=True)
+    publication_type: models.CharField = models.CharField(
         max_length=21, choices=REVIEW_TYPE_CHOICES, verbose_name="Вид работы"
     )
-    id: models.AutoField = models.AutoField(primary_key=True)
     author = GenericRelation(Author)
 
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
+    quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
+    date: models.DateField = models.DateField(default=BAD_DATE)
 
     class Meta:
         verbose_name = "Рецензия"
         verbose_name_plural = "Рецензии"
+        abstract = True
+
+    def save(self, *args, **kwargs) -> None:
+        if self.year and self.quartile:
+            self.date = date_for_quartile
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Рецензия {self.id} ({self.year})"
-
-    def _get_work_content_type(self):
-        if self.review_type == "scientific":
-            content_type = ContentType.objects.get_for_model(ScientificWork)
-        elif self.review_type == "qualifying":
-            content_type = ContentType.objects.get_for_model(QualifyingWork)
-        return content_type, self.id
-
-    def get_authors(self):
-        """`AuthorObject`ы привязанные к `Review`"""
-        content_type, work_id = self._get_work_content_type()
-        return Author.objects.filter(content_type=content_type, object_id=work_id)
 
     # def delete(self, *args, **kwargs):
     #     authors = self.get_authors()
@@ -50,17 +51,10 @@ class Review(CreatedByMixin, models.Model):
 
 
 # Модель ScientificWork (связана с Review через OneToOne)
-class ScientificWork(CreatedByMixin, models.Model):
-    review: models.OneToOneField = models.OneToOneField(
-        Review,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="scientific_work",
-    )
+class ScientificWork(Review):
     journal: models.CharField = models.CharField(
         "Журнал", max_length=255, null=True, blank=True
     )
-    author = GenericRelation(Author)
 
     authors: ArrayField = ArrayField(
         models.CharField(max_length=255),
@@ -78,18 +72,9 @@ class ScientificWork(CreatedByMixin, models.Model):
 
 
 # Модель QualifyingWork (связана с Review через OneToOne)
-class QualifyingWork(CreatedByMixin, models.Model):
-    TYPE_WORK_CHOICES = [
-        ("degree", "Диссертация"),
-        ("masters", "Магистерская"),
-    ]
-    review: models.OneToOneField = models.OneToOneField(
-        Review,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="qualifying_work",
-    )
-    author = GenericRelation(Author)
+class QualifyingWork(Review):
+    TYPES = {"degree": "Диссертация", "masters": "Магистерская"}
+    TYPE_WORK_CHOICES = list(TYPES.items())
 
     work_author: models.CharField = models.CharField("Автор работы", max_length=255)
     work_name: models.CharField = models.CharField("Название работы", max_length=100)
@@ -143,7 +128,7 @@ class DegreeWork(models.Model):
         QualifyingWork,
         on_delete=models.CASCADE,
         primary_key=True,
-        related_name="degree_work",
+        related_name="degree",
     )
     degree: models.CharField = models.CharField(
         "Степень", max_length=100, choices=DEGREE_CHOICES
@@ -174,7 +159,7 @@ class MastersWork(models.Model):
         QualifyingWork,
         on_delete=models.CASCADE,
         primary_key=True,
-        related_name="masters_work",
+        related_name="masters",
     )
     university: models.CharField = models.CharField("Университет", max_length=100)
 

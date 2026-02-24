@@ -1,0 +1,66 @@
+{% extends 'admin/change_form.html' %}
+{% load report_extras %}
+
+{% block after_field_sets %}
+  <div class="module aligned">
+    <h2>Доступные работы: </h2>
+    {% if filtered_objects %}
+      <table>
+        <thead>
+          <tr>
+            <th>Главный результат</th>
+            <th>Объект</th>
+            <th>Тип</th>
+            <th>Дополнительные поля</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for obj in filtered_objects %}
+            {% with pk_str=obj.pk|stringformat:"s" ct_id=content_type_map|get_item:obj %}
+              {% with  ct_pk=ct_id|get_tuple:obj.pk key=ct_id|stringformat:"s"|add:"_"|add:pk_str%}
+              <tr>
+                  <td>
+                    <input type="checkbox"
+                          name="selected_work_d_{{ ct_id }}_{{ obj.pk }}"
+                          id="chk_d_{{ key }}" class="work-checkbox-d"
+                          {% if previous_ids and obj.pk in previous_ids|get_item:ct_id and previous_comments|get_item:ct_pk|get_by_idx:2 %}checked{%endif%}
+                          hidden
+                          disabled/>
+                    <input type="checkbox"
+                          name="selected_work_{{ ct_id }}_{{ obj.pk }}"
+                          id="chk_{{ key }}"
+                          class="work-checkbox"
+                          {% if previous_ids and obj.pk in previous_ids|get_item:ct_id and previous_comments|get_item:ct_pk|get_by_idx:1 %}checked{%endif%} />
+                  </td>
+                  <td>{{ obj }}</td>
+                  <td>{{ obj|get_verbose_model_name }}</td>
+                  <td>
+                    <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
+                      {% for field_name in extra_fields %}
+                        <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
+                        <textarea style="height: 75px; width: 200px;" name="extra_{{ key }}_{{ field_name }}"
+                                  id="{{ field_name }}_{{ key }}"
+                                  >{% if previous_comments and previous_comments|get_item:ct_pk%}{{ previous_comments|get_item:ct_pk|get_by_idx:0|get_item:field_name|default:'' }}{% endif %}</textarea>
+                      {% endfor %}
+                    </div>
+                  </td>
+                </tr>
+              {% endwith %}
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>Нет работ, удовлетворяющих условиям.</p>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block object-tools-items %}
+  <form method="post" action="{% url 'admin:individualreport-custom-report' object_id=original.pk %}">
+    {% csrf_token %}
+    <!-- Передаём, например, все ID связанных объектов -->
+    <button type="submit" class="historylink">Сгенерировать отчёт (По сохранённой версии)</button>
+  </form>
+  {{ block.super }}
+{% endblock %}

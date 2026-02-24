@@ -5,6 +5,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 import re
 
+from django.db.models.query import QuerySet
+
 
 class Command(BaseCommand):
     help = "Создает группы с расширенным синтаксисом разрешений"
@@ -30,6 +32,8 @@ class Command(BaseCommand):
                 "core.author:*",
                 "users.*:view",
                 "core.grant:view",
+                "reports.statistic:*",
+                "reports.individualreport:*",
             ]
         },
         "Руководитель грантов": {
@@ -48,6 +52,7 @@ class Command(BaseCommand):
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
                 "users.*:view",
+                "reports.*:*",
             ]
         },
         "Секретарь института": {
@@ -62,6 +67,7 @@ class Command(BaseCommand):
                 "teaching_activities.*:*",
                 "core.*:*",
                 "users.*:*",
+                "reports.*:*",
             ]
         },
     }
@@ -176,7 +182,7 @@ class Command(BaseCommand):
             f"  ✓ {display_name}:{actions_str} ({added_count} разрешений)"
         )
 
-    def get_content_types(self, app_label, model_name):
+    def get_content_types(self, app_label: str, model_name: str) -> QuerySet[ContentType, ContentType]:
         """Получает ContentType по app_label и model_name"""
 
         filters = {}

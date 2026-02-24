@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.contrib.postgres.fields import DateRangeField
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db.models import (
@@ -10,11 +11,11 @@ from django.db.models import (
     OneToOneField,
     DateField,
 )
-from core.abstraction.abstractModels import CreatedByMixin
+from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, GenericReportItemMixin
 from core.models import Grant, Author
 
 
-class FieldStudy(CreatedByMixin, Model):
+class FieldStudy(GenericReportItemMixin,CreatedByMixin, Model):
     FINANCING_TYPE_CHOICES = [
         ("budget", "Бюджет"),
         ("grant", "Грант"),
@@ -30,6 +31,7 @@ class FieldStudy(CreatedByMixin, Model):
     region: CharField = CharField(max_length=255, verbose_name="Регион")
     dates: DateRangeField = DateRangeField(verbose_name="Даты")
     single_date: DateField = DateField(null=True, blank=True)
+    date: DateField = DateField(default=BAD_DATE)
     financing_type: CharField = CharField(
         max_length=100,
         choices=FINANCING_TYPE_CHOICES,
@@ -44,7 +46,14 @@ class FieldStudy(CreatedByMixin, Model):
                 # print("we got the same date!")
                 self.single_date = self.dates.lower
                 # Используем тот же день для обеих границ
-                # self.dates = DateRange(self.dates.lower, self.dates.upper, bounds='[]')
+
+        if self.single_date:
+            self.date = self.single_date
+        elif self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.date = self.dates.upper
+            else:
+                self.date = self.dates.upper - timedelta(days=1)
 
         super().save(*args, **kwargs)
 

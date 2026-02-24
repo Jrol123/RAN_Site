@@ -47,7 +47,7 @@ class AuthorForm(ModelForm):
         return True
 
     @property
-    def _is_being_created(self):
+    def _is_being_created(self) -> bool:
         """Впервые ли открыта форма (a. k. a. есть ли данные)"""
         return not (self.request and self.instance.pk)
 
@@ -169,7 +169,7 @@ class AuthorMixin(GenericTabularInline):
 
     classes = ("author-inline",)
 
-    def _has_full_access(self, request, obj):
+    def _has_full_access(self, request, obj) -> bool:
         """Пользователь может редактировать запись полностью"""
         return RLSManagerPermissions.can_edit_object(request.user, obj)
 
@@ -178,10 +178,10 @@ class AuthorMixin(GenericTabularInline):
     ) -> bool:
         return True
 
-    def has_add_permission(self, request, obj=None):
+    def has_add_permission(self, request, obj=None) -> bool:
         return self._has_full_access(request, obj)
 
-    def has_delete_permission(self, request, obj=None):
+    def has_delete_permission(self, request, obj=None) -> bool:
         return self._has_full_access(request, obj)
 
     def get_formset(self, request, obj=None, **kwargs):

@@ -1,10 +1,9 @@
 from django import forms
 from django.contrib import admin
-from django.contrib.admin.widgets import AdminDateWidget
-from django.contrib.postgres.forms import DateRangeField, RangeWidget
 
 from core.abstraction.abstractAdmin import AbstractAdmin
-from core.abstraction.abstractInlines import RLSInlineMixin
+from core.abstraction.abstractForms import DatesFormMixin
+from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
@@ -16,13 +15,12 @@ from core.models import Author
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
-class DateInput(forms.DateInput):
-    input_type = "date"  # Это активирует встроенный в браузер календарь:cite[5]
+# region Inlines
 
 
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
-    extra = 1  # Не показывать лишние пустые формы
+    min_num = 1  # Не показывать лишние пустые формы
     can_delete = False
     # Поля, которые будут отображаться в inline-форме
     fields = ("journal_name", "issue_number", "pages", "doi", "type_journal")
@@ -32,36 +30,41 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
 
 class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
-    extra = 1
+    min_num = 1
     can_delete = False
     fields = ("isbn", "printing", "publisher", "chapter", "has_stamp")
 
     classes = ("monograph-inline",)
 
 
-class FieldResearchReportForm(forms.ModelForm):
-    dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
+class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
 
     class Meta:
         model = FieldResearchReport
-        fields = "__all__"
+        exclude = DatesFormMixin.Meta.exclude
+        widgets = DatesFormMixin.Meta.widgets
 
 
-class FieldResearchReportInline(RLSInlineMixin, admin.StackedInline):
+class FieldResearchReportInline(RLSInlineMixin, DatesInlineMixin, admin.StackedInline):
     model = FieldResearchReport
     form = FieldResearchReportForm
-    extra = 1
+    min_num = 1
     can_delete = False
+
+    fields = ["dates", "place", "place_with_report"]
 
     classes = ("field_research_report-inline",)
 
 
 class CollectionInline(RLSInlineMixin, admin.StackedInline):
     model = Collection
-    extra = 1
+    min_num = 1
     can_delete = False
 
     classes = ("collection-inline",)
+
+
+# endregion
 
 
 @admin.register(Publication)
@@ -95,7 +98,7 @@ class PublicationAdmin(AbstractAdmin):
                 },
             ),
             (
-                "Дополнительная информация",
+                None,
                 {
                     "fields": (
                         "year_publication",
