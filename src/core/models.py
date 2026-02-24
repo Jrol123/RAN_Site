@@ -110,3 +110,55 @@ class Grant(models.Model):
 
     def __str__(self):
         return f"Грант {self.id}"
+
+
+class JournalType(models.Model):
+    id: AutoField = AutoField(primary_key=True)
+    name: CharField = CharField(
+        max_length=50, unique=True, verbose_name="Название типа"
+    )
+    # code: CharField = CharField(max_length=20, unique=True, verbose_name="Код")
+    priority: Uint1Field = Uint1Field(
+        default=10, verbose_name="Приоритет", help_text="меньше = важнее"
+    )
+
+    def __str__(self):
+        return self.name
+
+
+class Quartile(models.Model):
+    journal_type: ForeignKey = ForeignKey(
+        JournalType, on_delete=models.CASCADE, related_name="quartiles"
+    )
+    name: CharField = CharField(max_length=10, verbose_name="Название квартиля")
+    order: Uint1Field = Uint1Field(verbose_name="Порядковый номер")
+
+    class Meta:
+        unique_together = ("journal_type", "name")
+        ordering = ["journal_type", "order"]
+
+    def __str__(self) -> str:
+        return f"{self.name}"
+
+
+class Journal(models.Model):
+
+    name: CharField = CharField(
+        max_length=255, unique=True, verbose_name="Название журнала"
+    )
+    journal_type: ForeignKey = ForeignKey(
+        JournalType, on_delete=models.PROTECT, verbose_name="Тип журнала"
+    )
+    quartile: ForeignKey = ForeignKey(
+        Quartile,
+        on_delete=models.PROTECT,
+        null=True,
+        verbose_name="Квартиль",
+    )
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Журнал"
+        verbose_name_plural = "Журналы"
