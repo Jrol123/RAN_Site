@@ -3,7 +3,13 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-from django.db.models import AutoField, BooleanField, CharField, ForeignKey
+from django.db.models import (
+    AutoField,
+    BooleanField,
+    CharField,
+    ForeignKey,
+    ManyToManyField,
+)
 
 from core.fields import Uint1Field, Uint2Field
 
@@ -121,42 +127,55 @@ class JournalType(models.Model):
     priority: Uint1Field = Uint1Field(
         default=10, verbose_name="Приоритет", help_text="меньше = важнее"
     )
-    
+
     class Meta:
         ordering = ["priority"]
+        verbose_name = "Тип журнала"
+        verbose_name_plural = "типы журналов"
 
     def __str__(self):
         return self.name
 
 
-class Quartile(models.Model):
+class JournalTypeLevel(models.Model):
+    id: AutoField = AutoField(primary_key=True)
     journal_type: ForeignKey = ForeignKey(
-        JournalType, on_delete=models.CASCADE, related_name="quartiles"
+        JournalType, on_delete=models.CASCADE, related_name="levels"
     )
-    name: CharField = CharField(max_length=10, verbose_name="Название квартиля")
+    name: CharField = CharField(max_length=15, verbose_name="Название уровня")
     order: Uint1Field = Uint1Field(verbose_name="Порядковый номер")
 
     class Meta:
         unique_together = ("journal_type", "name")
         ordering = ["journal_type", "order"]
+        verbose_name = "Уровень типов журналов"
+        verbose_name_plural = "Уровни типов журналов"
 
     def __str__(self) -> str:
         return f"{self.name}"
 
 
 class Journal(models.Model):
-
+    id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
-        max_length=255, unique=True, verbose_name="Название журнала"
+        max_length=255,
+        unique=True,
+        verbose_name="Название журнала",
     )
-    journal_type: ForeignKey = ForeignKey(
-        JournalType, on_delete=models.PROTECT, verbose_name="Тип журнала"
+    types: ManyToManyField = ManyToManyField(
+        JournalType,
+        through="JournalTypeAssignment",
+        related_name="journals",
+        # on_delete=models.PROTECT,
+        verbose_name="Типы журнала",
     )
-    quartile: ForeignKey = ForeignKey(
-        Quartile,
-        on_delete=models.PROTECT,
-        null=True,
-        verbose_name="Квартиль",
+    levels: ManyToManyField = ManyToManyField(
+        JournalTypeLevel,
+        related_name="journals",
+        through="JournalTypeAssignment",
+        # on_delete=models.PROTECT,
+        # null=True,
+        verbose_name="Уровень",
     )
 
     def __str__(self):
@@ -165,3 +184,27 @@ class Journal(models.Model):
     class Meta:
         verbose_name = "Журнал"
         verbose_name_plural = "Журналы"
+
+
+class JournalTypeAssignment(models.Model):
+    """Связь журнала с типом и указанием конкретного квартиля."""
+
+    journal: ForeignKey = ForeignKey(
+        Journal, on_delete=models.CASCADE, verbose_name="Журнал"
+    )
+    journal_type: ForeignKey = ForeignKey(
+        JournalType, on_delete=models.CASCADE, verbose_name="Тип"
+    )
+    level: ForeignKey = ForeignKey(
+        JournalTypeLevel,
+        on_delete=models.PROTECT,
+        verbose_name="Уровень",
+    )
+
+    class Meta:
+        unique_together = ("journal", "journal_type")
+        verbose_name = "Назначение типа"
+        verbose_name_plural = "Назначения типов"
+
+    def __str__(self):
+        return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
