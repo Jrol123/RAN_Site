@@ -178,6 +178,19 @@ class Journal(models.Model):
         verbose_name="Уровень",
     )
 
+    def get_primary_type_and_level(self):
+        """Возвращает кортеж (type_name, level_name) для самого приоритетного типа."""
+        assignments = self.journaltypeassignments.select_related(
+            "journal_type", "level"
+        ).order_by("journal_type__priority")
+        if not assignments.exists():
+            return "", ""
+
+        primary = assignments.first()
+        type_name = primary.journal_type.name
+        level_name = primary.level.name if primary.level else ""
+        return type_name, level_name
+
     def __str__(self):
         return self.name
 
@@ -190,10 +203,15 @@ class JournalTypeAssignment(models.Model):
     """Связь журнала с типом и указанием конкретного квартиля."""
 
     journal: ForeignKey = ForeignKey(
-        Journal, on_delete=models.CASCADE, verbose_name="Журнал"
+        Journal,
+        on_delete=models.CASCADE,
+        related_name="journaltypeassignments",
+        verbose_name="Журнал",
     )
     journal_type: ForeignKey = ForeignKey(
-        JournalType, on_delete=models.CASCADE, verbose_name="Тип"
+        JournalType,
+        on_delete=models.CASCADE,
+        verbose_name="Тип",
     )
     level: ForeignKey = ForeignKey(
         JournalTypeLevel,

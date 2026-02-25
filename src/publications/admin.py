@@ -1,5 +1,7 @@
+from dal import autocomplete
 from django import forms
 from django.contrib import admin
+from django.urls.resolvers import URLPattern
 
 from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractForms import DatesFormMixin
@@ -11,19 +13,85 @@ from core.authorAdmin import (
     AuthorWithoutRoleInline,
 )
 from core.models import Author
+from core.views import journal_details
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
 # region Inlines
+class ArticleForm(forms.ModelForm):
+    # journal_type = forms.CharField(
+    #     # label='Тип журнала',
+    #     required=True,
+    #     disabled=True,
+    #     widget=forms.TextInput(attrs={'readonly': 'readonly'})
+    # )
+    # journal_type_level = forms.CharField(
+    #     # label='Квартиль',
+    #     required=True,
+    #     disabled=True,
+    #     widget=forms.TextInput(attrs={'readonly': 'readonly'})
+    # )
+    class Meta:
+        fields = "__all__"
+        widgets = {
+            "journal_type": forms.TextInput(
+                attrs={
+                    "readonly": "readonly",
+                    "id": "id_journal_type",
+                }
+            ),
+            "journal_type_level": forms.TextInput(
+                attrs={
+                    "readonly": "readonly",
+                    "id": "id_journal_type_level",
+                }
+            ),
+            # "journal_type_level": forms.MultipleHiddenInput(
+            #     attrs={
+            #         "readonly": "readonly",
+            #     }
+            # ),
+            # "journal": autocomplete.Select2(
+            #     url="journal-autocomplete",
+            #     attrs={
+            #         "data-minimum-input-length": 2,
+            #         "tags": True,
+            #     },
+            # ),
+            "journal": autocomplete.ModelSelect2(
+                url="journal-autocomplete",  # Имя URL из urls.py
+                # forward=["journal_type"],  # Имя поля, значение которого нужно передать
+                attrs={
+                    "data-allow-clear": "false",
+                    # "id": "id_journal"
+                },
+            ),
+        }
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/publication_article_admin.js",
+        )
 
 
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
+    form = ArticleForm
     min_num = 1  # Не показывать лишние пустые формы
     can_delete = False
     # Поля, которые будут отображаться в inline-форме
-    fields = ("journal_name", "issue_number", "pages", "doi", "type_journal")
+    fields = (
+        "journal",
+        "journal_type",
+        "journal_type_level",
+        "issue_number",
+        "pages",
+        "doi",
+    )
+    # readonly_fields = ["journal_type", "journal_type_level"]
+    autocomplete_fields = ["journal"]
 
     classes = ("article-inline",)
 
@@ -83,6 +151,19 @@ class PublicationAdmin(AbstractAdmin):
         FieldResearchReportInline,
         CollectionInline,
     ]
+
+    # def get_urls(self) -> list[URLPattern]:
+    #     from django.urls import path
+
+    #     urls = super().get_urls()
+    #     custom_urls = [
+    #         path(
+    #             "journal-details/",
+    #             self.admin_site.admin_view(journal_details),
+    #             name="publicationarticle-journal-details",
+    #         ),
+    #     ]
+    #     return custom_urls + urls
 
     def get_fieldsets(self, request, obj=None):
         """Разделяем поля на две группы: до и после инлайна автора"""

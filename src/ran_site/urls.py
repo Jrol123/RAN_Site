@@ -19,9 +19,11 @@ from django.contrib import admin
 from django.urls import path, include
 
 from reports.views import statistics_view
+from core.views import journal_details
 
 urlpatterns = [
     path("admin/statistics/", statistics_view, name="statistics"),
+    path("admin/core/journal-details/<int:journal_id>/", journal_details, name="journal-details"),
     path("core/", include("core.urls")),
     path("admin/", admin.site.urls),
 ]

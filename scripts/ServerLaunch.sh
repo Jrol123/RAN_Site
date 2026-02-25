@@ -13,4 +13,12 @@ python src/manage.py create_department --name "Отд1"
 python src/manage.py create_user -u "U1" -p "123" -d "Отд1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
 python src/manage.py create_user -u "U2" -p "123" -d "Отд1" -f "Балабол" -l "Больницкий" -t "Бедович" -g Ученый "Руководитель грантов" "Руководитель отдела"
 python src/manage.py create_user -u "U3" -p "123" -d "Отд1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
+python src/manage.py create_journal_type --name "Белый список"
+python src/manage.py create_journal_type_level --journal_type "Белый список" -n "1" -o 1
+python src/manage.py create_journal_type_level --journal_type "Белый список" -n "2" -o 2
+python src/manage.py create_journal_type --name "ВАК"
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q1" -o 1
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q2" -o 2
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q3" -o 3
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q4" -o 4
 python -u src/manage.py runserver 0.0.0.0:8000

@@ -1,4 +1,5 @@
 django.jQuery(document).ready(function ($) {
+    //#region: Inlines
     function toggleInlines() {
         var type = $('#id_publication_type').val();
         $('.article-inline').toggle(type === 'article');
@@ -20,4 +21,5 @@ django.jQuery(document).ready(function ($) {
 
     // И при изменении поля type
     $('#id_publication_type').change(toggleInlines);
+    //#endregion: Inlines
 });

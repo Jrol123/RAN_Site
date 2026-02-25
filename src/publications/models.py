@@ -29,7 +29,7 @@ from core.abstraction.abstractModels import (
     date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
-from core.models import Author, Grant
+from core.models import Author, Grant, Journal, JournalType
 from django.db.models import Subquery, OuterRef
 
 
@@ -177,28 +177,38 @@ class AbstractManager(models.Manager):
 
 class Article(models.Model):
     # objects = AbstractManager()
-
-    TYPE_JOURNAL_CHOICES = [
-        ("ВАК", "ВАК"),
-        ("РИНЦ", "РИНЦ"),
-        ("Белый список", "Белый список"),
-        ("Другое", "Другое"),
-    ]
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True, related_name="article"
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="article",
     )
-    journal_name: CharField = CharField(max_length=255, verbose_name="Журнал")
+    # journal: CharField = CharField(
+    #     max_length=255,
+    #     verbose_name="Журнал",
+    # )
+    journal: ForeignKey = ForeignKey(
+        Journal,
+        on_delete=models.PROTECT,
+        verbose_name="Журнал",
+    )
     issue_number = Uint1Field(verbose_name="№ выпуска")
     pages = Uint2Field(verbose_name="Страницы")
     doi: CharField = CharField(
-        max_length=100, blank=True, null=True, verbose_name="ДОИ"
-    )
-    type_journal: CharField = CharField(
-        max_length=20,
-        choices=TYPE_JOURNAL_CHOICES,
+        max_length=100,
         blank=True,
         null=True,
-        verbose_name="Вид журнала",
+        verbose_name="ДОИ",
+    )
+    journal_type: models.ManyToManyField = models.ManyToManyField(
+        "core.JournalType",
+        verbose_name="Типы журнала",
+    )
+    journal_type_level: models.ManyToManyField = models.ManyToManyField(
+        "core.JournalTypeLevel",
+        verbose_name="Уровни типов журнала",
+        help_text="Как квартили у ВАК-а или уровни у белого списка",
+        limit_choices_to={"journal_type": models.F("journal_type")},
     )
 
     @property
@@ -208,6 +218,11 @@ class Article(models.Model):
     class Meta:
         verbose_name = "статья"
         verbose_name_plural = "статьи"
+    # class ReadonlyMeta:
+    #     readonly = [
+    #         "journal_type",
+    #         "journal_type_level",
+    #     ]
 
 
 class Monograph(models.Model):
