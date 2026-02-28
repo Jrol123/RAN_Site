@@ -47,18 +47,6 @@ class ArticleForm(forms.ModelForm):
                     "id": "id_journal_type_level",
                 }
             ),
-            # "journal_type_level": forms.MultipleHiddenInput(
-            #     attrs={
-            #         "readonly": "readonly",
-            #     }
-            # ),
-            # "journal": autocomplete.Select2(
-            #     url="journal-autocomplete",
-            #     attrs={
-            #         "data-minimum-input-length": 2,
-            #         "tags": True,
-            #     },
-            # ),
             "journal": autocomplete.ModelSelect2(
                 url="journal-autocomplete",  # Имя URL из urls.py
                 # forward=["journal_type"],  # Имя поля, значение которого нужно передать
