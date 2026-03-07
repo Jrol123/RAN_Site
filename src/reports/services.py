@@ -27,6 +27,7 @@ from conferences_presentations.models import (
 )
 from reviews.models import QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
+from teaching_activities.models import TeachingActivities
 
 User = get_user_model()
 
@@ -69,7 +70,7 @@ class StatisticsService:
         "current_year": _current_year,
         "quartile": _quartile,
     }
-    # endregion
+    # endregion: Date methods
 
     MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
         {Publication: list(Publication.TYPES.keys())},
@@ -80,6 +81,7 @@ class StatisticsService:
         ScientificWork,
         {QualifyingWork: list(QualifyingWork.TYPES.keys())},
         ScientificGuidance,
+        TeachingActivities,
     ]
 
     @classmethod
@@ -100,7 +102,7 @@ class StatisticsService:
                         main_model,
                         model,
                     )
-                
+
                 qs = main_model.objects.filter(*filters).distinct().select_related()
                 for item in qs:
                     for sub in model[main_model]:
@@ -124,6 +126,7 @@ class StatisticsService:
     @classmethod
     def department_filter(cls, department: Department) -> Q:
         return Q(author__department_at_moment=department)
+
     # endregion
 
     @classmethod
