@@ -1,28 +1,27 @@
 django.jQuery(document).ready(function ($) {
     $(document).ready(function () {
         var journalSelect = $('#id_article-0-journal');
-        var typeField = $('#id_journal_type');
-        var levelField = $('#id_journal_type_level');
-
+        var typeField = $('.field-journal_types > div > div > div');
+        var levelField = $('div.form-row.field-journal_types_levels > div > div.flex-container > div');
         function updateTypeAndLevel(journalId) {
             if (!journalId) {
-                typeField.val('');
-                levelField.val('');
+                typeField.text('');
+                levelField.text('');
                 return;
             }
             // Запрос к серверу за данными журнала
             $.ajax({
                 url: '/admin/core/journal-details/' + journalId + '/',
                 success: function (data) {
-                    var typeIds = Object.keys(data).map(Number);
+                    var types = Object.values(data).map(item => item[0]);
 
                     // Устанавливаем выбранные значения для typeField (работает с multiple select)
-                    typeField.val(typeIds);
+                    typeField.text(types.join(', '));
 
                     // Собираем все уровни (вторые элементы кортежей) в массив строк
-                    var levels = Object.values(data).map(item => item[1]);
+                    var levels = Object.values(data).map(item => item[2]);
                     // typeField.val(data.type_id);
-                    levelField.val(levels);
+                    levelField.text(levels.join(', '));
                 }
             });
         }
@@ -32,9 +31,9 @@ django.jQuery(document).ready(function ($) {
             updateTypeAndLevel(journalId);
         });
 
-        // При загрузке страницы, если журнал уже выбран, заполняем поля
-        if (journalSelect.val()) {
-            updateTypeAndLevel(journalSelect.val());
-        }
+        // // При загрузке страницы, если журнал уже выбран, заполняем поля
+        // if (journalSelect.val()) {
+        //     updateTypeAndLevel(journalSelect.val());
+        // }
     });
 });

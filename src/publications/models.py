@@ -17,6 +17,7 @@ from django.db.models import (
     TextField,
     F,
 )
+from django.utils.html import format_html
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
 
@@ -29,7 +30,14 @@ from core.abstraction.abstractModels import (
     date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
-from core.models import Author, Grant, Journal, JournalType, JournalTypeLevel
+from core.models import (
+    Author,
+    Grant,
+    Journal,
+    JournalType,
+    JournalTypeAssignment,
+    JournalTypeLevel,
+)
 from django.db.models import Subquery, OuterRef
 
 
@@ -210,8 +218,19 @@ class Article(models.Model):
         blank=True,
         verbose_name="Уровни типов журнала",
         help_text="Как квартили у ВАК-а или уровни у белого списка",
-        limit_choices_to={"journal_type": models.F("journal_type")},
     )
+
+    # def formatted_journal_types(self):
+    #     ajt = self.journal_types.all()
+    #     return format_html('<span id="id_journal_type">{}</span>', ', '.join([jt.name for jt in ajt]))
+
+    # formatted_journal_types.short_description = "Типы журнала"
+
+    # def formatted_journal_types_levels(self):
+    #     ajtl = self.journal_types_levels.all()
+    #     return format_html('<span id="id_journal_type_level">{}</span>', ', '.join([jtl.name for jtl in ajtl]))
+
+    # formatted_journal_types_levels.short_description = "Уровни типов журнала"
 
     @property
     def best_type_level(self) -> None | tuple[JournalType, JournalTypeLevel]:
@@ -239,19 +258,39 @@ class Article(models.Model):
         return self.publication.date
 
     def save(self, *args, **kwargs):
-        journal_types: dict[int, tuple[str, int, str]] = (
-            self.journal.get_journal_types()
-        )
-        list_journal_types = []
-        list_journal_types_levels = []
-        for type_id, (type_name, level_id, level_name) in journal_types.items():
-            jt = JournalType.objects.get(pk=type_id)
-            list_journal_types.append(jt)
-            jtl = JournalTypeLevel.objects.get(pk=level_id)
-            list_journal_types_levels.append(jtl)
+        is_new = self.pk is None
+        old_journal_id = None
+        if not is_new:
+            old_journal_id = (
+                Article.objects.filter(pk=self.pk)
+                .values_list("journal__pk", flat=True)
+                .first()
+            )
 
-        self.journal_types.set(list_journal_types)
-        self.journal_types_levels.set(list_journal_types_levels)
+        if not (self.journal and (is_new or old_journal_id != self.journal.pk)):
+            return
+
+        JTA = JournalTypeAssignment.objects.filter(journal=self.journal).values_list(
+            "journal_type", "level"
+        )
+
+        journal_types_ids = [jt[0] for jt in JTA]
+        journal_types_levels_ids = [jt[1] for jt in JTA]
+
+        # journal_types_objs = JournalType.objects.filter(pk__in=journal_types_ids)
+        # journal_types_levels_objs = JournalTypeLevel.objects.filter(pk__in=journal_types_levels_ids)
+
+        self.journal_types.set(journal_types_ids)
+        self.journal_types_levels.set(journal_types_levels_ids)
+
+        print(
+            self.journal_types.all(),
+            journal_types_ids,
+            "------",
+            self.journal_types_levels.all(),
+            journal_types_levels_ids,
+            sep="\n",
+        )
 
         super().save(*args, **kwargs)
 

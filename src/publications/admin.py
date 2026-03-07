@@ -35,18 +35,18 @@ class ArticleForm(forms.ModelForm):
     class Meta:
         fields = "__all__"
         widgets = {
-            "journal_types": autocomplete.Select2Multiple(
-                attrs={
-                    "disabled": "disabled",
-                    "id": "id_journal_type",
-                }
-            ),
-            "journal_types_levels": autocomplete.Select2Multiple(
-                attrs={
-                    "disabled": "disabled",
-                    "id": "id_journal_type_level",
-                }
-            ),
+            # "journal_types": forms.TextInput(
+            #     attrs={
+            #         "disabled": "disabled",
+            #         "id": "id_journal_type",
+            #     }
+            # ),
+            # "journal_types_levels": forms.TextInput(
+            #     attrs={
+            #         "disabled": "disabled",
+            #         "id": "id_journal_type_level",
+            #     }
+            # ),
             "journal": autocomplete.ModelSelect2(
                 url="journal-autocomplete",  # Имя URL из urls.py
                 attrs={
@@ -76,7 +76,7 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
         "pages",
         "doi",
     )
-    # readonly_fields = ["journal_type", "journal_type_level"]
+    readonly_fields = ["journal_types", "journal_types_levels"]
     autocomplete_fields = ["journal"]
 
     classes = ("article-inline",)
