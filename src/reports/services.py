@@ -39,7 +39,7 @@ class StatisticsService:
     Объекты с периодами должны получаться **ПО НАЧАЛЬНОЙ ДАТЕ**
     """
 
-    # region: Date methods
+    # region Date methods
     @staticmethod
     def _current_year(_: Any) -> tuple[str, tuple[date, date]]:
         """
@@ -70,7 +70,7 @@ class StatisticsService:
         "current_year": _current_year,
         "quartile": _quartile,
     }
-    # endregion: Date methods
+    # endregion Date methods
 
     MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
         {Publication: list(Publication.TYPES.keys())},
@@ -114,7 +114,7 @@ class StatisticsService:
                 result.extend(qs)
         return result
 
-    # region: Filters
+    # region Filters
     @classmethod
     def date_filter(cls, dates: tuple[date, date]) -> Q:
         return Q(date__gte=dates[0]) & Q(date__lte=dates[1])
@@ -138,9 +138,9 @@ class StatisticsService:
     ) -> list[Model]:
         filters: list[Q] = []
 
-        # region: Dates assign
+        # region Dates assign
         dates: tuple[date, date] | None = None
-        # region: Outer type check
+        # region Outer type check
         if isinstance(input_dates, str) and input_dates in cls.DATES_PRESETS.keys():
             # `str`
             dates = cls.DATES_PRESETS[input_dates](-1)[
@@ -149,7 +149,7 @@ class StatisticsService:
         elif not isinstance(input_dates, tuple):
             raise ValidationError("Неправильный формат даты")
         # endregion
-        # region: Inner type check
+        # region Inner type check
         if not dates:
             # `tuple`
             if len(input_dates) != 2:
@@ -176,7 +176,7 @@ class StatisticsService:
         filters.append(cls.date_filter(dates))
         # endregion
 
-        # region: User/Department assign
+        # region User/Department assign
         if user is None and department is None:
             raise ValidationError("Укажите пользователя или департамент")
         elif user is not None and department is not None:
