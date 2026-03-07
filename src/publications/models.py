@@ -214,6 +214,27 @@ class Article(models.Model):
     )
 
     @property
+    def best_type_level(self) -> None | tuple[JournalType, JournalTypeLevel]:
+        """
+        Возвращает лучший `JournalType` и `JournalTypeLevel` для текущего объекта,
+        учитывая приоритет типа и порядок уровня.
+
+        Если подходящих уровней нет – возвращает None.
+        """
+        best_id_obj: JournalType | None = self.journal_types.order_by(
+            "priority"
+        ).first()
+        if not best_id_obj:
+            print("None!")
+            return None
+
+        best_level_obj: JournalTypeLevel = self.journal_types_levels.filter(
+            journal_type=best_id_obj
+        ).first()
+
+        return best_id_obj, best_level_obj
+
+    @property
     def date(self) -> DateField:
         return self.publication.date
 
@@ -231,7 +252,7 @@ class Article(models.Model):
 
         self.journal_types.set(list_journal_types)
         self.journal_types_levels.set(list_journal_types_levels)
-        
+
         super().save(*args, **kwargs)
 
     class Meta:
