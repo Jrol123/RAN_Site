@@ -178,18 +178,36 @@ class Journal(models.Model):
         verbose_name="Уровень",
     )
 
+    def get_journal_types(self) -> dict[int, tuple[str, int, str]]:
+        assignments = self.journaltypeassignments.select_related(
+            "journal_type", "level"
+        ).order_by("journal_type__priority")
+        if not assignments.exists():
+            return {}
+
+        types = {}
+        for assignment in assignments:
+            type_id = assignment.journal_type.pk
+            type_name = assignment.journal_type.name
+            level_id = assignment.level.pk
+            level_name = assignment.level.name if assignment.level else ""
+
+            types[type_id] = (type_name, level_id, level_name)
+        return types
+
     def get_primary_type_and_level(self):
         """Возвращает кортеж (type_name, level_name) для самого приоритетного типа."""
         assignments = self.journaltypeassignments.select_related(
             "journal_type", "level"
         ).order_by("journal_type__priority")
         if not assignments.exists():
-            return "", ""
+            return "", "", ""
 
         primary = assignments.first()
+        type_id = primary.journal_type.pk
         type_name = primary.journal_type.name
         level_name = primary.level.name if primary.level else ""
-        return type_name, level_name
+        return type_id, type_name, level_name
 
     def __str__(self):
         return self.name

@@ -35,24 +35,22 @@ class ArticleForm(forms.ModelForm):
     class Meta:
         fields = "__all__"
         widgets = {
-            "journal_type": forms.TextInput(
+            "journal_types": autocomplete.Select2Multiple(
                 attrs={
-                    "readonly": "readonly",
+                    "disabled": "disabled",
                     "id": "id_journal_type",
                 }
             ),
-            "journal_type_level": forms.TextInput(
+            "journal_types_levels": autocomplete.Select2Multiple(
                 attrs={
-                    "readonly": "readonly",
+                    "disabled": "disabled",
                     "id": "id_journal_type_level",
                 }
             ),
             "journal": autocomplete.ModelSelect2(
                 url="journal-autocomplete",  # Имя URL из urls.py
-                # forward=["journal_type"],  # Имя поля, значение которого нужно передать
                 attrs={
                     "data-allow-clear": "false",
-                    # "id": "id_journal"
                 },
             ),
         }
@@ -72,8 +70,8 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
     # Поля, которые будут отображаться в inline-форме
     fields = (
         "journal",
-        "journal_type",
-        "journal_type_level",
+        "journal_types",
+        "journal_types_levels",
         "issue_number",
         "pages",
         "doi",

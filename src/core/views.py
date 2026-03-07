@@ -44,17 +44,15 @@ class JournalAutocomplete(autocomplete.Select2QuerySetView):
 def journal_details(request, journal_id) -> JsonResponse:
     try:
         journal = Journal.objects.get(pk=journal_id)
-        type_name, level_name = journal.get_primary_type_and_level()
-        return JsonResponse(
-            {
-                "type": type_name,
-                "level": level_name,
-            }
-        )
+        journal_types = journal.get_journal_types()
+        # type_id, type_name, level_name = journal.get_primary_type_and_level()
+        return JsonResponse(journal_types)
     except Journal.DoesNotExist:
         return JsonResponse(
             {
                 "type": "",
+                "type_id": "",
+                "level_id": "",
                 "level": "",
             }
         )

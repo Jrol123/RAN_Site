@@ -29,7 +29,7 @@ from core.abstraction.abstractModels import (
     date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
-from core.models import Author, Grant, Journal, JournalType
+from core.models import Author, Grant, Journal, JournalType, JournalTypeLevel
 from django.db.models import Subquery, OuterRef
 
 
@@ -200,12 +200,14 @@ class Article(models.Model):
         null=True,
         verbose_name="ДОИ",
     )
-    journal_type: models.ManyToManyField = models.ManyToManyField(
+    journal_types: models.ManyToManyField = models.ManyToManyField(
         "core.JournalType",
+        blank=True,
         verbose_name="Типы журнала",
     )
-    journal_type_level: models.ManyToManyField = models.ManyToManyField(
+    journal_types_levels: models.ManyToManyField = models.ManyToManyField(
         "core.JournalTypeLevel",
+        blank=True,
         verbose_name="Уровни типов журнала",
         help_text="Как квартили у ВАК-а или уровни у белого списка",
         limit_choices_to={"journal_type": models.F("journal_type")},
@@ -215,9 +217,27 @@ class Article(models.Model):
     def date(self) -> DateField:
         return self.publication.date
 
+    def save(self, *args, **kwargs):
+        journal_types: dict[int, tuple[str, int, str]] = (
+            self.journal.get_journal_types()
+        )
+        list_journal_types = []
+        list_journal_types_levels = []
+        for type_id, (type_name, level_id, level_name) in journal_types.items():
+            jt = JournalType.objects.get(pk=type_id)
+            list_journal_types.append(jt)
+            jtl = JournalTypeLevel.objects.get(pk=level_id)
+            list_journal_types_levels.append(jtl)
+
+        self.journal_types.set(list_journal_types)
+        self.journal_types_levels.set(list_journal_types_levels)
+        
+        super().save(*args, **kwargs)
+
     class Meta:
         verbose_name = "статья"
         verbose_name_plural = "статьи"
+
     # class ReadonlyMeta:
     #     readonly = [
     #         "journal_type",

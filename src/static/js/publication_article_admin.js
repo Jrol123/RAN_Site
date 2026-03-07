@@ -14,8 +14,15 @@ django.jQuery(document).ready(function ($) {
             $.ajax({
                 url: '/admin/core/journal-details/' + journalId + '/',
                 success: function (data) {
-                    typeField.val(data.type);
-                    levelField.val(data.level);
+                    var typeIds = Object.keys(data).map(Number);
+
+                    // Устанавливаем выбранные значения для typeField (работает с multiple select)
+                    typeField.val(typeIds);
+
+                    // Собираем все уровни (вторые элементы кортежей) в массив строк
+                    var levels = Object.values(data).map(item => item[1]);
+                    // typeField.val(data.type_id);
+                    levelField.val(levels);
                 }
             });
         }
