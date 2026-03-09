@@ -18,17 +18,17 @@ django.jQuery(document).ready(function ($) {
     toggleInlines($('#id_publication_type').val());
     //#endregion Inlines
     //#region FieldResearchTripInline
-    function hideFieldResearchTripFields(type) {
+    function hideDefaultTimeFields(type) {
         var is_frt = type === "field_research_report";
         $('.field-quarter_publication').toggle(!is_frt);
         $('.field-year_publication').toggle(!is_frt);
     }
 
-    hideFieldResearchTripFields($('#id_publication_type').val());
+    hideDefaultTimeFields($('#id_publication_type').val());
     //#endregion MonographInline
     $('#id_publication_type').on("change", function () {
         var type = $(this).val();
         toggleInlines(type);
-        hideFieldResearchTripFields(type);
+        hideDefaultTimeFields(type);
     });
 });
