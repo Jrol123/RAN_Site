@@ -10,6 +10,7 @@ from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
     AuthorInline,
+    AuthorWithoutAffiliationInline,
     AuthorWithoutRoleInline,
 )
 from core.models import Author
@@ -105,8 +106,9 @@ class PublicationAdmin(AbstractAdmin):
 
     inlines = [
         AuthorWithoutRoleInline,
+        AuthorWithoutAffiliationInline,
         AuthorOnlyInline,
-        AuthorInline,
+        # AuthorInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
@@ -215,7 +217,7 @@ class PublicationAdmin(AbstractAdmin):
                         and obj.publication_type in ("collection", "article")
                     )
                     or (
-                        isinstance(inline, AuthorInline)
+                        isinstance(inline, AuthorWithoutAffiliationInline)
                         and obj.publication_type == "monograph"
                     )
                     or (
@@ -256,7 +258,7 @@ class PublicationAdmin(AbstractAdmin):
                         and publication_type in ("collection", "article")
                     )
                     or (
-                        isinstance(inline, AuthorInline)
+                        isinstance(inline, AuthorWithoutAffiliationInline)
                         and publication_type == "monograph"
                     )
                     or (
