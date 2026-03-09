@@ -1,7 +1,6 @@
 django.jQuery(document).ready(function ($) {
-    //#region: Inlines
-    function toggleInlines() {
-        var type = $('#id_publication_type').val();
+    //#region Inlines
+    function toggleInlines(type) {
         $('.article-inline').toggle(type === 'article');
 
         $('.monograph-inline').toggle(type === 'monograph');
@@ -16,10 +15,20 @@ django.jQuery(document).ready(function ($) {
         $('.author_no_role-inline').toggle(['collection', 'article'].includes(type));
     }
 
-    // Вызываем при загрузке страницы
-    toggleInlines();
+    toggleInlines($('#id_publication_type').val());
+    //#endregion Inlines
+    //#region FieldResearchTripInline
+    function hideFieldResearchTripFields(type) {
+        var is_frt = type === "field_research_report";
+        $('.field-quarter_publication').toggle(!is_frt);
+        $('.field-year_publication').toggle(!is_frt);
+    }
 
-    // И при изменении поля type
-    $('#id_publication_type').change(toggleInlines);
-    //#endregion: Inlines
+    hideFieldResearchTripFields($('#id_publication_type').val());
+    //#endregion MonographInline
+    $('#id_publication_type').on("change", function () {
+        var type = $(this).val();
+        toggleInlines(type);
+        hideFieldResearchTripFields(type);
+    });
 });
