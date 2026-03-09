@@ -20,33 +20,9 @@ from .models import Article, Collection, FieldResearchReport, Monograph, Publica
 
 # region Inlines
 class ArticleForm(forms.ModelForm):
-    # journal_type = forms.CharField(
-    #     # label='Тип журнала',
-    #     required=True,
-    #     disabled=True,
-    #     widget=forms.TextInput(attrs={'readonly': 'readonly'})
-    # )
-    # journal_type_level = forms.CharField(
-    #     # label='Квартиль',
-    #     required=True,
-    #     disabled=True,
-    #     widget=forms.TextInput(attrs={'readonly': 'readonly'})
-    # )
     class Meta:
         fields = "__all__"
         widgets = {
-            # "journal_types": forms.TextInput(
-            #     attrs={
-            #         "disabled": "disabled",
-            #         "id": "id_journal_type",
-            #     }
-            # ),
-            # "journal_types_levels": forms.TextInput(
-            #     attrs={
-            #         "disabled": "disabled",
-            #         "id": "id_journal_type_level",
-            #     }
-            # ),
             "journal": autocomplete.ModelSelect2(
                 url="journal-autocomplete",  # Имя URL из urls.py
                 attrs={
@@ -65,9 +41,8 @@ class ArticleForm(forms.ModelForm):
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
     form = ArticleForm
-    min_num = 1  # Не показывать лишние пустые формы
+    min_num = 1
     can_delete = False
-    # Поля, которые будут отображаться в inline-форме
     fields = (
         "journal",
         "journal_types",
@@ -86,7 +61,7 @@ class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
     min_num = 1
     can_delete = False
-    fields = ("isbn", "printing", "publisher", "chapter", "has_stamp")
+    fields = ("isbn", "printing", "publisher", "chapter", "is_scientific", "has_stamp")
 
     classes = ("monograph-inline",)
 

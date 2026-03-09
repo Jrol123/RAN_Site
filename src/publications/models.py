@@ -321,8 +321,11 @@ class Monograph(models.Model):
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
     publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
     chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
+    is_scientific: BooleanField = BooleanField(
+        verbose_name="Является научной монографией"
+    )
     has_stamp: BooleanField = BooleanField(
-        blank=True, null=True, verbose_name="Наличие грифа"
+        verbose_name="Имеет гриф Вашего института"
     )
 
     @property
