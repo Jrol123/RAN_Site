@@ -2,3 +2,4 @@
 # poetry.lock
 .vscode
 .mypy_cache
+/ollama
