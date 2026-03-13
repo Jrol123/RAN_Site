@@ -9,13 +9,17 @@ license = "MIT"
 python = "^3.11"
 Django = "^5.2"
 python-dotenv = "^1.2.1"
-django-admin-autoregister = "^1.1.0"
 django-jsonform = "^2.23.2"
 django-polymorphic = "^4.4.1"
-psycopg2 = {version = "^2.9.11", extras = ["database", "postgresql"]}
+psycopg2 = { version = "^2.9.11", extras = ["database", "postgresql"] }
 docxtpl = "^0.20.2"
+django-autocomplete-light = "^3.12.1"
+langchain-ollama = { version = "^1.0.1", extras = ["llm"] }
+langchain = "^1.2.12"
+pydantic = "^2.12.5"
 
 [tool.poetry.group.dev.dependencies]
+django-admin-autoregister = "^1.1.0"
 black = "^24.0"
 flake8 = "^6.1"
 django-debug-toolbar = "^4.1"
