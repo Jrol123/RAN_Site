@@ -3,7 +3,7 @@ name = "ran_site"
 version = "0.8.0"
 description = "Site for scientists of IHAEFE"
 authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
-license = "MIT"
+# license = "MIT"
 
 [tool.poetry.dependencies]
 python = "~3.11"
