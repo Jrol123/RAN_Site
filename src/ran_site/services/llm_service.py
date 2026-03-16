@@ -111,6 +111,36 @@ response1 = agent.invoke(
 
 print(response1)
 
+# config2 = {"configurable": {"thread_id": "2"}}
+
+# response2 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "What's the content of my previous message?"}]},
+#     config=config2,
+#     context=Context(user_id="2"),
+#     # version="v2",
+# )
+
+# print(response2)
+
+
+response1 = agent.invoke(
+    {"messages": [{"role": "user", "content": "Thanks! You're very helpful!"}]},
+    config=config,
+    context=Context(user_id="1"),
+    # version="v2",
+)
+
+print(response1)
+
+# response1 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "What's the content of my previous message?"}]},
+#     config=config,
+#     context=Context(user_id="1"),
+#     # version="v2",
+# )
+
+# print(response1)
+
 # Get tools and args
 # response['messages'][-1].content
 
