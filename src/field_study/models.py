@@ -58,8 +58,8 @@ class FieldStudy(GenericReportItemMixin,CreatedByMixin, Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = "полевое исследование"
-        verbose_name_plural = "полевые исследования"
+        verbose_name = "Полевое исследование"
+        verbose_name_plural = "Полевые исследования"
         constraints = [
             CheckConstraint(
                 check=Q(

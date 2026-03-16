@@ -1,5 +1,7 @@
+from dal import autocomplete
 from django import forms
 from django.contrib import admin
+from django.urls.resolvers import URLPattern
 
 from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractForms import DatesFormMixin
@@ -8,22 +10,50 @@ from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
     AuthorInline,
+    AuthorWithoutAffiliationInline,
     AuthorWithoutRoleInline,
 )
 from core.models import Author
+from core.views import journal_details
 
 from .models import Article, Collection, FieldResearchReport, Monograph, Publication
 
 
 # region Inlines
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        fields = "__all__"
+        widgets = {
+            "journal": autocomplete.ModelSelect2(
+                url="journal-autocomplete",  # Имя URL из urls.py
+                attrs={
+                    "data-allow-clear": "false",
+                },
+            ),
+        }
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/publication_article_admin.js",
+        )
 
 
 class ArticleInline(RLSInlineMixin, admin.StackedInline):
     model = Article
-    min_num = 1  # Не показывать лишние пустые формы
+    form = ArticleForm
+    min_num = 1
     can_delete = False
-    # Поля, которые будут отображаться в inline-форме
-    fields = ("journal_name", "issue_number", "pages", "doi", "type_journal")
+    fields = (
+        "journal",
+        "journal_types",
+        "journal_types_levels",
+        "issue_number",
+        "pages",
+        "doi",
+    )
+    readonly_fields = ["journal_types", "journal_types_levels"]
+    autocomplete_fields = ["journal"]
 
     classes = ("article-inline",)
 
@@ -32,7 +62,7 @@ class MonographInline(RLSInlineMixin, admin.StackedInline):
     model = Monograph
     min_num = 1
     can_delete = False
-    fields = ("isbn", "printing", "publisher", "chapter", "has_stamp")
+    fields = ("isbn", "printing", "publisher", "chapter", "is_scientific", "has_stamp")
 
     classes = ("monograph-inline",)
 
@@ -76,13 +106,27 @@ class PublicationAdmin(AbstractAdmin):
 
     inlines = [
         AuthorWithoutRoleInline,
+        AuthorWithoutAffiliationInline,
         AuthorOnlyInline,
-        AuthorInline,
+        # AuthorInline,
         ArticleInline,
         MonographInline,
         FieldResearchReportInline,
         CollectionInline,
     ]
+
+    # def get_urls(self) -> list[URLPattern]:
+    #     from django.urls import path
+
+    #     urls = super().get_urls()
+    #     custom_urls = [
+    #         path(
+    #             "journal-details/",
+    #             self.admin_site.admin_view(journal_details),
+    #             name="publicationarticle-journal-details",
+    #         ),
+    #     ]
+    #     return custom_urls + urls
 
     def get_fieldsets(self, request, obj=None):
         """Разделяем поля на две группы: до и после инлайна автора"""
@@ -173,7 +217,7 @@ class PublicationAdmin(AbstractAdmin):
                         and obj.publication_type in ("collection", "article")
                     )
                     or (
-                        isinstance(inline, AuthorInline)
+                        isinstance(inline, AuthorWithoutAffiliationInline)
                         and obj.publication_type == "monograph"
                     )
                     or (
@@ -214,7 +258,7 @@ class PublicationAdmin(AbstractAdmin):
                         and publication_type in ("collection", "article")
                     )
                     or (
-                        isinstance(inline, AuthorInline)
+                        isinstance(inline, AuthorWithoutAffiliationInline)
                         and publication_type == "monograph"
                     )
                     or (

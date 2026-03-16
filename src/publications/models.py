@@ -17,6 +17,7 @@ from django.db.models import (
     TextField,
     F,
 )
+from django.utils.html import format_html
 from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
 
@@ -29,7 +30,14 @@ from core.abstraction.abstractModels import (
     date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
-from core.models import Author, Grant
+from core.models import (
+    Author,
+    Grant,
+    Journal,
+    JournalType,
+    JournalTypeAssignment,
+    JournalTypeLevel,
+)
 from django.db.models import Subquery, OuterRef
 
 
@@ -136,7 +144,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         verbose_name_plural = "публикации"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     publication_type__in=[
                         "article",
                         "monograph",
@@ -147,15 +155,18 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
                 name="PublicationTypeCheck",
             ),
             models.CheckConstraint(
-                name="QuartalCheck",
-                check=~models.Q(publication_type__in=["field_research_report"])
-                | models.Q(quarter_publication__gte=1)
-                & models.Q(quarter_publication__lte=4),
+                name="QuartileCheck",
+                condition=models.Q(publication_type__in=["field_research_report"])
+                | (
+                    ~models.Q(quarter_publication=None)
+                    & models.Q(quarter_publication__gte=1)
+                    & models.Q(quarter_publication__lte=4)
+                ),
                 violation_error_message="Квартал публикации должен быть между 1 и 4",
             ),
             models.CheckConstraint(
                 name="YearCheck",
-                check=~models.Q(publication_type__in=["field_research_report"])
+                condition=models.Q(publication_type__in=["field_research_report"])
                 | ~models.Q(year_publication=None),
                 violation_error_message="Укажите год публикации",
             ),
@@ -177,37 +188,124 @@ class AbstractManager(models.Manager):
 
 class Article(models.Model):
     # objects = AbstractManager()
-
-    TYPE_JOURNAL_CHOICES = [
-        ("ВАК", "ВАК"),
-        ("РИНЦ", "РИНЦ"),
-        ("Белый список", "Белый список"),
-        ("Другое", "Другое"),
-    ]
     publication: OneToOneField = OneToOneField(
-        Publication, on_delete=models.CASCADE, primary_key=True, related_name="article"
+        Publication,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="article",
     )
-    journal_name: CharField = CharField(max_length=255, verbose_name="Журнал")
+    # journal: CharField = CharField(
+    #     max_length=255,
+    #     verbose_name="Журнал",
+    # )
+    journal: ForeignKey = ForeignKey(
+        Journal,
+        on_delete=models.PROTECT,
+        verbose_name="Журнал",
+    )
     issue_number = Uint1Field(verbose_name="№ выпуска")
     pages = Uint2Field(verbose_name="Страницы")
     doi: CharField = CharField(
-        max_length=100, blank=True, null=True, verbose_name="ДОИ"
-    )
-    type_journal: CharField = CharField(
-        max_length=20,
-        choices=TYPE_JOURNAL_CHOICES,
+        max_length=100,
         blank=True,
         null=True,
-        verbose_name="Вид журнала",
+        verbose_name="ДОИ",
     )
+    journal_types: models.ManyToManyField = models.ManyToManyField(
+        "core.JournalType",
+        blank=True,
+        verbose_name="Типы журнала",
+    )
+    journal_types_levels: models.ManyToManyField = models.ManyToManyField(
+        "core.JournalTypeLevel",
+        blank=True,
+        verbose_name="Уровни типов журнала",
+        help_text="Как квартили у ВАК-а или уровни у белого списка",
+    )
+
+    # def formatted_journal_types(self):
+    #     ajt = self.journal_types.all()
+    #     return format_html('<span id="id_journal_type">{}</span>', ', '.join([jt.name for jt in ajt]))
+
+    # formatted_journal_types.short_description = "Типы журнала"
+
+    # def formatted_journal_types_levels(self):
+    #     ajtl = self.journal_types_levels.all()
+    #     return format_html('<span id="id_journal_type_level">{}</span>', ', '.join([jtl.name for jtl in ajtl]))
+
+    # formatted_journal_types_levels.short_description = "Уровни типов журнала"
+
+    @property
+    def best_type_level(self) -> None | tuple[JournalType, JournalTypeLevel]:
+        """
+        Возвращает лучший `JournalType` и `JournalTypeLevel` для текущего объекта,
+        учитывая приоритет типа и порядок уровня.
+
+        Если подходящих уровней нет – возвращает None.
+        """
+        best_id_obj: JournalType | None = self.journal_types.order_by(
+            "priority"
+        ).first()
+        if not best_id_obj:
+            print("None!")
+            return None
+
+        best_level_obj: JournalTypeLevel = self.journal_types_levels.filter(
+            journal_type=best_id_obj
+        ).first()
+
+        return best_id_obj, best_level_obj
 
     @property
     def date(self) -> DateField:
         return self.publication.date
 
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        old_journal_id = None
+        if not is_new:
+            old_journal_id = (
+                Article.objects.filter(pk=self.pk)
+                .values_list("journal__pk", flat=True)
+                .first()
+            )
+
+        if not (self.journal and (is_new or old_journal_id != self.journal.pk)):
+            return
+
+        JTA = JournalTypeAssignment.objects.filter(journal=self.journal).values_list(
+            "journal_type", "level"
+        )
+
+        journal_types_ids = [jt[0] for jt in JTA]
+        journal_types_levels_ids = [jt[1] for jt in JTA]
+
+        # journal_types_objs = JournalType.objects.filter(pk__in=journal_types_ids)
+        # journal_types_levels_objs = JournalTypeLevel.objects.filter(pk__in=journal_types_levels_ids)
+
+        self.journal_types.set(journal_types_ids)
+        self.journal_types_levels.set(journal_types_levels_ids)
+
+        print(
+            self.journal_types.all(),
+            journal_types_ids,
+            "------",
+            self.journal_types_levels.all(),
+            journal_types_levels_ids,
+            sep="\n",
+        )
+
+        super().save(*args, **kwargs)
+
     class Meta:
         verbose_name = "статья"
         verbose_name_plural = "статьи"
+
+    # class ReadonlyMeta:
+    #     readonly = [
+    #         "journal_type",
+    #         "journal_type_level",
+    #     ]
 
 
 class Monograph(models.Model):
@@ -223,8 +321,11 @@ class Monograph(models.Model):
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
     publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
     chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
+    is_scientific: BooleanField = BooleanField(
+        verbose_name="Является научной монографией"
+    )
     has_stamp: BooleanField = BooleanField(
-        blank=True, null=True, verbose_name="Наличие грифа"
+        verbose_name="Имеет гриф Вашего института"
     )
 
     @property

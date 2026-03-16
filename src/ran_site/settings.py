@@ -42,6 +42,8 @@ ALLOWED_HOSTS = getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1").split(",")
 INSTALLED_APPS = [
     "polymorphic",
     "users",
+    "dal",
+    "dal_select2",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -58,11 +60,11 @@ INSTALLED_APPS = [
     "field_study",
     "expertise",
     "reports",
-    "admin_autoregister",
+    # "admin_autoregister",
     "django_jsonform",
 ]
 
-ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
+# ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
 
 AUTH_USER_MODEL = "users.CustomUser"
 
