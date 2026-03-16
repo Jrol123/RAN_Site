@@ -60,11 +60,11 @@ INSTALLED_APPS = [
     "field_study",
     "expertise",
     "reports",
-    "admin_autoregister",
+    # "admin_autoregister",
     "django_jsonform",
 ]
 
-ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
+# ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True
 
 AUTH_USER_MODEL = "users.CustomUser"
 

@@ -144,7 +144,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         verbose_name_plural = "публикации"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     publication_type__in=[
                         "article",
                         "monograph",
@@ -155,15 +155,18 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
                 name="PublicationTypeCheck",
             ),
             models.CheckConstraint(
-                name="QuartalCheck",
-                check=~models.Q(publication_type__in=["field_research_report"])
-                | models.Q(quarter_publication__gte=1)
-                & models.Q(quarter_publication__lte=4),
+                name="QuartileCheck",
+                condition=models.Q(publication_type__in=["field_research_report"])
+                | (
+                    ~models.Q(quarter_publication=None)
+                    & models.Q(quarter_publication__gte=1)
+                    & models.Q(quarter_publication__lte=4)
+                ),
                 violation_error_message="Квартал публикации должен быть между 1 и 4",
             ),
             models.CheckConstraint(
                 name="YearCheck",
-                check=~models.Q(publication_type__in=["field_research_report"])
+                condition=models.Q(publication_type__in=["field_research_report"])
                 | ~models.Q(year_publication=None),
                 violation_error_message="Укажите год публикации",
             ),
@@ -318,8 +321,11 @@ class Monograph(models.Model):
     printing = Uint2Field(blank=True, null=True, verbose_name="Тираж")
     publisher: CharField = CharField(max_length=100, verbose_name="Издатель")
     chapter: TextField = TextField(blank=True, null=True, verbose_name="Раздел")
+    is_scientific: BooleanField = BooleanField(
+        verbose_name="Является научной монографией"
+    )
     has_stamp: BooleanField = BooleanField(
-        blank=True, null=True, verbose_name="Наличие грифа"
+        verbose_name="Имеет гриф Вашего института"
     )
 
     @property

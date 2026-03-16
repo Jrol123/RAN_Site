@@ -1,11 +1,26 @@
 services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ran_site-llm
+    volumes:
+      - ./ollama:/root/.ollama
+    ports:
+      - 11434:11434
+    environment:
+      OLLAMA_KEEP_ALIVE: -1
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+    env_file:
+      - .env
+    runtime: nvidia
+    restart: unless-stopped
+  
   db:
     build:
       context: .
       dockerfile: Dockerfile.postgres
     container_name: ran_site-db
     # image: postgres
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${DATABASE_NAME}
       POSTGRES_USER: ${DATABASE_USERNAME}
@@ -19,11 +34,11 @@ services:
     # command: psql -U ${DATABASE_USERNAME} -d ${DATABASE_NAME} -c "CREATE EXTENSION uint;"
 
   web:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile.python
     container_name: ran_site-web
-    restart: always
+    restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
@@ -48,5 +63,4 @@ services:
     # command: /bin/sh ./scripts/ServerLaunch.sh
     # command: sh -c ServerLaunch.sh && exec "$@"
 volumes:
-    db:
-    # django_data:
+  db: # django_data:
