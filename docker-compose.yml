@@ -1,6 +1,8 @@
 services:
-  ollama:
-    image: ollama/ollama:latest
+  llm:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
     container_name: ran_site-llm
     volumes:
       - ./ollama:/root/.ollama
@@ -13,6 +15,7 @@ services:
       - .env
     runtime: nvidia
     restart: unless-stopped
+    # command: run ${OLLAMA_MODEL}
   
   db:
     build:
