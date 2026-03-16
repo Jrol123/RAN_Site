@@ -1,12 +1,12 @@
 [tool.poetry]
 name = "ran_site"
-version = "0.3.5"
-description = "Inside-site for IHAEFE"
+version = "0.8.0"
+description = "Site for scientists of IHAEFE"
 authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
 license = "MIT"
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "~3.11"
 Django = "^5.2"
 python-dotenv = "^1.2.1"
 django-jsonform = "^2.23.2"
