@@ -3,7 +3,13 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-from django.db.models import AutoField, BooleanField, CharField, ForeignKey
+from django.db.models import (
+    AutoField,
+    BooleanField,
+    CharField,
+    ForeignKey,
+    ManyToManyField,
+)
 
 from core.fields import Uint1Field, Uint2Field
 
@@ -16,8 +22,8 @@ class Department(models.Model):
     )
 
     class Meta:
-        verbose_name = "Департамент"
-        verbose_name_plural = "Департаменты"
+        verbose_name = "Отдел"
+        verbose_name_plural = "Отделы"
 
     def __str__(self):
         return f"{self.name}"
@@ -41,8 +47,8 @@ class Author(models.Model):
         # to_field="name",
         on_delete=models.CASCADE,
         related_name="author",
-        verbose_name="Департамент",
-        help_text="Департамент, в котором автор был на момент работы",
+        verbose_name="Отдел",
+        help_text="Отдел, в котором автор был на момент работы",
     )
     int_affiliation: Uint1Field = Uint1Field(
         default=1, verbose_name="Количество аффиляций"
@@ -110,3 +116,131 @@ class Grant(models.Model):
 
     def __str__(self):
         return f"Грант {self.id}"
+
+
+class JournalType(models.Model):
+    id: AutoField = AutoField(primary_key=True)
+    name: CharField = CharField(
+        max_length=50, unique=True, verbose_name="Название типа"
+    )
+    # code: CharField = CharField(max_length=20, unique=True, verbose_name="Код")
+    priority: Uint1Field = Uint1Field(
+        default=10, verbose_name="Приоритет", help_text="меньше = важнее"
+    )
+
+    class Meta:
+        ordering = ["priority"]
+        verbose_name = "Тип журнала"
+        verbose_name_plural = "типы журналов"
+
+    def __str__(self):
+        return self.name
+
+
+class JournalTypeLevel(models.Model):
+    id: AutoField = AutoField(primary_key=True)
+    journal_type: ForeignKey = ForeignKey(
+        JournalType, on_delete=models.CASCADE, related_name="levels"
+    )
+    name: CharField = CharField(max_length=15, verbose_name="Название уровня")
+    order: Uint1Field = Uint1Field(verbose_name="Порядковый номер")
+
+    class Meta:
+        unique_together = ("journal_type", "name")
+        ordering = ["journal_type", "order"]
+        verbose_name = "Уровень типов журналов"
+        verbose_name_plural = "Уровни типов журналов"
+
+    def __str__(self) -> str:
+        return f"{self.name}"
+
+
+class Journal(models.Model):
+    id: AutoField = AutoField(primary_key=True)
+    name: CharField = CharField(
+        max_length=255,
+        unique=True,
+        verbose_name="Название журнала",
+    )
+    types: ManyToManyField = ManyToManyField(
+        JournalType,
+        through="JournalTypeAssignment",
+        related_name="journals",
+        # on_delete=models.PROTECT,
+        verbose_name="Типы журнала",
+    )
+    levels: ManyToManyField = ManyToManyField(
+        JournalTypeLevel,
+        related_name="journals",
+        through="JournalTypeAssignment",
+        # on_delete=models.PROTECT,
+        # null=True,
+        verbose_name="Уровень",
+    )
+
+    def get_journal_types(self) -> dict[int, tuple[str, int, str]]:
+        assignments = self.journaltypeassignments.select_related(
+            "journal_type", "level"
+        ).order_by("journal_type__priority")
+        if not assignments.exists():
+            return {}
+
+        types = {}
+        for assignment in assignments:
+            type_id = assignment.journal_type.pk
+            type_name = assignment.journal_type.name
+            level_id = assignment.level.pk
+            level_name = assignment.level.name if assignment.level else ""
+
+            types[type_id] = (type_name, level_id, level_name)
+        return types
+
+    def get_primary_type_and_level(self):
+        """Возвращает кортеж (type_name, level_name) для самого приоритетного типа."""
+        assignments = self.journaltypeassignments.select_related(
+            "journal_type", "level"
+        ).order_by("journal_type__priority")
+        if not assignments.exists():
+            return "", "", ""
+
+        primary = assignments.first()
+        type_id = primary.journal_type.pk
+        type_name = primary.journal_type.name
+        level_name = primary.level.name if primary.level else ""
+        return type_id, type_name, level_name
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = "Журнал"
+        verbose_name_plural = "Журналы"
+
+
+class JournalTypeAssignment(models.Model):
+    """Связь журнала с типом и указанием конкретного квартиля."""
+
+    journal: ForeignKey = ForeignKey(
+        Journal,
+        on_delete=models.CASCADE,
+        related_name="journaltypeassignments",
+        verbose_name="Журнал",
+    )
+    journal_type: ForeignKey = ForeignKey(
+        JournalType,
+        on_delete=models.CASCADE,
+        verbose_name="Тип",
+    )
+    level: ForeignKey = ForeignKey(
+        JournalTypeLevel,
+        on_delete=models.PROTECT,
+        verbose_name="Уровень",
+    )
+
+    class Meta:
+        unique_together = ("journal", "journal_type")
+        verbose_name = "Назначение типа"
+        verbose_name_plural = "Назначения типов"
+
+    def __str__(self):
+        return f"{self.journal.name} – {self.journal_type.name} ({self.level})"

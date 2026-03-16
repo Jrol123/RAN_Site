@@ -9,8 +9,16 @@ python src/manage.py create_persmission_groups
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
 python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
 python src/manage.py create_user --super -u "${SUPERUSER_S_USERNAME}" -p "${SUPERUSER_S_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_S_FIRSTNAME}" -l "${SUPERUSER_S_LASTNAME}" -t "${SUPERUSER_S_PATRONYMIC}"
-python src/manage.py create_department --name "Деп1"
-python src/manage.py create_user -u "U1" -p "123" -d "Деп1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
-python src/manage.py create_user -u "U2" -p "123" -d "Деп1" -f "Балабол" -l "Больницкий" -t "Бедович" -g Ученый "Руководитель грантов" "Руководитель департамента"
-python src/manage.py create_user -u "U3" -p "123" -d "Деп1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
+python src/manage.py create_department --name "Отд1"
+python src/manage.py create_user -u "U1" -p "123" -d "Отд1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
+python src/manage.py create_user -u "U2" -p "123" -d "Отд1" -f "Балабол" -l "Больницкий" -t "Бедович" -g Ученый "Руководитель грантов" "Руководитель отдела"
+python src/manage.py create_user -u "U3" -p "123" -d "Отд1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
+python src/manage.py create_journal_type --name "Белый список"
+python src/manage.py create_journal_type_level --journal_type "Белый список" -n "1" -o 1
+python src/manage.py create_journal_type_level --journal_type "Белый список" -n "2" -o 2
+python src/manage.py create_journal_type --name "ВАК"
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q1" -o 1
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q2" -o 2
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q3" -o 3
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q4" -o 4
 python -u src/manage.py runserver 0.0.0.0:8000

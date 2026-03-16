@@ -30,9 +30,11 @@ class Command(BaseCommand):
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
                 "core.author:*",
-                "users.*:view",
                 "core.grant:view",
-                "reports.statistic:*",
+                "core.journal:view",
+                "core.journaltype:view",
+                "core.journaltypelevel:view",
+                "users.*:view",
                 "reports.individualreport:*",
             ]
         },
@@ -41,7 +43,7 @@ class Command(BaseCommand):
                 "core.grant:*",  # Полный доступ к грантам
             ]
         },
-        "Руководитель департамента": {
+        "Руководитель отдела": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
