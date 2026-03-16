@@ -15,8 +15,8 @@ psycopg2 = { version = "^2.9.11", extras = ["database", "postgresql"] }
 docxtpl = "^0.20.2"
 django-autocomplete-light = "^3.12.1"
 langchain-ollama = { version = "^1.0.1", extras = ["llm"] }
-langchain = "^1.2.12"
-pydantic = "^2.12.5"
+langchain = { version = "^1.2.12", extras = ["llm"] }
+pydantic = { version = "^2.12.5", extras = ["llm"] }
 
 [tool.poetry.group.dev.dependencies]
 django-admin-autoregister = "^1.1.0"
