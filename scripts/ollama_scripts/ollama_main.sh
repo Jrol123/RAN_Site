@@ -1,8 +1,10 @@
 #!/bin/bash
-
 source .env
 
-nohup bash -c ./scripts/ollama_start.sh &
-sleep 5 && bash -c ./scripts/model_start.sh
+./scripts/ollama_start.sh &
+OLLAMA_PID=$!
 
-echo "Success! Model modelname has been launched"
+sleep 5
+./scripts/model_start.sh &
+
+wait $OLLAMA_PID
