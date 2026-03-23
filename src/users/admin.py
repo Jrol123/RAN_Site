@@ -17,6 +17,7 @@ class CustomUserAdmin(UserAdmin):
                     "last_name",
                     "patronymic",
                     "department",
+                    "rank",
                     "email",
                 )
             },
