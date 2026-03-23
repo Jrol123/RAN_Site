@@ -11,6 +11,7 @@ from django.db.models import (
     ManyToManyField,
 )
 
+from core.abstraction.abstractModels import current_year
 from core.fields import Uint1Field, Uint2Field
 
 
@@ -244,3 +245,17 @@ class JournalTypeAssignment(models.Model):
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
+
+
+class CPPSRate(models.Model):
+    """Условия для КБПР"""
+
+    year: Uint2Field = Uint2Field(
+        verbose_name="Год",
+        unique=True,
+        default=current_year
+    )
+    
+    class Meta:
+        verbose_name = "Настройка КБПР"
+        verbose_name_plural = "Настройки КБПР"

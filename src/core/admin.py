@@ -9,6 +9,7 @@ from core.abstraction.abstractForms import DatesFormMixin
 
 from .models import (
     Author,
+    CPPSRate,
     Department,
     Grant,
     Journal,
@@ -100,3 +101,8 @@ class JournalAdmin(admin.ModelAdmin):
     ]
     search_fields = ["name"]
     inlines = [JournalTypeAssignmentInline]
+    
+
+@admin.register(CPPSRate)
+class CPPSRateAdmin(admin.ModelAdmin):
+    pass
