@@ -4,15 +4,18 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
 from django.forms import ModelForm
+from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 
 from core.abstraction.abstractForms import DatesFormMixin
 
 from .models import (
     Author,
     CPPSRate,
+    Criteria,
     Department,
     Grant,
     Journal,
+    JournalLevelCriteria,
     JournalType,
     JournalTypeAssignment,
     JournalTypeLevel,
@@ -85,6 +88,39 @@ class JournalTypeAssignmentInline(admin.TabularInline):
     autocomplete_fields = ["journal_type", "level"]
 
 
+class JournalLevelCriteriaForm(forms.ModelForm):
+    class Meta:
+        model = JournalLevelCriteria
+        fields = "__all__"
+        widgets = {
+            "level": autocomplete.ModelSelect2Multiple(
+                url="level-autocomplete",  # Имя URL из urls.py
+                forward=["journal_type"],  # Имя поля, значение которого нужно передать
+                attrs={"data-allow-clear": "false"},
+            )
+        }
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/journaltypeassignment_resetLevel_admin.js",
+        )
+
+
+CRITERIA_COMMON_FIELDS: list[str] = []
+
+
+class CriteriaInline(StackedPolymorphicInline):
+    class JournalLevelCriteriaInline(StackedPolymorphicInline.Child):
+        model = JournalLevelCriteria
+        # fields = CRITERIA_COMMON_FIELDS + []  # type: ignore
+        autocomplete_fields = ["journal_type", "journal_level"]
+        form = JournalLevelCriteriaForm
+
+    model = Criteria
+    child_inlines = (JournalLevelCriteriaInline,)  # type: ignore
+
+
 @admin.register(JournalTypeLevel)
 class JournalTypeLevelAdmin(admin.ModelAdmin):
     search_fields = [
@@ -101,8 +137,10 @@ class JournalAdmin(admin.ModelAdmin):
     ]
     search_fields = ["name"]
     inlines = [JournalTypeAssignmentInline]
-    
+
 
 @admin.register(CPPSRate)
-class CPPSRateAdmin(admin.ModelAdmin):
-    pass
+class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
+    exclude = ["year"]
+    list_display = ["year"]
+    inlines = [CriteriaInline]
