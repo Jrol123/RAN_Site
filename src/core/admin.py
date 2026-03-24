@@ -14,6 +14,7 @@ from .models import (
     Criteria,
     Department,
     Grant,
+    HasValueCriteria,
     Journal,
     JournalLevelCriteria,
     JournalType,
@@ -107,6 +108,23 @@ class JournalLevelCriteriaForm(forms.ModelForm):
         )
 
 
+class HasValueCriteriaForm(forms.ModelForm):
+    class Meta:
+        model = HasValueCriteria
+        fields = "__all__"
+        widgets = {
+            "attribute_name": autocomplete.ListSelect2(
+                url="attribute-autocomplete",  # Имя URL из urls.py
+                forward=["content_type"],  # Имя поля, значение которого нужно передать
+                attrs={"data-allow-clear": "false"},
+            ),
+            "content_type": autocomplete.ModelSelect2Multiple(
+                url="content_type-autocomplete",
+                attrs={"data-allow-clear": "false"},
+            )
+        }
+
+
 CRITERIA_COMMON_FIELDS: list[str] = []
 
 
@@ -117,8 +135,16 @@ class CriteriaInline(StackedPolymorphicInline):
         autocomplete_fields = ["journal_type", "journal_level"]
         form = JournalLevelCriteriaForm
 
+    class HasValueCriteriaInline(StackedPolymorphicInline.Child):
+        model = HasValueCriteria
+        autocomplete_fields = ["content_type", "attribute_name"]
+        form = HasValueCriteriaForm
+
     model = Criteria
-    child_inlines = (JournalLevelCriteriaInline,)  # type: ignore
+    child_inlines = (
+        JournalLevelCriteriaInline,
+        HasValueCriteriaInline,
+    )  # type: ignore
 
 
 @admin.register(JournalTypeLevel)

@@ -331,6 +331,10 @@ class Monograph(models.Model):
     @property
     def date(self) -> DateField:
         return self.publication.date
+    
+    class Meta:
+        verbose_name = "Монография"
+        verbose_name_plural = "Монографии"
 
 
 class FieldResearchReport(DateMixin, models.Model):

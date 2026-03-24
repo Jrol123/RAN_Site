@@ -1,4 +1,4 @@
-from typing import Any
+from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -9,23 +9,22 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
-    F,
     ForeignKey,
-    Func,
     ManyToManyField,
-    Model,
-    OuterRef,
-    Q,
-    QuerySet,
-    Subquery,
-    Value,
 )
-from django.db.models.functions import Concat
 from polymorphic.models import PolymorphicModel
-from queryable_properties.properties import queryable_property
 
 from core.abstraction.abstractModels import current_year
 from core.fields import Uint1Field, Uint2Field
+
+if TYPE_CHECKING:
+    from typing import Any, Literal
+
+    from publications.models import Monograph
+
+    criteria_output = (
+        tuple["Literal[True]", int] | tuple["Literal[False]", "Literal[-1]"]
+    )
 
 
 class Department(models.Model):
@@ -310,9 +309,8 @@ class Criteria(PolymorphicModel):
         verbose_name="Количество баллов",
     )
 
-    @property
-    def Q(self) -> QuerySet[Any, Any]:
-        """Возврат объектов по критерию"""
+    def check_object(self, object: "Any") -> "criteria_output":
+        """Возврат объектов, попадающий под критерий"""
         pass
 
     class Meta:
@@ -335,20 +333,42 @@ class JournalLevelCriteria(Criteria):
         verbose_name="Уровень",
     )
 
-    @property
-    def Q(self) -> QuerySet[Journal, Journal]:
-        jrs = Journal.objects.filter(
-            Q(types__in=self.journal_type.all()) & Q(levels__in=self.level.all())
-        )
-        list_jrs: list[Journal] = []
-        for journal in jrs:
-            if (
-                journal.primary_type in self.journal_type
-                and journal.primary_level in self.level
-            ):
-                list_jrs.append(journal)
-        return jrs
+    def check_object(self, journal: Journal) -> "criteria_output":
+        # jrs = Journal.objects.filter(
+        #     Q(types__in=self.journal_type.all()) & Q(levels__in=self.level.all())
+        # )
+        # list_jrs: list[Journal] = []
+        # for journal in jrs:
+        if (
+            journal.primary_type in self.journal_type.all()
+            and journal.primary_level in self.level.all()
+        ):
+            return True, self.value
+        return False, -1
 
     class Meta:
         verbose_name = "Уровень журнала"
         verbose_name_plural = "Уровни журналов"
+
+
+class HasValueCriteria(Criteria):
+    content_type: ManyToManyField = ManyToManyField(
+        ContentType,
+        limit_choices_to={
+            "model__in": ["monograph", "article", "conference"]
+        },  # ограничим список моделей
+        verbose_name="Тип объекта",
+    )
+    attribute_name: CharField = CharField(
+        max_length=100,
+        verbose_name="Имя атрибута (поля)",
+    )
+
+    def check_object(self, monograph: "Monograph") -> "criteria_output":
+        if getattr(monograph, "isbn"):
+            return True, self.value
+        return False, -1
+
+    class Meta:
+        verbose_name = "Имеет параметр"
+        verbose_name_plural = "Имеет параметр"
