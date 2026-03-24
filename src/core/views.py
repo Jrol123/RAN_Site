@@ -9,10 +9,8 @@ from .models import Journal, JournalTypeLevel
 
 class LevelAutocomplete(autocomplete.Select2QuerySetView):
     def get_queryset(self) -> QuerySet[JournalTypeLevel, JournalTypeLevel]:
-        # 1. Базовый queryset
         qs = JournalTypeLevel.objects.all()
 
-        # 2. Фильтрация по переданному journal_type (это и есть forward)
         journal_type = self.forwarded.get("journal_type", None)
         if journal_type:
             if isinstance(journal_type, (int, str)):
@@ -23,10 +21,8 @@ class LevelAutocomplete(autocomplete.Select2QuerySetView):
                     list_jt.append(int(item))
                 qs = qs.filter(journal_type_id__in=list_jt)
         else:
-            # Если тип не выбран, не показываем ничего
             return JournalTypeLevel.objects.none()
 
-        # 3. Фильтрация по поисковому запросу пользователя (self.q)
         if self.q:
             qs = qs.filter(Q(name__icontains=self.q))
 
