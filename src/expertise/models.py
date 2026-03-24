@@ -85,7 +85,7 @@ class Expertise(GenericReportItemMixin, CreatedByMixin, Model):
         verbose_name_plural = "экспертизы"
         constraints = [
             CheckConstraint(
-                check=Q(
+                condition=Q(
                     client_type__in=[
                         "goverment_bodies",
                         "budget_org",

@@ -99,37 +99,37 @@ class OrganizationalWork(GenericReportItemMixin,CreatedByMixin, DateMixin, model
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=models.Q(format_event__in=["Очный", "Онлайн", "Смешанный"]),
+                condition=models.Q(format_event__in=["Очный", "Онлайн", "Смешанный"]),
                 name="cns_format_event",
             ),
             models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     status__in=["Международная", "Всероссийская", "Региональная"]
                 ),
                 name="cns_status",
             ),
             models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     category__in=["Научная", "Учебная", "Научно_просветительская"]
                 ),
                 name="cns_category",
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     ~models.Q(category="Научная")
                     | models.Q(work_type__in=["Конференция", "Семинар"])
                 ),
                 name="cns_work_type_scientific",
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     ~models.Q(category="Учебная")
                     | models.Q(work_type__in=["Курс лекций", "Цикл семинаров"])
                 ),
                 name="cns_work_type_educational",
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     ~models.Q(category="Научно-просветительская")
                     | models.Q(work_type__in=["Лекция", "Лекторий", "Выставка"])
                 ),
