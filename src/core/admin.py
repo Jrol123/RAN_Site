@@ -113,7 +113,7 @@ class HasValueCriteriaForm(forms.ModelForm):
         model = HasValueCriteria
         fields = "__all__"
         widgets = {
-            "attribute_name": autocomplete.ListSelect2(
+            "attribute_name": autocomplete.Select2Multiple(
                 url="attribute-autocomplete",  # Имя URL из urls.py
                 forward=["content_type"],  # Имя поля, значение которого нужно передать
                 attrs={"data-allow-clear": "false"},

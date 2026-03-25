@@ -23,7 +23,27 @@ from .models import Journal, JournalTypeLevel
 
 
 class ContentTypeAutocomplete(autocomplete.Select2QuerySetView):
-    list_model_names = [
+
+    list_model_verbose_names: list[str] = [
+        Expertise._meta.verbose_name,
+        FieldStudy._meta.verbose_name,
+        OrganizationalWork._meta.verbose_name,
+        ScientificWork._meta.verbose_name,
+        ScientificGuidance._meta.verbose_name,
+        DegreeWork._meta.verbose_name,
+        MastersWork._meta.verbose_name,
+        Conference._meta.verbose_name,
+        MediaPresentation._meta.verbose_name,
+        EducationalScientificPresentation._meta.verbose_name,
+        ScientificPresentation._meta.verbose_name,
+        PopScientificPresentation._meta.verbose_name,
+        Article._meta.verbose_name,
+        Monograph._meta.verbose_name,
+        FieldResearchReport._meta.verbose_name,
+        Collection._meta.verbose_name,
+    ]  # type: ignore
+
+    list_model_inside_names: list[str] = [
         Expertise._meta.model_name,
         FieldStudy._meta.model_name,
         OrganizationalWork._meta.model_name,
@@ -40,51 +60,64 @@ class ContentTypeAutocomplete(autocomplete.Select2QuerySetView):
         Monograph._meta.model_name,
         FieldResearchReport._meta.model_name,
         Collection._meta.model_name,
-    ]
+    ]  # type: ignore
+
+    list_model_names = {
+        vn: ln for vn, ln in zip(list_model_verbose_names, list_model_inside_names)
+    }
+
+    @classmethod
+    def _get_applicable_verbose_names(cls, q: str):
+        """Возвращает список имён из `list_model_inside_names`, который подходит под запрос"""
+        q = q.lower()
+        result = []
+        for vn in cls.list_model_verbose_names:
+            if vn.lower().startswith(q):
+                result.append(cls.list_model_names[vn])
+
+        return result
 
     def get_queryset(self) -> QuerySet[ContentType, ContentType]:
-        # TODO: Сделать ручную фильтрацию по verbose name
-        qs = ContentType.objects.filter(model__in=self.list_model_names)
-
-        if self.q:
-            qs = qs.filter(Q(model__icontains=self.q) | Q(app_label__icontains=self.q))
-
-        return qs
+        if not self.q:
+            return ContentType.objects.filter(model__in=self.list_model_inside_names)
+        filtered_inside_names = self._get_applicable_verbose_names(self.q)
+        return ContentType.objects.filter(Q(model__in=filtered_inside_names))
 
 
-class AttributeAutocomplete(autocomplete.Select2QuerySetView):
-    def get_queryset(self):
-        # Получаем ID типа контента из forwarded-параметра
+class AttributeAutocomplete(autocomplete.Select2ListView):
+    def get_list(self):
         content_types = self.forwarded.get("content_type", None)
         if not content_types:
             return []
 
         try:
-            content_type = ContentType.objects.filter(id__in=content_types).all()
-        except (ContentType.DoesNotExist, ValueError):
+            # content_types может быть списком (если используется множественный выбор)
+            if isinstance(content_types, list):
+                ids = [int(x) for x in content_types]
+            else:
+                ids = [int(content_types)]
+            qs = ContentType.objects.filter(id__in=ids)
+        except (ValueError, ContentType.DoesNotExist):
             return []
 
-        model_class = content_type.model_class()
-        if not model_class:
+        # Получаем модели по выбранным типам контента
+        model_classes = [ct.model_class() for ct in qs if ct.model_class()]
+        if not model_classes:
             return []
 
-        # Собираем имена полей, исключая служебные и отношения
-        fields = []
-        for field in model_class._meta.get_fields():
-            # Пропускаем поля-отношения (ForeignKey, OneToOne, ManyToMany)
-            if field.is_relation:
-                continue
-            # Пропускаем первичный ключ
-            if field.primary_key:
-                continue
-            # Можно добавить другие условия (например, только CharField/TextField)
-            # if not isinstance(field, (models.CharField, models.TextField)):
-            #     continue
-            fields.append(field.name)
+        # Собираем имена полей, исключая служебные и связи
+        fields_set = set()
+        for mc in model_classes:
+            for field in mc._meta.get_fields():
+                if field.is_relation or field.primary_key:
+                    continue
+                fields_set.add(field.verbose_name)
 
-        # Фильтрация по введённой строке (self.q)
+        fields = list(fields_set)
+
+        # Фильтрация по введённой строке
         if self.q:
-            fields = [f for f in fields if self.q.lower() in f.lower()]
+            fields = [f for f in fields if f.lower().startswith(self.q.lower())]
 
         return fields
 
