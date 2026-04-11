@@ -352,11 +352,9 @@ class JournalLevelCriteria(Criteria):
 
 
 class HasValueCriteria(Criteria):
-    content_type: ManyToManyField = ManyToManyField(
+    content_type: ForeignKey = ForeignKey(
         ContentType,
-        limit_choices_to={
-            "model__in": ["monograph", "article", "conference"]
-        },  # ограничим список моделей
+        on_delete=models.PROTECT,
         verbose_name="Тип объекта",
     )
     attribute_name: CharField = CharField(
