@@ -15,6 +15,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from core.abstraction.abstractModels import (
     CreatedByMixin,
+    EditedByMixin,
 )
 from core.fields import Uint2Field
 from core.models import Department
@@ -61,7 +62,7 @@ class BaseReport(CreatedByMixin, Model):
         abstract = True
 
 
-class IndividualReport(BaseReport):
+class IndividualReport(EditedByMixin, BaseReport):
     """Индивидуальный отчет ученого"""
 
     USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}

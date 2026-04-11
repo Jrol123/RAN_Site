@@ -20,7 +20,7 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, EditedByAdminMixin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
 from core.models import Author, Department
 from expertise.models import Expertise
@@ -80,10 +80,11 @@ class IndividualReportForm(ModelForm):
 
 
 @register(IndividualReport)
-class IndividualReportAdmin(AbstractAdmin):
-    fields = ["status"]
+class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
+    fields = ["status", "edited_by"]
     list_display = ["year_report", "status"]
     search_fields = ["year_report"]
+    readonly_fields = ["edited_by"]
     form = IndividualReportForm
 
     def get_urls(self) -> list[URLPattern]:
@@ -179,7 +180,7 @@ class IndividualReportAdmin(AbstractAdmin):
         if not obj or not obj.pk:
             obj.start_date, obj.end_date = dates_for_year(current_year())
         super().save_model(request, obj, form, change)
-
+        
         user = obj.created_by
         input_dates: tuple[date, date] = obj.dates
 
