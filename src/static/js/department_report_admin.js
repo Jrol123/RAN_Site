@@ -1,5 +1,5 @@
 django.jQuery(document).ready(function ($) {
-    //#region: extra fields 
+    //#region extra fields 
     function updateExtraFields(checkbox) {
         var key = checkbox.id.replace('chk_d_', '');
         var e_key = 'e_' + key;
