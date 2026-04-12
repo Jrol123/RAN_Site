@@ -18,15 +18,14 @@ from core.abstraction.abstractModels import current_year
 from core.fields import Uint1Field, Uint2Field
 
 if TYPE_CHECKING:
-    from typing import Any, Literal
+    from typing import Literal
 
-    from publications.models import Monograph
+    from django.db.models import Model
 
-    criteria_output = (
-        tuple["Literal[True]", int] | tuple["Literal[False]", "Literal[-1]"]
-    )
+    criteria_output = int | Literal[0]
 
 
+# region Arbitrary
 class Department(models.Model):
     name: CharField = CharField(
         max_length=255,
@@ -122,15 +121,17 @@ class Grant(models.Model):
         verbose_name_plural = "Гранты"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(role__in=["Исполнитель", "Руководитель"]),
+                condition=models.Q(role__in=["Исполнитель", "Руководитель"]),
                 name="role_check",
             ),
         ]
 
     def __str__(self):
         return f"Грант {self.id}"
+# endregion Arbitrary
 
 
+# region Journal
 class JournalType(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
@@ -283,8 +284,10 @@ class JournalTypeAssignment(models.Model):
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
+# endregion Journal
 
 
+# region CPPS
 class CPPSRate(models.Model):
     """Условия для КБПР"""
 
@@ -293,6 +296,12 @@ class CPPSRate(models.Model):
         unique=True,
         default=current_year,
     )
+
+    def evaluate_rate(self, object: "Model") -> int:
+        result_rate = sum(
+            criteria.check_object(object) for criteria in self.criteria.all()  # type: ignore
+        )
+        return result_rate
 
     class Meta:
         verbose_name = "Настройка КБПР"
@@ -309,8 +318,12 @@ class Criteria(PolymorphicModel):
         verbose_name="Количество баллов",
     )
 
-    def check_object(self, object: "Any") -> "criteria_output":
-        """Возврат объектов, попадающий под критерий"""
+    def check_object(self, object: "Model") -> "criteria_output":  # type: ignore
+        """
+        Возврат количества баллов по критерию.
+
+        Возвращает 0 в случае отсутствия баллов по критерию
+        """
         pass
 
     class Meta:
@@ -333,7 +346,7 @@ class JournalLevelCriteria(Criteria):
         verbose_name="Уровень",
     )
 
-    def check_object(self, journal: Journal) -> "criteria_output":
+    def check_object(self, journal: Journal) -> "criteria_output":  # type: ignore
         # jrs = Journal.objects.filter(
         #     Q(types__in=self.journal_type.all()) & Q(levels__in=self.level.all())
         # )
@@ -343,8 +356,8 @@ class JournalLevelCriteria(Criteria):
             journal.primary_type in self.journal_type.all()
             and journal.primary_level in self.level.all()
         ):
-            return True, self.value
-        return False, -1
+            return self.value
+        return 0
 
     class Meta:
         verbose_name = "Уровень журнала"
@@ -362,11 +375,15 @@ class HasValueCriteria(Criteria):
         verbose_name="Имя атрибута (поля)",
     )
 
-    def check_object(self, monograph: "Monograph") -> "criteria_output":
-        if getattr(monograph, "isbn"):
-            return True, self.value
-        return False, -1
+    # TODO: СДЕЛАТЬ
+    def check_object(self, object: "Model") -> "criteria_output":
+        if ContentType.objects.get_for_model(object) == self.content_type and getattr(
+            object, self.attribute_name
+        ):
+            return self.value
+        return 0
 
     class Meta:
         verbose_name = "Имеет параметр"
         verbose_name_plural = "Имеет параметр"
+# endregion CPPS
