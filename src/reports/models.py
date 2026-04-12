@@ -1,5 +1,4 @@
 from datetime import date
-from django.contrib.admin.decorators import display
 from django.db import models
 from django.db.models import (
     Model,
@@ -8,7 +7,7 @@ from django.db.models import (
     ForeignKey,
     AutoField,
     PositiveIntegerField,
-    BooleanField,
+    BooleanField
 )
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -171,6 +170,30 @@ class DepartmentReport(BaseReport):
             )
 
         return status
-    
-class CPPSReport(BaseReport):
+
+
+class CPPSReport(EditedByMixin, BaseReport):
     """КБПР"""
+    
+    """
+    Нужно показывать список из всех объектов и рядом с каждым показывать количество баллов
+    """
+
+    class Meta:
+        verbose_name = "КБПР"
+        verbose_name_plural = "КБПР"
+
+
+class CPPSArbitrary(Model):
+    cpps: ForeignKey = ForeignKey(
+        CPPSReport,
+        models.PROTECT,
+    )
+    name: CharField = CharField(max_length=100, verbose_name="Название критерия")
+    value: PositiveIntegerField = PositiveIntegerField(verbose_name = "Баллы")
+    
+    class Meta:
+        verbose_name = "Произвольные баллы"
+        verbose_name_plural = verbose_name
+    
+    

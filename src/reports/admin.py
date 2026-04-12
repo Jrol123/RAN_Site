@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Any, Type
 
-from django.contrib.admin import ModelAdmin, register
+from django.contrib.admin import ModelAdmin, TabularInline, register
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
@@ -33,6 +33,8 @@ from scientific_guidance.models import ScientificGuidance
 
 from .models import (
     BaseReport,
+    CPPSArbitrary,
+    CPPSReport,
     DepartmentReport,
     IndividualReport,
     ReportItem,
@@ -430,3 +432,17 @@ class DepartmentReportAdmin(AbstractAdmin):
         )
 
     change_form_template = "admin/reports/DepartmentReport/change_form.html"
+
+
+class CPPSArbitraryInline(TabularInline):
+    model = CPPSArbitrary
+    extra = 0
+
+@register(CPPSReport)
+class CPPSReportAdmin(AbstractAdmin):
+    fields = ["edited_by"]
+    list_display = ["year_report"]
+    search_fields = ["year_report"]
+    readonly_fields = ["edited_by"]
+    
+    inlines = [CPPSArbitraryInline]
