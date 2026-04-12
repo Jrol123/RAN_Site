@@ -126,7 +126,7 @@ class ReportItem(Model):
 class DepartmentReport(BaseReport):
     """Отчет подразделения"""
 
-    STATUS_TYPES = {"draft": "Черновик", "one": "Закончен"}
+    STATUS_TYPES = {"draft": "Черновик", "done": "Закончен"}
     STATUS_CHOICES = list(STATUS_TYPES.items())
 
     status: CharField = CharField(
