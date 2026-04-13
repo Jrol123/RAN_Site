@@ -2,62 +2,64 @@
 {% load report_extras %}
 
 {% block after_field_sets %}
-  <div class="module aligned">
+  <div class="module aligned" style="display: flex; gap: 20px; flex-direction: column; ">
     {% for employee in filtered_employees %}
-    {%with eid_str=employee.id|stringformat:"s" %} 
-      {%with report=filtered_reports|get_item:employee%}
-        <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% elif report|is_str %}{{report_statuses|get_item:report}}{% else %}<select name="status_{{eid_str}}" id="id_status_{{eid_str}}">{% for possible_status in display_report_statuses %}<option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>{% endfor %}</select>{% endif %}</h2>
-      {% endwith %}
-      <table>
-        <thead>
-          <tr>
-            <th>Выбран главным результатом отдела</th>
-            <th>Выбран главным результатом сотрудника</th>
-            <th>Объект</th>
-            <th>Тип</th>
-            <th>Дополнительные поля</th>
-          </tr>
-        </thead>
-        <tbody> 
-          {% for report_item, obj, ct_id in employee_objects|get_item:employee %}
-            {% with ct_id_str=ct_id|stringformat:"s" pk_str=obj.pk|stringformat:"s" %}
-            {% with ct_pk=ct_id|get_tuple:obj.pk %}
-            {% with user_selected=report_item.is_selected_user department_selected=report_item.is_selected_department key=eid_str|add:"_"|add:ct_id_str|add:"_"|add:pk_str %}          
+    {%with eid_str=employee.id|stringformat:"s" %}
+      <div> 
+        {%with report=filtered_reports|get_item:employee%}
+          <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% elif report|is_str %}{{report_statuses|get_item:report}}{% else %}<select name="status_{{eid_str}}" id="id_status_{{eid_str}}">{% for possible_status in display_report_statuses %}<option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>{% endfor %}</select>{% endif %}</h2>
+        {% endwith %}
+        <table>
+          <thead>
             <tr>
-              <td>
-                <input type="checkbox"
-                      name="selected_department_{{key}}"
-                      id="chk_d_{{key}}"
-                      class="department-checkbox"
-                      {% if department_selected %}checked{%endif%} />
-              </td> 
-              <td>
-                <input type="checkbox"
-                      name="selected_user_{{key}}"
-                      id="chk_e_{{key}}"
-                      class="user-checkbox"
-                      {% if user_selected %}checked{%endif%}
-                      disabled/>
-              </td> 
-              <td>{{ obj }}</td>
-              <td>{{ obj|get_verbose_model_name }}</td>
-              <td>
-                <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
-                  {% for field_name in extra_fields %}
-                    <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
-                      <textarea style="height: 75px; width: 200px;" 
-                            name="extra_{{ key }}_{{ field_name }}"
-                            id="{{ field_name }}_{{ key }}">{{ report_item.comment_fields|get_item:field_name|default:'' }}</textarea>
-                  {% endfor %}
-                </div>
-              </td>
-            {% endwith %}
-            {% endwith %}
-            {% endwith %}  
+              <th>Выбран главным результатом отдела</th>
+              <th>Выбран главным результатом сотрудника</th>
+              <th>Объект</th>
+              <th>Тип</th>
+              <th>Дополнительные поля</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody> 
+            {% for report_item, obj, ct_id in employee_objects|get_item:employee %}
+              {% with ct_id_str=ct_id|stringformat:"s" pk_str=obj.pk|stringformat:"s" %}
+              {% with ct_pk=ct_id|get_tuple:obj.pk %}
+              {% with user_selected=report_item.is_selected_user department_selected=report_item.is_selected_department key=eid_str|add:"_"|add:ct_id_str|add:"_"|add:pk_str %}          
+              <tr>
+                <td>
+                  <input type="checkbox"
+                        name="selected_department_{{key}}"
+                        id="chk_d_{{key}}"
+                        class="department-checkbox"
+                        {% if department_selected %}checked{%endif%} />
+                </td> 
+                <td>
+                  <input type="checkbox"
+                        name="selected_user_{{key}}"
+                        id="chk_e_{{key}}"
+                        class="user-checkbox"
+                        {% if user_selected %}checked{%endif%}
+                        disabled/>
+                </td> 
+                <td>{{ obj }}</td>
+                <td>{{ obj|get_verbose_model_name }}</td>
+                <td>
+                  <div id="extra_{{ key }}" class="extra-fields" style="display: block;">
+                    {% for field_name in extra_fields %}
+                      <label for="{{ field_name }}_{{ key }}">{{ field_name|capfirst }}:</label>
+                        <textarea style="height: 75px; width: 200px;" 
+                              name="extra_{{ key }}_{{ field_name }}"
+                              id="{{ field_name }}_{{ key }}">{{ report_item.comment_fields|get_item:field_name|default:'' }}</textarea>
+                    {% endfor %}
+                  </div>
+                </td>
+              {% endwith %}
+              {% endwith %}
+              {% endwith %}  
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% endwith %}
     {% endfor %}
   </div>
