@@ -1,5 +1,5 @@
 django.jQuery(document).ready(function ($) {
-    //#region: extra fields 
+    //#region extra fields 
     function updateExtraFields(checkbox) {
         var key = checkbox.id.replace('chk_', '');
         var d_key = 'd_' + key;
@@ -22,8 +22,8 @@ django.jQuery(document).ready(function ($) {
     $('.work-checkbox').change(function () {
         updateExtraFields(this);
     });
-    //#endregion
-    //#region: status
+    //#endregion extra fields
+    //#region status
     /**
      * При выборе определённых значений в select'е удаляет элементы с указанными значениями.
      * @param {string|jQuery} selectElement - селектор или jQuery-объект целевого select'а.
