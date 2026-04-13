@@ -9,6 +9,7 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
+    Field,
     ForeignKey,
     ManyToManyField,
 )
@@ -297,7 +298,7 @@ class CPPSRate(models.Model):
         default=current_year,
     )
 
-    def evaluate_rate(self, object: "Model") -> int:
+    def evaluate(self, object: "Model") -> int:
         result_rate = sum(
             criteria.check_object(object) for criteria in self.criteria.all()  # type: ignore
         )
@@ -346,15 +347,16 @@ class JournalLevelCriteria(Criteria):
         verbose_name="Уровень",
     )
 
-    def check_object(self, journal: Journal) -> "criteria_output":  # type: ignore
+    def check_object(self, object: "Model") -> "criteria_output":  # type: ignore
         # jrs = Journal.objects.filter(
         #     Q(types__in=self.journal_type.all()) & Q(levels__in=self.level.all())
         # )
         # list_jrs: list[Journal] = []
         # for journal in jrs:
         if (
-            journal.primary_type in self.journal_type.all()
-            and journal.primary_level in self.level.all()
+            hasattr(object, "journal")
+            and object.journal.primary_type in self.journal_type.all()
+            and object.journal.primary_level in self.level.all()
         ):
             return self.value
         return 0
@@ -370,18 +372,32 @@ class HasValueCriteria(Criteria):
         on_delete=models.PROTECT,
         verbose_name="Тип объекта",
     )
-    attribute_name: CharField = CharField(
+    verbose_attribute_name: CharField = CharField(
         max_length=100,
         verbose_name="Имя атрибута (поля)",
     )
+    attribute_name: CharField = CharField(
+        max_length=100,
+        verbose_name="Утилитарное имя атрибута (поля)",
+    )
 
-    # TODO: СДЕЛАТЬ
     def check_object(self, object: "Model") -> "criteria_output":
-        if ContentType.objects.get_for_model(object) == self.content_type and getattr(
-            object, self.attribute_name
+        if (
+            ContentType.objects.get_for_model(object) == self.content_type
+            and getattr(object, self.attribute_name) is not None
         ):
             return self.value
         return 0
+    
+    def save(self, *args, **kwargs):
+        model_class = self.content_type.model_class()
+        if model_class:
+            for field in model_class._meta.get_fields():
+                field: Field
+                if field.verbose_name == self.verbose_attribute_name:
+                    self.attribute_name = field.name
+                    break
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Имеет параметр"

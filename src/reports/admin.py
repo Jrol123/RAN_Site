@@ -22,7 +22,7 @@ from conferences_presentations.models import (
 )
 from core.abstraction.abstractAdmin import AbstractAdmin, EditedByAdminMixin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
-from core.models import Author, Department
+from core.models import Author, CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
@@ -84,8 +84,8 @@ class IndividualReportForm(ModelForm):
 @register(IndividualReport)
 class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
     fields = ["status", "edited_by"]
-    list_display = ["year_report", "status"]
-    search_fields = ["year_report"]
+    list_display = ["created_by", "year_report", "status"]
+    search_fields = ["created_by", "year_report"]
     readonly_fields = ["edited_by"]
     form = IndividualReportForm
 
@@ -439,10 +439,64 @@ class CPPSArbitraryInline(TabularInline):
     extra = 0
 
 @register(CPPSReport)
-class CPPSReportAdmin(AbstractAdmin):
+class CPPSReportAdmin(EditedByAdminMixin,  AbstractAdmin):
     fields = ["edited_by"]
-    list_display = ["year_report"]
-    search_fields = ["year_report"]
+    list_display = ["created_by", "year_report"]
+    search_fields = ["created_by", "year_report"]
     readonly_fields = ["edited_by"]
     
     inlines = [CPPSArbitraryInline]
+    
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/CPPS_admin.js",
+        )
+        
+    def save_model(self, request, obj, form, change):
+        if not obj or not obj.pk:
+            obj.start_date, obj.end_date = dates_for_year(current_year())
+        super().save_model(request, obj, form, change)
+        
+    def render_change_form(
+        self,
+        request,
+        context,
+        add=False,
+        change=False,
+        form_url="",
+        obj=None,
+    ):
+        if obj:
+            user = obj.created_by
+            input_dates = obj.dates
+        else:
+            user = request.user
+            input_dates = dates_for_year(current_year())
+            
+        current_CPPSRate = CPPSRate.objects.get(year=input_dates[0].year)
+
+        filtered_objects: list[Model]
+        """Объекты пользователя"""
+        if user is not None and input_dates is not None:
+            filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
+        
+        rates = []
+        for object in filtered_objects:
+            rates.append(current_CPPSRate.evaluate(object))
+        objects_values =  zip(filtered_objects, rates)   
+
+        context.update(
+            {
+                "objects_values": objects_values
+            }
+        )
+
+        # print(
+        #     f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
+        # )
+
+        return super().render_change_form(request, context, add, change, form_url, obj)
+    
+    change_form_template = "admin/reports/CPPS/change_form.html"
+

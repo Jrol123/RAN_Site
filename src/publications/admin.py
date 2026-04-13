@@ -92,9 +92,7 @@ class CollectionInline(RLSInlineMixin, admin.StackedInline):
     can_delete = False
 
     classes = ("collection-inline",)
-
-
-# endregion
+# endregion Inlines
 
 
 @admin.register(Publication)

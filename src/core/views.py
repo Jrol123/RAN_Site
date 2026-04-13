@@ -108,9 +108,11 @@ class AttributeAutocomplete(autocomplete.Select2ListView):
         # Собираем имена полей, исключая служебные и связи
         fields_set = set()
         for mc in model_classes:
+            # mc._meta.fields
             for field in mc._meta.get_fields():
                 if field.is_relation or field.primary_key:
                     continue
+                # field.name
                 fields_set.add(field.verbose_name)
 
         fields = list(fields_set)

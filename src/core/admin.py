@@ -115,13 +115,13 @@ class JournalLevelCriteriaForm(forms.ModelForm):
 class HasValueCriteriaForm(forms.ModelForm):
     class Meta:
         model = HasValueCriteria
-        fields = "__all__"
+        exclude = ["year", "attribute_name"]
         widgets = {
             "content_type": autocomplete.ModelSelect2(
                 url="content_type-autocomplete",
                 attrs={"data-allow-clear": "false"},
             ),
-            "attribute_name": autocomplete.Select2(
+            "verbose_attribute_name": autocomplete.Select2(
                 url="attribute-autocomplete",  # Имя URL из urls.py
                 forward=["content_type"],  # Имя поля, значение которого нужно передать
                 attrs={"data-allow-clear": "false"},
@@ -178,7 +178,7 @@ class JournalAdmin(admin.ModelAdmin):
 
 @admin.register(CPPSRate)
 class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
-    exclude = ["year"]
+    exclude = ["year", "attribute_name"]
     list_display = ["year"]
     inlines = [CriteriaInline]
     
@@ -190,7 +190,7 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
         if "add" not in request.path and "change" in request.path:
             mp = []
             for item in obj.criteria.all():
-                if hasattr(item, "attribute_name"):
+                if hasattr(item, "verbose_attribute_name"):
                     mp.append(item.attribute_name)
 
             context["changetype_labels"] = mp
@@ -205,3 +205,5 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     change_form_template = (
         "admin/core/CPPSRate/change_form.html"
     )
+
+admin.site.register(HasValueCriteria)
