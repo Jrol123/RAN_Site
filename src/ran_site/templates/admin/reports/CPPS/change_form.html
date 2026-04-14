@@ -14,10 +14,12 @@
           </tr>
         </thead>
         <tbody>
-          {% for obj, value in objects_values %}
+          {% for obj, url, value in objects_values %}
             <tr>
               <td>{{ obj|get_verbose_model_name }}</td>
-              <td><a href="{{obj.get_absolute_url }}">{{ obj }}</a></td>
+              <td>
+                <a href="{{ url }}">{{ obj }}</a>
+              </td>
               <td>{{ value }}</td>
             </tr>
           {% endfor %}
@@ -30,10 +32,9 @@
 {% endblock %}
 
 {% block object-tools-items %}
-<form method="post" action="{% url 'admin:individualreport-custom-report' object_id=original.pk %}">
-  {% csrf_token %}
-  <!-- Передаём, например, все ID связанных объектов -->
-  <button type="submit" class="historylink">Сгенерировать отчёт (По сохранённой версии)</button>
-</form>
-{{ block.super }}
+  <form method="post" action="{% url 'admin:cpps-custom-report' object_id=original.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="historylink">Сгенерировать отчёт (По сохранённой версии)</button>
+  </form>
+  {{ block.super }}
 {% endblock %}

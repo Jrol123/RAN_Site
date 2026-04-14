@@ -7,7 +7,7 @@ from django.db.models import (
     ForeignKey,
     AutoField,
     PositiveIntegerField,
-    BooleanField,
+    BooleanField, FloatField
 )
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -174,10 +174,6 @@ class DepartmentReport(BaseReport):
 
 class CPPSReport(EditedByMixin, BaseReport):
     """КБПР"""
-
-    """
-    Нужно показывать список из всех объектов и рядом с каждым показывать количество баллов
-    """
     # USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}
 
     # FULL_STATUS_TYPES = USER_STATUS_TYPES | {
@@ -204,7 +200,7 @@ class CPPSArbitrary(Model):
         models.PROTECT,
     )
     name: CharField = CharField(max_length=100, verbose_name="Название критерия")
-    value: PositiveIntegerField = PositiveIntegerField(verbose_name="Баллы")
+    value: FloatField = FloatField(verbose_name="Баллы")
 
     class Meta:
         verbose_name = "Дополнительные баллы"
