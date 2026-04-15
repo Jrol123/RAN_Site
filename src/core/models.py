@@ -12,6 +12,7 @@ from django.db.models import (
     Field,
     ForeignKey,
     ManyToManyField,
+    QuerySet,
 )
 from polymorphic.models import PolymorphicModel
 
@@ -298,11 +299,24 @@ class CPPSRate(models.Model):
         default=current_year,
     )
 
-    def evaluate(self, object: "Model") -> int:
-        result_rate = sum(
-            criteria.check_object(object) for criteria in self.criteria.all()  # type: ignore
-        )
-        return result_rate
+    def evaluate(self, object: "Model", author) -> float:        
+        result_rate = 0
+        
+        object_authors = object.author.all()
+        object_author: QuerySet = object_authors.filter(employee=author) # Как учитывать, если занимал несколько ролей????
+        if len(object_author) > 1:
+            # Нет аффилиаций
+            author_affiliation = len(object_author) / len(object_authors)
+        else:
+            # Есть аффилиация
+            author_affiliation = 1 / (object_author.first().int_affiliation) / len(object_authors)
+        if hasattr(object, "total_affiliation"):
+            author_affiliation *= object.total_affiliation
+        
+        for criteria in self.criteria.all(): # type: ignore
+            result_rate += criteria.check_object(object)
+
+        return result_rate * author_affiliation 
 
     class Meta:
         verbose_name = "Настройка КБПР"

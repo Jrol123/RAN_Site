@@ -7,7 +7,7 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q, QuerySet
 from django.db.models.query import QuerySet
-from django.forms import CharField, ModelForm, TextInput
+from django.forms import CharField, ModelForm, TextInput, ValidationError
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
 from django.urls import path, reverse
@@ -15,6 +15,7 @@ from django.urls.resolvers import URLPattern
 
 from conferences_presentations.models import (
     Conference,
+    ConferencePresentation,
     EducationalScientificPresentation,
     MediaPresentation,
     PopScientificPresentation,
@@ -26,14 +27,21 @@ from core.models import Author, CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
-from publications.models import Article, Collection, FieldResearchReport, Monograph
+from publications.models import (
+    Article,
+    Collection,
+    FieldResearchReport,
+    Monograph,
+    Publication,
+)
 from reports.views import (
     generate_cpps_report,
     generate_department_report,
     generate_individual_report,
 )
-from reviews.models import DegreeWork, MastersWork, ScientificWork
+from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
+from teaching_activities.models import TeachingActivities
 
 from .models import (
     BaseReport,
@@ -74,6 +82,38 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     for obj in list_models:
         mapping[obj] = ContentType.objects.get_for_model(obj).pk
     return mapping
+
+
+def _get_parent_content_type(model: ContentType) -> ContentType:
+    """Функция для определения родительского `ContentType`"""
+    MODELS_simple: list[ContentType] = [
+        ContentType.objects.get_for_model(Expertise),
+        ContentType.objects.get_for_model(FieldStudy),
+        ContentType.objects.get_for_model(OrganizationalWork),
+        ContentType.objects.get_for_model(ScientificWork),
+        ContentType.objects.get_for_model(ScientificGuidance),
+        ContentType.objects.get_for_model(TeachingActivities),
+    ]
+    MODELS_list: list[tuple[list[str], ContentType]] = [
+        (
+            list(Publication.TYPES.keys()),
+            ContentType.objects.get_for_model(Publication),
+        ),
+        (
+            list(ConferencePresentation.TYPES.keys()),
+            ContentType.objects.get_for_model(ConferencePresentation),
+        ),
+        (
+            list(QualifyingWork.TYPES.keys()),
+            ContentType.objects.get_for_model(QualifyingWork),
+        ),
+    ]
+    if model in MODELS_simple:
+        return model
+    for keylist, modeltype in MODELS_list:
+        if model.model in keylist:
+            return modeltype
+    raise ValidationError("FIX MODELS!")
 
 
 class IndividualReportForm(ModelForm):
@@ -292,14 +332,12 @@ class DepartmentReportAdmin(AbstractAdmin):
         form_url="",
         obj=None,
     ):
-        # region Get data
         if obj and obj.pk:
             department = obj.department
             input_dates = obj.dates
         else:
             department = request.user.department  # type: ignore
             input_dates = dates_for_year(current_year())
-        # endregion
 
         if not (department is not None and input_dates is not None):
             raise ValueError("Как у вас это вышло? У вас нет департамента и/или даты!")
@@ -500,15 +538,19 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
         rates = []
         urls = []
         for object in filtered_objects:
-            app_label = object._meta.app_label
-            model_name = object._meta.model_name #  Менять на корректный
-            rates.append(current_CPPSRate.evaluate(object))
+            object_type = ContentType.objects.get_for_model(object)
+            real_type = _get_parent_content_type(object_type)
+            app_label = real_type.app_label
+            model_name = real_type.model
             urls.append(
-                reverse(f"admin:{app_label}_{model_name}", args=[object.pk])
+                reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
             )
-        objects_values = zip(filtered_objects, urls, rates)
+            
+            rates.append(current_CPPSRate.evaluate(object, request.user))
+            
+        objects_urls_values = zip(filtered_objects, urls, rates)
 
-        context.update({"objects_values": objects_values})
+        context.update({"objects_urls_values": objects_urls_values})
 
         # print(
         #     f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",

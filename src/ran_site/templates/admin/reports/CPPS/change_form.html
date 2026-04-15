@@ -4,7 +4,7 @@
 {% block after_field_sets %}
   <div class="module aligned">
     <h2>Баллы за работы:</h2>
-    {% if objects_values %}
+    {% if objects_urls_values %}
       <table>
         <thead>
           <tr>
@@ -14,7 +14,7 @@
           </tr>
         </thead>
         <tbody>
-          {% for obj, url, value in objects_values %}
+          {% for obj, url, value in objects_urls_values %}
             <tr>
               <td>{{ obj|get_verbose_model_name }}</td>
               <td>

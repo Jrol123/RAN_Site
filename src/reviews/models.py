@@ -29,6 +29,12 @@ class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
     year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
     quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
     date: models.DateField = models.DateField(default=BAD_DATE)
+    total_affiliation: models.FloatField = models.FloatField(
+        verbose_name="Общая аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
+        # editable=False
+    )
 
     class Meta:
         verbose_name = "Рецензия"
@@ -38,6 +44,14 @@ class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
     def save(self, *args, **kwargs) -> None:
         if self.year and self.quartile:
             self.date = date_for_quartile
+
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (authors_count / (authors_count))
+        self.total_affiliation = result
+
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -144,6 +158,26 @@ class DegreeWork(models.Model):
         null=True,
         related_name="dissertation_council",
     )
+    total_affiliation: models.FloatField = models.FloatField(
+        verbose_name="Общая аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
+        # editable=False
+    )
+
+    @property
+    def author(self):
+        return self.qualifying_work.author
+
+    def save(self, *args, **kwargs) -> None:
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (authors_count / (authors_count))
+        self.total_affiliation = result
+
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Диссертационная работа"
@@ -162,6 +196,26 @@ class MastersWork(models.Model):
         related_name="masters",
     )
     university: models.CharField = models.CharField("Университет", max_length=100)
+    total_affiliation: models.FloatField = models.FloatField(
+        verbose_name="Общая аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
+        # editable=False
+    )
+
+    @property
+    def author(self):
+        return self.qualifying_work.author
+
+    def save(self, *args, **kwargs) -> None:
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (authors_count / (authors_count))
+        self.total_affiliation = result
+
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Магистерская работа"

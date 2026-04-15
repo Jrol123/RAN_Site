@@ -1,7 +1,7 @@
 from datetime import timedelta
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import Model, OneToOneField, AutoField, CharField, DateField, Q
+from django.db.models import FloatField, Model, OneToOneField, AutoField, CharField, DateField, Q
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
@@ -85,10 +85,27 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
     date: DateField = DateField(default=BAD_DATE)
+    
+    total_affiliation: FloatField = FloatField(
+        verbose_name="Общая аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
+        # editable=False
+    )
 
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
             self.date = self.dates.upper
+        
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (
+            authors_count / (authors_count)
+        )
+        self.total_affiliation = result
+        
         super().save(*args, **kwargs)
 
     class Meta:
@@ -122,6 +139,10 @@ class Conference(Model):
         related_name="conference",
         primary_key=True,
     )
+    
+    @property
+    def total_affiliation(self):
+        return self.publication.total_affiliation
 
     class Meta:
         verbose_name = "Конференция"

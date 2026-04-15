@@ -1,4 +1,5 @@
 from datetime import timedelta
+from math import ceil
 
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
@@ -140,8 +141,8 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = "публикация"
-        verbose_name_plural = "публикации"
+        verbose_name = "Публикация"
+        verbose_name_plural = "Публикации"
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(
@@ -222,6 +223,13 @@ class Article(models.Model):
         verbose_name="Уровни типов журнала",
         help_text="Как квартили у ВАК-а или уровни у белого списка",
     )
+    
+    def __str__(self) -> str:
+        return f"Статья в {self.journal} за {ceil(int(self.date.month) / 4) + 1} квартал {self.date.year} года"
+    
+    @property
+    def author(self):
+        return self.publication.author
 
     # def formatted_journal_types(self):
     #     ajt = self.journal_types.all()
@@ -257,8 +265,16 @@ class Article(models.Model):
         return best_id_obj, best_level_obj
 
     @property
+    def count_foreign_work(self):
+        return self.publication.count_foreign_work
+    
+    @property
     def date(self) -> DateField:
         return self.publication.date
+    
+    @property
+    def total_affiliation(self):
+        return self.publication.total_affiliation
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -298,8 +314,8 @@ class Article(models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = "статья"
-        verbose_name_plural = "статьи"
+        verbose_name = "Статья"
+        verbose_name_plural = "Статьи"
 
     # class ReadonlyMeta:
     #     readonly = [
@@ -327,6 +343,18 @@ class Monograph(models.Model):
     has_stamp: BooleanField = BooleanField(
         verbose_name="Имеет гриф Вашего института"
     )
+    
+    @property
+    def count_foreign_work(self):
+        return self.publication.count_foreign_work
+    
+    @property
+    def author(self):
+        return self.publication.author
+    
+    @property
+    def total_affiliation(self):
+        return self.publication.total_affiliation
 
     @property
     def date(self) -> DateField:
@@ -355,6 +383,18 @@ class FieldResearchReport(DateMixin, models.Model):
         verbose_name="Где хранится отчёт",
         help_text="URL / архив",
     )
+    
+    @property
+    def count_foreign_work(self):
+        return self.publication.count_foreign_work
+    
+    @property
+    def author(self):
+        return self.publication.author
+    
+    @property
+    def total_affiliation(self):
+        return self.publication.total_affiliation
 
     @property
     def date(self) -> DateField:
@@ -369,8 +409,8 @@ class FieldResearchReport(DateMixin, models.Model):
         super().save(*args, **kwargs)
 
     class Meta:
-        verbose_name = "отчёт о полевом исследовании"
-        verbose_name_plural = "отчёты о полевых исследованиях"
+        verbose_name = "Отчёт о полевом исследовании"
+        verbose_name_plural = "Отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
@@ -390,8 +430,20 @@ class Collection(models.Model):
     count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
-        verbose_name = "сборник"
-        verbose_name_plural = "сборники"
+        verbose_name = "Сборник"
+        verbose_name_plural = "Сборники"
+        
+    @property
+    def count_foreign_work(self):
+        return self.publication.count_foreign_work
+        
+    @property
+    def author(self):
+        return self.publication.author
+    
+    @property
+    def total_affiliation(self):
+        return self.publication.total_affiliation
 
     @property
     def date(self) -> DateField:
