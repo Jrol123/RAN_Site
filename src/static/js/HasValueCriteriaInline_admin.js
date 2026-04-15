@@ -2,6 +2,14 @@
     'use strict';
 
     $(document).ready(function () {
+        // Функция для определения смещения {id}
+        function getMoveId(){
+            const elems = document.getElementsByClassName("inline-hasvaluecriteria");
+            const elem = elems[0];
+
+            return parseInt(elem.id[elem.id.length - 1]);
+        }
+
         // Функция для извлечения {id} из строки вида "name_selected_attribute_123"
         function extractIdFromAttributeField(field) {
             const match = field.id.match(/^name_selected_attribute_(.+)$/);
@@ -10,11 +18,15 @@
 
         // Обработка одной пары: поле-источник и контейнер Select2
         function processPair(sourceField) {
-            const id = extractIdFromAttributeField(sourceField);
+            const moveId = getMoveId();
+            var id = extractIdFromAttributeField(sourceField);
             if (!id) return;
+            id = parseInt(id) + moveId;
+
 
             // Установка значения через API Select2 (рекомендуется)
-            const selectElement = document.getElementById(`id_criteria-${id}-attribute_name`);
+            const id_str = "id_criteria-" + String(id) + "-verbose_attribute_name";
+            const selectElement = document.getElementById(id_str);
             if (selectElement) {
                 const newValue = sourceField.value || sourceField.textContent || '';
                 // Пытаемся установить значение; Select2 сам обновит контейнер
