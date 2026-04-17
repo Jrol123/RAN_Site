@@ -50,6 +50,7 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
     ]
 
     TYPES = {"oral": "Презентация", "conference": "Конференция"}
+    FULL_TYPES = ["oral", "conference", "mediapresentation", "educationalscientificpresentation", "scientificpresentation", "popscientificpresentation"]
 
     PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
@@ -97,15 +98,6 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
         if self.dates and self.dates.upper is not None:
             self.date = self.dates.upper
         
-        authors = self.author.all()
-        authors_count = len(authors)
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (
-            authors_count / (authors_count)
-        )
-        self.total_affiliation = result
-        
         super().save(*args, **kwargs)
 
     class Meta:
@@ -143,6 +135,22 @@ class Conference(Model):
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
+    
+    @property
+    def author(self):
+        return self.publication.author
+    
+    def save(self, *args, **kwargs):
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (
+            authors_count / (authors_count)
+        )
+        self.publication.total_affiliation = result
+        
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "Конференция"
@@ -164,6 +172,18 @@ class Presentation(PolymorphicModel):
     @property
     def author(self):
         return self.publication.author
+    
+    def save(self, *args, **kwargs):
+        authors = self.author.all()
+        authors_count = len(authors)
+        sum_authors = sum(author.int_affiliation for author in authors)
+        self_authors_part = authors_count / sum_authors
+        result = self_authors_part * (
+            authors_count / (authors_count)
+        )
+        self.publication.total_affiliation = result
+        
+        super().save(*args, **kwargs)
 
     PRESENTATION_CHOICES = [
         ("media", "Медиа"),

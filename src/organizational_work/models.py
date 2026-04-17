@@ -110,7 +110,7 @@ class OrganizationalWork(GenericReportItemMixin,CreatedByMixin, DateMixin, model
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    category__in=["Научная", "Учебная", "Научно_просветительская"]
+                    category__in=["Научная", "Учебная", "Научно-просветительская"]
                 ),
                 name="cns_category",
             ),

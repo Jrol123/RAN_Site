@@ -100,17 +100,18 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
             ContentType.objects.get_for_model(Publication),
         ),
         (
-            list(ConferencePresentation.TYPES.keys()),
+            list(ConferencePresentation.FULL_TYPES),
             ContentType.objects.get_for_model(ConferencePresentation),
         ),
         (
-            list(QualifyingWork.TYPES.keys()),
+            list(QualifyingWork.FULL_TYPES),
             ContentType.objects.get_for_model(QualifyingWork),
         ),
     ]
     if model in MODELS_simple:
         return model
     for keylist, modeltype in MODELS_list:
+        print(model.model, keylist)
         if model.model in keylist:
             return modeltype
     raise ValidationError("FIX MODELS!")

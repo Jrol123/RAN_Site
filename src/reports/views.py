@@ -360,7 +360,7 @@ def generate_cpps_report(
         
         rates = []
         for object in filtered_objects:
-            rates.append(current_CPPSRate.evaluate(object))
+            rates.append(current_CPPSRate.evaluate(object, request.user))
         objects_values =  zip(filtered_objects, rates)
 
         response = HttpResponse(content_type="text/docx")

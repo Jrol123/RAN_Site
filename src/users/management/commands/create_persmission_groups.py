@@ -36,6 +36,7 @@ class Command(BaseCommand):
                 "core.journaltypelevel:view",
                 "users.*:view",
                 "reports.individualreport:*",
+                "reports.cppsreport:*"
             ]
         },
         "Руководитель грантов": {

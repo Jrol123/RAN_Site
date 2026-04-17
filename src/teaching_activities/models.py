@@ -11,6 +11,7 @@ from django.db.models import (
     ForeignKey,
     Model,
     Q,
+    PositiveIntegerField,
 )
 from django.utils import timezone
 
@@ -20,7 +21,6 @@ from core.abstraction.abstractModels import (
     current_year,
     date_for_quartile,
 )
-from core.fields import Uint1Field, Uint2Field
 from core.models import Author
 
 
@@ -40,14 +40,14 @@ class TeachingActivities(CreatedByMixin, Model):
 
     course_name: CharField = CharField(max_length=255, verbose_name="Название курса")
 
-    count_hours = Uint2Field(verbose_name="Количество часов")
+    count_hours = PositiveIntegerField(verbose_name="Количество часов")
 
     auditory: CharField = CharField(
         max_length=255, choices=AUDITORY_CHOICES, verbose_name="Аудитория"
     )
 
-    year: Uint2Field = Uint2Field(verbose_name="Год", default=current_year)
-    quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
+    year: PositiveIntegerField = PositiveIntegerField(verbose_name="Год", default=current_year)
+    quartile: PositiveIntegerField = PositiveIntegerField(verbose_name="Квартал")
     date: DateField = DateField(default=BAD_DATE)
 
     activity_type: CharField = CharField(
@@ -67,15 +67,16 @@ class TeachingActivities(CreatedByMixin, Model):
 
         constraints = [
             CheckConstraint(
-                check=Q(auditory__in=["Студенты", "Аспиранты"]),
+                condition=Q(auditory__in=["Студенты", "Аспиранты"]),
                 name="auditory_check",
             ),
             CheckConstraint(
-                check=Q(activity_type__in=["Учебная", "Научно-просветительская"]),
+                condition=Q(activity_type__in=["Учебная", "Научно-просветительская"]),
                 name="activity_type_check",
             ),
             CheckConstraint(
-                condition=Q(quartile__gte=1) & Q(quartile__lte=4), name="quartile_check"
+                condition=Q(quartile__gte=1) & Q(quartile__lte=4),
+                name="quartile_check",
             ),
         ]
 

@@ -7,6 +7,7 @@ from core.abstraction.abstractModels import (
     BAD_DATE,
     CreatedByMixin,
     GenericReportItemMixin,
+    current_year,
     date_for_quartile,
 )
 from core.fields import Uint1Field, Uint2Field
@@ -26,8 +27,13 @@ class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
     )
     author = GenericRelation(Author)
 
-    year: Uint2Field = Uint2Field(verbose_name="Год публикации работы")
-    quartile: Uint1Field = Uint1Field(verbose_name="Квартал")
+    year: models.PositiveIntegerField = models.PositiveIntegerField(
+        verbose_name="Год публикации работы",
+        default=current_year,
+    )
+    quartile: models.PositiveIntegerField = models.PositiveIntegerField(
+        verbose_name="Квартал",
+    )
     date: models.DateField = models.DateField(default=BAD_DATE)
     total_affiliation: models.FloatField = models.FloatField(
         verbose_name="Общая аффиляция",
@@ -43,14 +49,7 @@ class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
 
     def save(self, *args, **kwargs) -> None:
         if self.year and self.quartile:
-            self.date = date_for_quartile
-
-        authors = self.author.all()
-        authors_count = len(authors)
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (authors_count / (authors_count))
-        self.total_affiliation = result
+            self.date = date_for_quartile(self.year, self.quartile)
 
         super().save(*args, **kwargs)
 
@@ -66,7 +65,7 @@ class Review(GenericReportItemMixin, CreatedByMixin, models.Model):
 
 # Модель ScientificWork (связана с Review через OneToOne)
 class ScientificWork(Review):
-    journal: models.CharField = models.CharField(
+    work_journal: models.CharField = models.CharField(
         "Журнал", max_length=255, null=True, blank=True
     )
 
@@ -82,13 +81,14 @@ class ScientificWork(Review):
         verbose_name_plural = "Научные работы"
 
     def __str__(self):
-        return f"Научная работа для журнала {self.journal}"
+        return f"Отзыв на научную работу для журнала {self.work_journal}"
 
 
 # Модель QualifyingWork (связана с Review через OneToOne)
 class QualifyingWork(Review):
     TYPES = {"degree": "Диссертация", "masters": "Магистерская"}
     TYPE_WORK_CHOICES = list(TYPES.items())
+    FULL_TYPES = ["degreework", "masterswork"]
 
     work_author: models.CharField = models.CharField("Автор работы", max_length=255)
     work_name: models.CharField = models.CharField("Название работы", max_length=100)
@@ -158,12 +158,10 @@ class DegreeWork(models.Model):
         null=True,
         related_name="dissertation_council",
     )
-    total_affiliation: models.FloatField = models.FloatField(
-        verbose_name="Общая аффиляция",
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0,
-        # editable=False
-    )
+
+    @property
+    def total_affiliation(self):
+        return self.qualifying_work.total_affiliation
 
     @property
     def author(self):
@@ -175,7 +173,7 @@ class DegreeWork(models.Model):
         sum_authors = sum(author.int_affiliation for author in authors)
         self_authors_part = authors_count / sum_authors
         result = self_authors_part * (authors_count / (authors_count))
-        self.total_affiliation = result
+        self.qualifying_work.total_affiliation = result
 
         super().save(*args, **kwargs)
 
@@ -196,12 +194,10 @@ class MastersWork(models.Model):
         related_name="masters",
     )
     university: models.CharField = models.CharField("Университет", max_length=100)
-    total_affiliation: models.FloatField = models.FloatField(
-        verbose_name="Общая аффиляция",
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0,
-        # editable=False
-    )
+
+    @property
+    def total_affiliation(self):
+        return self.qualifying_work.total_affiliation
 
     @property
     def author(self):
@@ -213,7 +209,7 @@ class MastersWork(models.Model):
         sum_authors = sum(author.int_affiliation for author in authors)
         self_authors_part = authors_count / sum_authors
         result = self_authors_part * (authors_count / (authors_count))
-        self.total_affiliation = result
+        self.qualifying_work.total_affiliation = result
 
         super().save(*args, **kwargs)
 
