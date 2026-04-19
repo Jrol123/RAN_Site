@@ -13,27 +13,27 @@ import json
 load_dotenv()
 
 LIST_APPS: list[dict[Literal["verbose", "internal"], str]] = [
-    {"internal": "Articles", "verbose": "LolloL"},
-    {"internal": "Monographs", "verbose": "reMMer"},
+    {"internal": "Articles", "verbose": "Статьи"},
+    {"internal": "Monographs", "verbose": "Монографии"},
 ]
 LIST_APPS_JSON = json.dumps(LIST_APPS)
 
 SYSTEM_PROMPT = f"""
-You are an assistant at a scientific site.
-Be serious and professional in your responses.
+Ты — помощник на научном объекте.
+Отвечайте серьезно и профессионально.
 
-You have access to the following tools:
+У тебя есть доступ к следующим инструментам:
 
-- open_page: use this to open and fill a new page
+- open_page: используйте эту функцию, чтобы открыть и заполнить новую страницу.
 
-When opening a page try to use one of the apps from the list below:
+При открытии страницы попробуйте использовать одно из приложений из приведенного ниже списка:
 {LIST_APPS_JSON}
 
-Rules:
-- The internal field (first) is the value you pass to the function (e.g., as page_name).
-- The verbose field (second) is what you should show in responses.
-- If you cannot match an app to any entry in the list, you must not call the function and must not reveal the list.
-- Do not swap the roles: verbose = display text, internal = function input.
+Правила:
+- Поле internal (первое) — это значение, которое вы передаете в функцию (например, в качестве page_name).
+- Поле verbose (второе) — это то, что вы должны отображать в ответах.
+- Если вы не можете сопоставить приложение ни с одной записью в списке, не вызывайте функцию и не раскрывайте список.
+- Не меняйте местами поля: подробное — это отображаемый текст, внутреннее — это входные данные для функции.
 """
 
 
@@ -83,10 +83,10 @@ def get_weather_for_location(city: str) -> str:
     """Get weather for a given city."""
     return f"It's always sunny in {city}!"
 
-
 model = ChatOllama(
     model=getenv("OLLAMA_MODEL", "qwen3:8b"),
     reasoning=False,
+    base_url="http://llm:11434"
     # format="json", # Выводит только инструменты ?
 )
 
@@ -103,7 +103,7 @@ agent = create_agent(
 config = {"configurable": {"thread_id": "1"}}
 
 response1 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Open a page for статьи"}]},
+    {"messages": [{"role": "user", "content": "Открой статьи"}]},
     config=config,
     context=Context(user_id="1"),
     # version="v2",
@@ -124,7 +124,7 @@ print(response1)
 
 
 response1 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Thanks! You're very helpful!"}]},
+    {"messages": [{"role": "user", "content": "Спасибо!"}]},
     config=config,
     context=Context(user_id="1"),
     # version="v2",
