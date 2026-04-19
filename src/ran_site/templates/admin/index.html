@@ -1,0 +1,34 @@
+{% extends "admin/index.html" %}
+
+{% block title %}{{ title }} | Внутренний сайт ИИАЭ ДВО РАН{% endblock %}
+
+{% block branding %}
+<h1 id="site-name"><a href="{% url 'admin:index' %}">Внутренний сайт ИИАЭ ДВО РАН</a></h1>
+{% endblock %}
+
+{% comment %} {% block content %}
+    {{ block.super }}
+    <script>
+        (function() {
+            document.addEventListener('DOMContentLoaded', function() {
+                const related = document.getElementById('content-related');
+                if (!related) return;
+
+                // Создаём новый блок
+                const customBlock = document.createElement('div');
+                customBlock.className = 'module';  // стиль как у стандартных модулей
+                customBlock.innerHTML = `
+                    <h2>📌 Дополнительная панель</h2>
+                    <p>Здесь может быть ваша информация, ссылки или отчёты.</p>
+                    <ul>
+                        <li><a href="#">📊 Аналитика</a></li>
+                        <li><a href="#">⚙️ Настройки</a></li>
+                    </ul>
+                `;
+
+                // Вставляем сразу после #content-related
+                related.insertAdjacentElement('afterend', customBlock);
+            });
+        })();
+    </script>
+{% endblock %} {% endcomment %}

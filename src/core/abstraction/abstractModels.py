@@ -57,7 +57,7 @@ class GenericReportItemMixin(Model):
 
 
 class CreatedByMixin(Model):
-    """Миксин для добавления поля created_by."""
+    """Миксин для добавления поля `created_by`"""
 
     created_by: ForeignKey = ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -66,6 +66,23 @@ class CreatedByMixin(Model):
         verbose_name="Создатель",
         related_name="%(class)s_creator",
         help_text="Пользователь, создавший запись",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class EditedByMixin(Model):
+    """Мискин для добавления поля `edited_by`"""
+
+    edited_by: ForeignKey = ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,  # поле не редактируется вручную
+        related_name="%(class)s_editor",
+        verbose_name="Последний изменивший запись",
     )
 
     class Meta:

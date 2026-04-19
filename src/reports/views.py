@@ -19,7 +19,7 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
-from core.models import Department
+from core.models import CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
@@ -30,10 +30,11 @@ from publications.models import (
     Monograph,
     Publication,
 )
+from reports.services import StatisticsService
 from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import DepartmentReport, IndividualReport, ReportItem
+from .models import CPPSArbitrary, CPPSReport, DepartmentReport, IndividualReport, ReportItem
 
 User = get_user_model()
 
@@ -339,3 +340,50 @@ def generate_department_report(
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_departmentreport_change", args=[object_id]))
+
+
+@staff_member_required
+def generate_cpps_report(
+    request, object_id
+) -> HttpResponse | HttpResponseRedirect:
+    obj = get_object_or_404(CPPSReport, pk=object_id)
+
+    if request.method == "POST":
+        user = obj.created_by
+        input_dates = obj.dates
+        current_CPPSRate = CPPSRate.objects.get(year=input_dates[0].year)
+
+        filtered_objects: list[Model]
+        """Объекты пользователя"""
+        if user is not None and input_dates is not None:
+            filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
+        
+        rates = []
+        for object in filtered_objects:
+            rates.append(current_CPPSRate.evaluate(object, request.user))
+        objects_values =  zip(filtered_objects, rates)
+
+        response = HttpResponse(content_type="text/docx")
+        response["Content-Disposition"] = (
+            f'attachment; filename="CPPSReport_{obj.start_date.year}.docx"'
+        )
+        
+        arbitrary_values = CPPSArbitrary.objects.filter(cpps=obj).values_list("name", "value")
+        
+        doc = DocxTemplate(
+            "./src/reports/report_templates/CPPSReportTemplate.docx"
+        )
+        doc_context = {
+            "user": user,
+            "objects_values": objects_values,
+            "arbitrary_values": arbitrary_values,
+        }
+        doc.render(doc_context)
+        doc.save(response)
+
+        # Если возвращаете файл, браузер останется на текущей странице
+        return response
+    print("I didn't return anything")
+
+    # Если GET-запрос – возможно, просто редирект на страницу редактирования
+    return redirect(reverse("admin:reports_cppsreport_change", args=[object_id]))

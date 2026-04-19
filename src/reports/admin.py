@@ -1,38 +1,52 @@
 from datetime import date, datetime
 from typing import Any, Type
 
-from django.contrib.admin import ModelAdmin, register
+from django.contrib.admin import ModelAdmin, TabularInline, register
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q, QuerySet
 from django.db.models.query import QuerySet
-from django.forms import CharField, ModelForm, TextInput
+from django.forms import CharField, ModelForm, TextInput, ValidationError
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
-from django.urls import path
+from django.urls import path, reverse
 from django.urls.resolvers import URLPattern
 
 from conferences_presentations.models import (
     Conference,
+    ConferencePresentation,
     EducationalScientificPresentation,
     MediaPresentation,
     PopScientificPresentation,
     ScientificPresentation,
 )
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, EditedByAdminMixin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
-from core.models import Author, Department
+from core.models import Author, CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
-from publications.models import Article, Collection, FieldResearchReport, Monograph
-from reports.views import generate_department_report, generate_individual_report
-from reviews.models import DegreeWork, MastersWork, ScientificWork
+from publications.models import (
+    Article,
+    Collection,
+    FieldResearchReport,
+    Monograph,
+    Publication,
+)
+from reports.views import (
+    generate_cpps_report,
+    generate_department_report,
+    generate_individual_report,
+)
+from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
+from teaching_activities.models import TeachingActivities
 
 from .models import (
     BaseReport,
+    CPPSArbitrary,
+    CPPSReport,
     DepartmentReport,
     IndividualReport,
     ReportItem,
@@ -70,6 +84,39 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     return mapping
 
 
+def _get_parent_content_type(model: ContentType) -> ContentType:
+    """Функция для определения родительского `ContentType`"""
+    MODELS_simple: list[ContentType] = [
+        ContentType.objects.get_for_model(Expertise),
+        ContentType.objects.get_for_model(FieldStudy),
+        ContentType.objects.get_for_model(OrganizationalWork),
+        ContentType.objects.get_for_model(ScientificWork),
+        ContentType.objects.get_for_model(ScientificGuidance),
+        ContentType.objects.get_for_model(TeachingActivities),
+    ]
+    MODELS_list: list[tuple[list[str], ContentType]] = [
+        (
+            list(Publication.TYPES.keys()),
+            ContentType.objects.get_for_model(Publication),
+        ),
+        (
+            list(ConferencePresentation.FULL_TYPES),
+            ContentType.objects.get_for_model(ConferencePresentation),
+        ),
+        (
+            list(QualifyingWork.FULL_TYPES),
+            ContentType.objects.get_for_model(QualifyingWork),
+        ),
+    ]
+    if model in MODELS_simple:
+        return model
+    for keylist, modeltype in MODELS_list:
+        print(model.model, keylist)
+        if model.model in keylist:
+            return modeltype
+    raise ValidationError("FIX MODELS!")
+
+
 class IndividualReportForm(ModelForm):
     model = IndividualReport
 
@@ -80,10 +127,11 @@ class IndividualReportForm(ModelForm):
 
 
 @register(IndividualReport)
-class IndividualReportAdmin(AbstractAdmin):
-    fields = ["status"]
-    list_display = ["year_report", "status"]
-    search_fields = ["year_report"]
+class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
+    fields = ["status", "edited_by"]
+    list_display = ["created_by", "year_report", "status"]
+    search_fields = ["created_by", "year_report"]
+    readonly_fields = ["edited_by"]
     form = IndividualReportForm
 
     def get_urls(self) -> list[URLPattern]:
@@ -285,14 +333,12 @@ class DepartmentReportAdmin(AbstractAdmin):
         form_url="",
         obj=None,
     ):
-        # region Get data
         if obj and obj.pk:
             department = obj.department
             input_dates = obj.dates
         else:
             department = request.user.department  # type: ignore
             input_dates = dates_for_year(current_year())
-        # endregion
 
         if not (department is not None and input_dates is not None):
             raise ValueError("Как у вас это вышло? У вас нет департамента и/или даты!")
@@ -429,3 +475,88 @@ class DepartmentReportAdmin(AbstractAdmin):
         )
 
     change_form_template = "admin/reports/DepartmentReport/change_form.html"
+
+
+class CPPSArbitraryInline(TabularInline):
+    model = CPPSArbitrary
+    extra = 0
+
+
+@register(CPPSReport)
+class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
+    fields = ["edited_by"]
+    list_display = ["created_by", "year_report"]
+    search_fields = ["created_by", "year_report"]
+    readonly_fields = ["edited_by"]
+
+    inlines = [CPPSArbitraryInline]
+
+    class Media:
+        js = (
+            "admin/js/jquery.init.js",
+            "js/CPPS_admin.js",
+        )
+
+    def save_model(self, request, obj, form, change):
+        if not obj or not obj.pk:
+            obj.start_date, obj.end_date = dates_for_year(current_year())
+        super().save_model(request, obj, form, change)
+
+    def get_urls(self) -> list[URLPattern]:
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "<path:object_id>/generate-report/",
+                self.admin_site.admin_view(generate_cpps_report),
+                name="cpps-custom-report",
+            ),
+        ]
+        return custom_urls + urls
+
+    def render_change_form(
+        self,
+        request,
+        context,
+        add=False,
+        change=False,
+        form_url="",
+        obj=None,
+    ):
+        if obj:
+            user = obj.created_by
+            input_dates = obj.dates
+        else:
+            user = request.user
+            input_dates = dates_for_year(current_year())
+
+        current_CPPSRate = CPPSRate.objects.get(year=input_dates[0].year)
+
+        filtered_objects: list[Model]
+        """Объекты пользователя"""
+        if user is not None and input_dates is not None:
+            filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
+
+        rates = []
+        urls = []
+        for object in filtered_objects:
+            object_type = ContentType.objects.get_for_model(object)
+            real_type = _get_parent_content_type(object_type)
+            app_label = real_type.app_label
+            model_name = real_type.model
+            urls.append(
+                reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
+            )
+            
+            rates.append(current_CPPSRate.evaluate(object, request.user))
+            
+        objects_urls_values = zip(filtered_objects, urls, rates)
+
+        context.update({"objects_urls_values": objects_urls_values})
+
+        # print(
+        #     f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
+        # )
+
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    change_form_template = "admin/reports/CPPS/change_form.html"
