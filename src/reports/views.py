@@ -207,10 +207,8 @@ def generate_individual_report(
     content_types = _get_content_type_map()
 
     if request.method == "POST":
-        # region: Get  data
         user = obj.created_by
         report_items = obj.r_items.select_related().all()
-        # endregion
 
         dict_objects = {}
         for model in [
@@ -272,7 +270,6 @@ def generate_department_report(
     content_types = _get_content_type_map()
 
     if request.method == "POST":
-        # region: Get  data
         user = obj.created_by
         report_ids = request.POST.getlist("IndividualReport")  # список ID
         filtered_reports = [
@@ -287,7 +284,6 @@ def generate_department_report(
             filter(lambda rp: rp.is_selected_department, filtered_objects)
         )
         """Объекты с пометкой 'главный результат департамента'"""
-        # endregion
 
         dict_objects = {}
         for model in [
