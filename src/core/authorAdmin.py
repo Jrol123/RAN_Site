@@ -120,6 +120,12 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
     # TODO: Убрать костыли. Объект не попадает в result. Вероятно, из-за отсутствующих полей. https://docs.djangoproject.com/en/5.2/topics/forms/formsets/#using-initial-data-with-a-formset
     def save(self, commit=True):
         result = super().save(commit=False)
+        if not self._new_init:
+            for form in self.forms:
+                form: AuthorForm
+                if 'DELETE' in form.changed_data:
+                    # self.model.objects.get(id=form.fields["id"])
+                    form.cleaned_data["id"].delete()
         # print(self._new_init, len(self.forms), len(result))
         # Если длина не совпадает - пропущен initial_author
         if self._new_init and len(self.forms) != len(result):

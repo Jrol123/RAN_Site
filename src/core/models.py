@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
@@ -7,13 +9,25 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
+    Field,
     ForeignKey,
     ManyToManyField,
+    QuerySet,
 )
+from polymorphic.models import PolymorphicModel
 
+from core.abstraction.abstractModels import current_year
 from core.fields import Uint1Field, Uint2Field
 
+if TYPE_CHECKING:
+    from typing import Literal
 
+    from django.db.models import Model
+
+    criteria_output = int | Literal[0]
+
+
+# region Arbitrary
 class Department(models.Model):
     name: CharField = CharField(
         max_length=255,
@@ -109,15 +123,17 @@ class Grant(models.Model):
         verbose_name_plural = "Гранты"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(role__in=["Исполнитель", "Руководитель"]),
+                condition=models.Q(role__in=["Исполнитель", "Руководитель"]),
                 name="role_check",
             ),
         ]
 
     def __str__(self):
         return f"Грант {self.id}"
+# endregion Arbitrary
 
 
+# region Journal
 class JournalType(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
@@ -178,6 +194,22 @@ class Journal(models.Model):
         verbose_name="Уровень",
     )
 
+    # primary_type = models.GeneratedField(
+    #     expression=Subquery(
+    #         JournalTypeAssignment.objects.filter(journal=OuterRef("pk"))
+    #         .order_by("journal_type__priority")
+    #         .first(),
+    #     ),
+    #     output_field=models.ForeignKey(
+    #         JournalType,
+    #         on_delete=models.DO_NOTHING,  # ограничение не создаётся автоматически
+    #         null=True,
+    #         blank=True,
+    #     ),
+    #     db_persist=True,
+    #     null=True,
+    # )
+
     def get_journal_types(self) -> dict[int, tuple[str, int, str]]:
         assignments = self.journaltypeassignments.select_related(
             "journal_type", "level"
@@ -196,7 +228,7 @@ class Journal(models.Model):
         return types
 
     def get_primary_type_and_level(self):
-        """Возвращает кортеж (type_name, level_name) для самого приоритетного типа."""
+        """Возвращает кортеж `(type_name, level_name)` для самого приоритетного типа."""
         assignments = self.journaltypeassignments.select_related(
             "journal_type", "level"
         ).order_by("journal_type__priority")
@@ -208,6 +240,16 @@ class Journal(models.Model):
         type_name = primary.journal_type.name
         level_name = primary.level.name if primary.level else ""
         return type_id, type_name, level_name
+
+    @property
+    def primary_type(self) -> JournalType:
+        type_id, type_name, level_name = self.get_primary_type_and_level()
+        return JournalType.objects.get(id=type_id)
+
+    @property
+    def primary_level(self) -> JournalTypeLevel:
+        type_id, type_name, level_name = self.get_primary_type_and_level()
+        return JournalTypeLevel.objects.get(name=level_name)
 
     def __str__(self):
         return self.name
@@ -244,3 +286,134 @@ class JournalTypeAssignment(models.Model):
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
+# endregion Journal
+
+
+# region CPPS
+class CPPSRate(models.Model):
+    """Условия для КБПР"""
+
+    year: Uint2Field = Uint2Field(
+        verbose_name="Год",
+        unique=True,
+        default=current_year,
+    )
+
+    def evaluate(self, object: "Model", author) -> float:        
+        result_rate = 0
+        
+        object_authors = object.author.all()
+        object_author: QuerySet = object_authors.filter(employee=author) # Как учитывать, если занимал несколько ролей????
+        if len(object_author) > 1:
+            # Нет аффилиаций
+            author_affiliation = len(object_author) / len(object_authors)
+        else:
+            # Есть аффилиация
+            author_affiliation = 1 / (object_author.first().int_affiliation) / len(object_authors)
+        if hasattr(object, "total_affiliation"):
+            author_affiliation *= object.total_affiliation
+        
+        for criteria in self.criteria.all(): # type: ignore
+            result_rate += criteria.check_object(object)
+
+        return result_rate * author_affiliation 
+
+    class Meta:
+        verbose_name = "Настройка КБПР"
+        verbose_name_plural = "Настройки КБПР"
+
+
+class Criteria(PolymorphicModel):
+    rate: ForeignKey = ForeignKey(
+        CPPSRate,
+        on_delete=models.CASCADE,
+        related_name="criteria",
+    )
+    value: Uint1Field = Uint1Field(
+        verbose_name="Количество баллов",
+    )
+
+    def check_object(self, object: "Model") -> "criteria_output":  # type: ignore
+        """
+        Возврат количества баллов по критерию.
+
+        Возвращает 0 в случае отсутствия баллов по критерию
+        """
+        pass
+
+    class Meta:
+        verbose_name = "критерий"
+        verbose_name_plural = "критерии"
+
+
+class JournalLevelCriteria(Criteria):
+    journal_type: ManyToManyField = ManyToManyField(
+        JournalType,
+        related_name="journal_level_criterias",
+        # on_delete=models.PROTECT,
+        verbose_name="Типы журнала",
+    )
+    level: ManyToManyField = ManyToManyField(
+        JournalTypeLevel,
+        related_name="journal_level_criterias",
+        # on_delete=models.PROTECT,
+        # null=True,
+        verbose_name="Уровень",
+    )
+
+    def check_object(self, object: "Model") -> "criteria_output":  # type: ignore
+        # jrs = Journal.objects.filter(
+        #     Q(types__in=self.journal_type.all()) & Q(levels__in=self.level.all())
+        # )
+        # list_jrs: list[Journal] = []
+        # for journal in jrs:
+        if (
+            hasattr(object, "journal")
+            and object.journal.primary_type in self.journal_type.all()
+            and object.journal.primary_level in self.level.all()
+        ):
+            return self.value
+        return 0
+
+    class Meta:
+        verbose_name = "Уровень журнала"
+        verbose_name_plural = "Уровни журналов"
+
+
+class HasValueCriteria(Criteria):
+    content_type: ForeignKey = ForeignKey(
+        ContentType,
+        on_delete=models.PROTECT,
+        verbose_name="Тип объекта",
+    )
+    verbose_attribute_name: CharField = CharField(
+        max_length=100,
+        verbose_name="Имя атрибута (поля)",
+    )
+    attribute_name: CharField = CharField(
+        max_length=100,
+        verbose_name="Утилитарное имя атрибута (поля)",
+    )
+
+    def check_object(self, object: "Model") -> "criteria_output":
+        if (
+            ContentType.objects.get_for_model(object) == self.content_type
+            and getattr(object, self.attribute_name) is not None
+        ):
+            return self.value
+        return 0
+    
+    def save(self, *args, **kwargs):
+        model_class = self.content_type.model_class()
+        if model_class:
+            for field in model_class._meta.get_fields():
+                field: Field
+                if field.verbose_name == self.verbose_attribute_name:
+                    self.attribute_name = field.name
+                    break
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name = "Имеет параметр"
+        verbose_name_plural = "Имеет параметр"
+# endregion CPPS

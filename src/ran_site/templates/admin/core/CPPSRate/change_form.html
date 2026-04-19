@@ -1,0 +1,10 @@
+{% extends 'admin/change_form.html' %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if is_already_created %}
+    {% for label in changetype_labels %}
+      <input type="hidden" id="name_selected_attribute_{{forloop.counter0}}" value="{{ label }}" />
+    {% endfor %}
+  {% endif %}
+{% endblock %}

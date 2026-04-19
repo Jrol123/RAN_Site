@@ -29,13 +29,14 @@ class Command(BaseCommand):
                 "reviews.*:*",
                 "scientific_guidance.*:*",
                 "teaching_activities.*:*",
-                "core.author:*",
+                "core.author:add,change,delete",
                 "core.grant:view",
                 "core.journal:view",
                 "core.journaltype:view",
                 "core.journaltypelevel:view",
                 "users.*:view",
                 "reports.individualreport:*",
+                "reports.cppsreport:*"
             ]
         },
         "Руководитель грантов": {

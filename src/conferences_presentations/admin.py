@@ -92,7 +92,7 @@ class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
         EducationalScientificPresentationInline,
         ScientificPresentationInline,
         PopScientificPresentationInline,
-    )
+    )  # type: ignore
     # extra = 1
     # can_delete = False
     max_num = 1

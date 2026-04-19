@@ -76,7 +76,7 @@ class ReviewAuthorInline(BaseAuthorInline):
 class ScientificWorkForm(forms.ModelForm):
     class Meta:
         model = ScientificWork
-        fields = ("year", "authors", "journal")
+        fields = ("year", "quartile", "authors", "work_journal")
         # widgets = {
         #     "authors": forms.Textarea(attrs={"rows": 3, "cols": 80}),
         # }
@@ -98,10 +98,10 @@ class ScientificWorkAdmin(AbstractAdmin):
     list_display = (
         "get_year",
         "get_authors_preview",
-        "journal",
+        "work_journal",
         "get_review_authors_count",
     )
-    search_fields = ("journal",)
+    search_fields = ("work_journal",)
     list_filter = ("year", "quartile")
 
     change_form_template = "admin/reviews/ScientificWork/change_form.html"
@@ -112,6 +112,8 @@ class ScientificWorkAdmin(AbstractAdmin):
 
         if obj:
             context["can_edit"] = self._has_full_access(request, obj)
+        else:
+            context["can_edit"] = True
 
         return super().render_change_form(request, context, *args, **kwargs)
 
@@ -122,7 +124,7 @@ class ScientificWorkAdmin(AbstractAdmin):
         (
             "Информация о научной работе",
             {
-                "fields": ("year", "authors", "journal"),
+                "fields": ("year", "quartile", "authors", "work_journal"),
             },
         ),
     )
@@ -134,9 +136,7 @@ class ScientificWorkAdmin(AbstractAdmin):
     get_review_authors_count.short_description = "Авторов рецензии"  # type: ignore
 
     def get_year(self, obj) -> int | Literal["Нет года"]:
-        if obj.publication:
-            return obj.review.year
-        return "Нет года"
+        return obj.year
 
     get_year.short_description = "Год"  # type: ignore
 
@@ -192,7 +192,7 @@ class MastersWorkInline(RLSInlineMixin, admin.StackedInline):
 class QualifyingWorkForm(forms.ModelForm):
     class Meta:
         model = QualifyingWork
-        fields = ("year", "work_type", "work_author", "work_name")
+        fields = ("year", "quartile", "work_type", "work_author", "work_name")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -205,6 +205,7 @@ class QualifyingWorkAdmin(AbstractAdmin):
     form = QualifyingWorkForm
     list_display = (
         "year",
+        "quartile",
         "work_type",
         "work_author",
         "work_name",

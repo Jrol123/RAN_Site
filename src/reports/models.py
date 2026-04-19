@@ -1,5 +1,4 @@
 from datetime import date
-from django.contrib.admin.decorators import display
 from django.db import models
 from django.db.models import (
     Model,
@@ -8,13 +7,14 @@ from django.db.models import (
     ForeignKey,
     AutoField,
     PositiveIntegerField,
-    BooleanField,
+    BooleanField, FloatField
 )
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from core.abstraction.abstractModels import (
     CreatedByMixin,
+    EditedByMixin,
 )
 from core.fields import Uint2Field
 from core.models import Department
@@ -61,7 +61,7 @@ class BaseReport(CreatedByMixin, Model):
         abstract = True
 
 
-class IndividualReport(BaseReport):
+class IndividualReport(EditedByMixin, BaseReport):
     """Индивидуальный отчет ученого"""
 
     USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}
@@ -125,7 +125,7 @@ class ReportItem(Model):
 class DepartmentReport(BaseReport):
     """Отчет подразделения"""
 
-    STATUS_TYPES = {"draft": "Черновик", "one": "Закончен"}
+    STATUS_TYPES = {"draft": "Черновик", "done": "Закончен"}
     STATUS_CHOICES = list(STATUS_TYPES.items())
 
     status: CharField = CharField(
@@ -170,6 +170,38 @@ class DepartmentReport(BaseReport):
             )
 
         return status
-    
-class CPPSReport(BaseReport):
+
+
+class CPPSReport(EditedByMixin, BaseReport):
     """КБПР"""
+    # USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}
+
+    # FULL_STATUS_TYPES = USER_STATUS_TYPES | {
+    #     "declined": "Отклонен",
+    #     "accepted": "Принят",
+    # }
+
+    # STATUS_CHOICES = list(FULL_STATUS_TYPES.items())
+
+    # status: CharField = CharField(
+    #     max_length=20,
+    #     choices=STATUS_CHOICES,
+    #     default="draft",
+    #     verbose_name="Статус",
+    # )
+    class Meta:
+        verbose_name = "КБПР"
+        verbose_name_plural = "КБПР"
+
+
+class CPPSArbitrary(Model):
+    cpps: ForeignKey = ForeignKey(
+        CPPSReport,
+        models.PROTECT,
+    )
+    name: CharField = CharField(max_length=100, verbose_name="Название критерия")
+    value: FloatField = FloatField(verbose_name="Баллы")
+
+    class Meta:
+        verbose_name = "Дополнительные баллы"
+        verbose_name_plural = verbose_name

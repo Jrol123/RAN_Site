@@ -18,6 +18,16 @@ class CreatedByAdminMixin(ModelAdmin):
             obj.created_by = request.user
 
         super().save_model(request, obj, form, change)
+        
+class EditedByAdminMixin(ModelAdmin):
+    """Mixin для ModelAdmin, автоматически заполняющий `edited_by`."""
+
+    def save_model(self, request, obj, form, change):
+        """Сохраняет объект, устанавливая `edited_by` при его создании."""
+        if hasattr(obj, "edited_by"):
+            obj.edited_by = request.user
+
+        super().save_model(request, obj, form, change)
 
     # class Media:
     #     exclude = ["created_by"]
