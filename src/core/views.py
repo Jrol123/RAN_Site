@@ -1,9 +1,16 @@
+import asyncio
+import json
+
+from asgiref.sync import async_to_sync, sync_to_async
 from dal import autocomplete
+from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.db.models.query import QuerySet
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
 
 from conferences_presentations.models import (
     Conference,
@@ -19,7 +26,79 @@ from publications.models import Article, Collection, FieldResearchReport, Monogr
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import Journal, JournalTypeLevel
+from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
+from .services.llm import Context, get_agent
+
+
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404
+from .models import ChatSession, ChatMessage
+from .services.llm import get_agent, Context
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_session_messages(request, session_id) -> JsonResponse:
+    session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+    messages = ChatMessage.objects.filter(session=session).order_by("created_at")
+    data = [{"role": msg.role, "content": msg.content} for msg in messages]
+    return JsonResponse({"messages": data})
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_session(request):
+    session = ChatSession.objects.create(user=request.user)
+    return JsonResponse({"session_id": session.id})
+
+
+@login_required
+@require_http_methods(["POST"])
+def send_message(request, session_id):
+    session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+    data = json.loads(request.body)
+    user_message = data.get("message", "").strip()
+    if not user_message:
+        return JsonResponse({"error": "Empty message"}, status=400)
+
+    # Сохраняем сообщение пользователя
+    ChatMessage.objects.create(session=session, role="user", content=user_message)
+
+    # Берём последние 20 сообщений для контекста (скользящее окно)
+    history = list(
+        ChatMessage.objects.filter(session=session).order_by("-created_at")[:20]
+    )
+    history.reverse()  # в хронологическом порядке
+    messages = [{"role": msg.role, "content": msg.content} for msg in history]
+
+    agent = get_agent()
+    context = Context(user_id=str(request.user.id), session_id=session.id)
+
+    # Вызываем агента синхронно
+    result = agent.invoke({"messages": messages}, context=context)
+
+    # Извлекаем последний ответ ассистента
+    last_message = result["messages"][-1]
+    assistant_content = last_message.content
+
+    # Сохраняем ответ
+    ChatMessage.objects.create(
+        session=session, role="assistant", content=assistant_content
+    )
+
+    # Собираем команды от вызовов open_page
+    commands = []
+    for msg in result["messages"]:
+        if hasattr(msg, "tool_calls") and msg.tool_calls:
+            for tc in msg.tool_calls:
+                if tc["name"] == "open_page":
+                    commands.append(tc["args"])
+
+    return JsonResponse({"response": assistant_content, "commands": commands})
 
 
 class ContentTypeAutocomplete(autocomplete.Select2QuerySetView):

@@ -19,11 +19,14 @@ from django.contrib import admin
 from django.urls import path, include
 
 from reports.views import statistics_view
-from core.views import journal_details
+from core.views import create_session, get_session_messages, journal_details, send_message
 
 urlpatterns = [
     path("admin/statistics/", statistics_view, name="statistics"),
     path("admin/core/journal-details/<int:journal_id>/", journal_details, name="journal-details"),
+    path("admin/core/chat/session/", create_session, name="chat-session"),
+    path("admin/core/chat/session/<int:session_id>/send/", send_message, name="send-message"),
+    path('admin/core/chat/session/<int:session_id>/messages/', get_session_messages, name='chat-messages'),
     path("core/", include("core.urls")),
     path("admin/", admin.site.urls),
 ]

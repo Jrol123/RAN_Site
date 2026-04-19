@@ -27,4 +27,14 @@ urlpatterns = [
         views.journal_details,
         name="journal-details",
     ),
+    path(
+        "chat/session/",
+        views.create_session,
+        name="create-session",
+    ),
+    path(
+        "chat/session/<int:session_id>/send/",
+        views.send_message,
+        name="send-message",
+    ),
 ]

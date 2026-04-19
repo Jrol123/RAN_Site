@@ -87,7 +87,7 @@ def get_weather_for_location(city: str) -> str:
 model = ChatOllama(
     model=getenv("OLLAMA_MODEL", "qwen3:8b"),
     reasoning=False,
-    base_url="http://llm:11434"
+    base_url=getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     # format="json", # Выводит только инструменты ?
 )
 

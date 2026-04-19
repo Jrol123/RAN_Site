@@ -9,10 +9,12 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
+    DateTimeField,
     Field,
     ForeignKey,
     ManyToManyField,
     QuerySet,
+    TextField,
 )
 from polymorphic.models import PolymorphicModel
 
@@ -130,6 +132,8 @@ class Grant(models.Model):
 
     def __str__(self):
         return f"Грант {self.id}"
+
+
 # endregion Arbitrary
 
 
@@ -286,6 +290,8 @@ class JournalTypeAssignment(models.Model):
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
+
+
 # endregion Journal
 
 
@@ -299,24 +305,28 @@ class CPPSRate(models.Model):
         default=current_year,
     )
 
-    def evaluate(self, object: "Model", author) -> float:        
+    def evaluate(self, object: "Model", author) -> float:
         result_rate = 0
-        
+
         object_authors = object.author.all()
-        object_author: QuerySet = object_authors.filter(employee=author) # Как учитывать, если занимал несколько ролей????
+        object_author: QuerySet = object_authors.filter(
+            employee=author
+        )  # Как учитывать, если занимал несколько ролей????
         if len(object_author) > 1:
             # Нет аффилиаций
             author_affiliation = len(object_author) / len(object_authors)
         else:
             # Есть аффилиация
-            author_affiliation = 1 / (object_author.first().int_affiliation) / len(object_authors)
+            author_affiliation = (
+                1 / (object_author.first().int_affiliation) / len(object_authors)
+            )
         if hasattr(object, "total_affiliation"):
             author_affiliation *= object.total_affiliation
-        
-        for criteria in self.criteria.all(): # type: ignore
+
+        for criteria in self.criteria.all():  # type: ignore
             result_rate += criteria.check_object(object)
 
-        return result_rate * author_affiliation 
+        return result_rate * author_affiliation
 
     class Meta:
         verbose_name = "Настройка КБПР"
@@ -402,7 +412,7 @@ class HasValueCriteria(Criteria):
         ):
             return self.value
         return 0
-    
+
     def save(self, *args, **kwargs):
         model_class = self.content_type.model_class()
         if model_class:
@@ -416,4 +426,43 @@ class HasValueCriteria(Criteria):
     class Meta:
         verbose_name = "Имеет параметр"
         verbose_name_plural = "Имеет параметр"
+
+
 # endregion CPPS
+
+
+# region LLM
+class ChatSession(models.Model):
+    user: ForeignKey = ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_sessions"
+    )
+    title: CharField = CharField(max_length=255, blank=True, default="Новый диалог")
+    created_at: DateTimeField = DateTimeField(auto_now_add=True)
+    updated_at: DateTimeField = DateTimeField(auto_now=True)
+    # Можно хранить системный промпт для этой сессии (если нужна кастомизация)
+    system_prompt: TextField = TextField(
+        default="Ты — помощник на научном объекте. Отвечай серьезно и профессионально."
+    )
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"Session {self.id} for {self.user.username}"
+
+
+class ChatMessage(models.Model):
+    session: ForeignKey = ForeignKey(
+        ChatSession, on_delete=models.CASCADE, related_name="messages"
+    )
+    role: CharField = CharField(
+        max_length=10, choices=[("user", "User"), ("assistant", "Assistant")]
+    )
+    content: TextField = TextField()
+    created_at: DateTimeField = DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+# endregion LLM
