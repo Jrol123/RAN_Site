@@ -63,14 +63,14 @@ class Context:
 
 @tool
 def get_user_location(runtime: ToolRuntime[Context]) -> str:
-    """Retrieve user information based on user ID."""
+    """Получить локацию пользователя, основываясь на его ID."""
     user_id = runtime.context.user_id
-    return "Florida" if user_id == "1" else "SF"
+    return "Владивосток" if user_id == "1" else "Москва"
 
 
 @tool
 def open_page(runtime: ToolRuntime[Context], page_name: str) -> bool:
-    """Opens page with a filled info"""
+    """Открывает страницу с информацией"""
     user_id = runtime.context.user_id
     print(user_id, page_name)
     return True
@@ -82,7 +82,7 @@ checkpointer = InMemorySaver()
 @tool
 def get_weather_for_location(city: str) -> str:
     """Get weather for a given city."""
-    return f"It's always sunny in {city}!"
+    return f"В {city} всегда солнечно!"
 
 model = ChatOllama(
     model=getenv("OLLAMA_MODEL", "qwen3:8b"),
@@ -101,11 +101,11 @@ agent = create_agent(
     checkpointer=checkpointer,
 )
 
-config = {"configurable": {"thread_id": "1"}}
+config1 = {"configurable": {"thread_id": "1"}}
 
 response1 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Открой статьи"}]},
-    config=config,
+    {"messages": [{"role": "user", "content": "Какая сейчас погода в моём городе?"}]},
+    config=config1,
     context=Context(user_id="1"),
     # version="v2",
 )
@@ -123,15 +123,28 @@ print(response1)
 
 # print(response2)
 
+print("-----")
 
-response1 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Спасибо!"}]},
-    config=config,
-    context=Context(user_id="1"),
+config2 = {"configurable": {"thread_id": "2"}}
+
+response2 = agent.invoke(
+    {"messages": [{"role": "user", "content": "Привет! Скажи, пожалуйста, какая сейчас погода в моём городе?"}]},
+    config=config2,
+    context=Context(user_id="2"),
     # version="v2",
 )
 
-print(response1)
+print(response2)
+
+
+# response1 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "Спасибо!"}]},
+#     config=config,
+#     context=Context(user_id="1"),
+#     # version="v2",
+# )
+
+# print(response1)
 
 # response1 = agent.invoke(
 #     {"messages": [{"role": "user", "content": "What's the content of my previous message?"}]},
