@@ -95,8 +95,8 @@ class Author(models.Model):
     #         self.idx = (max_idx + 1) if max_idx is not None else 1
     #     super().save(*args, **kwargs)
 
-    # def __str__(self):
-    #     return f"Автор {self.id_object}"
+    def __str__(self):
+        return f"Автор {self.id}"
 
 
 class Grant(models.Model):
