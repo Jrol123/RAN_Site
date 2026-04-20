@@ -7,7 +7,7 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q, QuerySet
 from django.db.models.query import QuerySet
-from django.forms import CharField, ModelForm, TextInput, ValidationError
+from django.forms import BaseFormSet, CharField, ModelForm, TextInput, ValidationError
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
 from django.urls import path, reverse
@@ -124,6 +124,43 @@ class IndividualReportForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class DepartmentReportForm(ModelForm):
+    request = None
+
+    def __init__(self, *args, **kwargs):
+        # self.request = kwargs.pop("request", None)
+        super().__init__(*args, **kwargs)
+
+    class Meta:
+        model = DepartmentReport
+        fields = "__all__"  # или перечисли нужные поля
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        start_date, end_date = dates_for_year(current_year())
+        department = self.request.user.department
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = DepartmentReport.objects.filter(
+            department=department, start_date=start_date, end_date=end_date
+        )
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        print()
+        print(qs)
+        print()
+
+        if qs.exists():
+            raise ValidationError(
+                f"Отчёт для подразделения «{department}» за период с {start_date} по {end_date} уже существует."
+            )
+        return cleaned_data
 
 
 @register(IndividualReport)
@@ -312,6 +349,8 @@ class DepartmentReportAdmin(AbstractAdmin):
     fields = ["status"]
     list_display = ["year_report", "department", "status"]
     search_fields = ["year_report"]
+    
+    form = DepartmentReportForm
 
     def get_urls(self) -> list[URLPattern]:
         urls = super().get_urls()
@@ -323,6 +362,11 @@ class DepartmentReportAdmin(AbstractAdmin):
             ),
         ]
         return custom_urls + urls
+    
+    def get_form(self, request, obj = ..., change = ..., **kwargs):
+        form = super().get_form(request, obj, change, **kwargs)
+        form.request = request
+        return form
 
     def render_change_form(
         self,
@@ -409,9 +453,9 @@ class DepartmentReportAdmin(AbstractAdmin):
             }
         )
 
-        print(
-            f"Context:\nDepartment: {department}\nDates: {input_dates}\nFR: {filtered_reports}\nEF: {extra_fields}",
-        )
+        # print(
+        #     f"Context:\nDepartment: {department}\nDates: {input_dates}\nFR: {filtered_reports}\nEF: {extra_fields}",
+        # )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
 
@@ -546,9 +590,9 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
             urls.append(
                 reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
             )
-            
+
             rates.append(current_CPPSRate.evaluate(object, request.user))
-            
+
         objects_urls_values = zip(filtered_objects, urls, rates)
 
         context.update({"objects_urls_values": objects_urls_values})
