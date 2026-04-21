@@ -17,11 +17,13 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import RedirectView
 
 from reports.views import statistics_view
 from core.views import create_session, get_session_messages, journal_details, send_message
 
 urlpatterns = [
+    path('', RedirectView.as_view(url='/admin/', permanent=False)),
     path("admin/statistics/", statistics_view, name="statistics"),
     path("admin/core/journal-details/<int:journal_id>/", journal_details, name="journal-details"),
     path("admin/core/chat/session/", create_session, name="chat-session"),
