@@ -22,6 +22,10 @@ from django.views.generic import RedirectView
 from reports.views import statistics_view
 from core.views import create_session, get_session_messages, journal_details, send_message
 
+admin.site.site_header = "Внутренний сайт ИИАЭ ДВО РАН"
+admin.site.site_title = "Внутренний сайт ИИАЭ ДВО РАН"
+admin.site.index_title = "Добро пожаловать на сайт"
+
 urlpatterns = [
     path('', RedirectView.as_view(url='/admin/', permanent=False)),
     path("admin/statistics/", statistics_view, name="statistics"),

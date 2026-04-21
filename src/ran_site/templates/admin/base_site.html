@@ -1,12 +1,6 @@
 {# templates/admin/base_site.html #}
 {% extends 'admin/base_site.html' %}
 
-{% block title %}{{ title }} | Внутренний сайт ИИАЭ ДВО РАН{% endblock %}
-
-{% block branding %}
-<h1 id="site-name"><a href="{% url 'admin:index' %}">Внутренний сайт ИИАЭ ДВО РАН</a></h1>
-{% endblock %}
-
 {% block extrahead %}
   {{ block.super }}
   <style>
@@ -125,6 +119,17 @@
       line-height: 1;
     }
   </style>
+  <script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+      // Находим заголовок <h1> и меняем его текст
+      let header = document.querySelector('#content h1')
+      document.title = document.title.replace('Администрирование приложения «', 'Управление разделом «')
+      if (header) {
+        // Меняем "Администрирование приложения" на нужный текст
+        header.innerHTML = header.innerHTML.replace('Администрирование приложения «', 'Управление разделом «')
+      }
+    })
+  </script>
 {% endblock %}
 
 {% block footer %}
@@ -293,8 +298,8 @@
           try {
             const resp = await fetch(`/admin/core/chat/session/${currentSessionId}/messages/`, {
               headers: {
-                'X-CSRFToken': getCookie('csrftoken'),
-              },
+                'X-CSRFToken': getCookie('csrftoken')
+              }
             })
             const data = await resp.json()
             for (const msg of data.messages) {
