@@ -205,5 +205,3 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     change_form_template = (
         "admin/core/CPPSRate/change_form.html"
     )
-
-admin.site.register(HasValueCriteria)
