@@ -207,6 +207,7 @@ class Journal(models.Model):
         # null=True,
         verbose_name="Уровень",
     )
+    issn: CharField = CharField(verbose_name="ISSN")
 
     # primary_type = models.GeneratedField(
     #     expression=Subquery(
