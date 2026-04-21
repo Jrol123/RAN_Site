@@ -215,13 +215,12 @@ class Article(models.Model):
     journal_types: models.ManyToManyField = models.ManyToManyField(
         "core.JournalType",
         blank=True,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     journal_types_levels: models.ManyToManyField = models.ManyToManyField(
         "core.JournalTypeLevel",
         blank=True,
-        verbose_name="Уровни типов журнала",
-        help_text="Как квартили у ВАК-а или уровни у белого списка",
+        verbose_name="Квартили баз журнала",
     )
     
     def __str__(self) -> str:
