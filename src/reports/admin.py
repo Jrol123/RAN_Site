@@ -35,6 +35,7 @@ from publications.models import (
     Publication,
 )
 from reports.views import (
+    create_individual_report,
     generate_cpps_report,
     generate_department_report,
     generate_individual_report,
@@ -362,6 +363,11 @@ class DepartmentReportAdmin(AbstractAdmin):
                 self.admin_site.admin_view(generate_department_report),
                 name="departmentreport-custom-report",
             ),
+            path(
+                "create-individual-report/",
+                self.admin_site.admin_view(create_individual_report),
+                name="create-individual-report",
+            )
         ]
         return custom_urls + urls
     

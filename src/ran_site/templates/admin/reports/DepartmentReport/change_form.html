@@ -1,13 +1,68 @@
 {% extends 'admin/change_form.html' %}
 {% load report_extras %}
 
+{% block extrahead %}
+  {{ block.super }}
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      document.querySelectorAll('.create-individual-report').forEach(button => {
+        button.addEventListener('click', async function(e) {
+          e.preventDefault();
+          const employeeId = this.dataset.employeeId;
+          const url = this.dataset.url;
+          if (!url) {
+            alert('URL для создания отчёта не задан.');
+            return;
+          }
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+              },
+              body: JSON.stringify({ employee_id: employeeId })
+            });
+            if (response.ok) {
+              location.reload();
+            } else {
+              const errorText = await response.text();
+              alert('Ошибка создания отчёта: ' + errorText);
+            }
+          } catch (error) {
+            alert('Ошибка сети: ' + error);
+          }
+        });
+      });
+    });
+  </script>
+{% endblock %}
+
 {% block after_field_sets %}
   <div class="module aligned" style="display: flex; gap: 20px; flex-direction: column; ">
     {% for employee in filtered_employees %}
     {%with eid_str=employee.id|stringformat:"s" %}
       <div> 
         {%with report=filtered_reports|get_item:employee%}
-          <h2>{{ employee }}: {% if report|is_none %}Нет отчета{% elif report|is_str %}{{report_statuses|get_item:report}}{% else %}<select name="status_{{eid_str}}" id="id_status_{{eid_str}}">{% for possible_status in display_report_statuses %}<option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>{% endfor %}</select>{% endif %}</h2>
+          <h2>
+            {{ employee }}: {% if report|is_none %}Нет отчета
+            <button type="button"
+                    class="button create-individual-report"
+                    data-employee-id="{{ employee.id }}"
+                    data-url="{% url 'admin:create-individual-report' %}">
+              Создать отчёт
+            </button>
+            {% elif report|is_str %}
+            {{report_statuses|get_item:report}}
+            {% else %}
+            <select name="status_{{eid_str}}" id="id_status_{{eid_str}}">
+              {% for possible_status in display_report_statuses %}
+                <option value={{possible_status}} {% if report.status == possible_status %}selected{% endif %}>{{report_statuses|get_item:possible_status}}</option>
+              {% endfor %}
+            </select>
+            {% endif %}
+          </h2>
         {% endwith %}
         <table>
           <thead>
@@ -74,6 +129,9 @@
       {% endif %}
     {% endfor %}
     <button type="submit" class="historylink">Сгенерировать отчёт (По сохранённой версии)</button>
-  </form>
+  {% comment %} </form method="post">
+    <form id="create-individual-form" method="post" style="display: none;">
+    {% csrf_token %}
+  </form> {% endcomment %}
   {{ block.super }}
 {% endblock %}

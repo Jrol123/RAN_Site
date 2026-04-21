@@ -33,7 +33,7 @@ class BaseReport(CreatedByMixin, Model):
         Department,
         on_delete=models.SET_NULL,
         null=True,
-        verbose_name="Департамент",
+        verbose_name="Отдел",
     )
     year_report: Uint2Field = Uint2Field(verbose_name="Год")
     start_date: DateField = DateField(verbose_name="Начальная дата")

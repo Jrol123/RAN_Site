@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+import json
 from typing import Type
 
 from django import forms
@@ -6,7 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from docxtpl import DocxTemplate
@@ -19,6 +20,7 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
+from core.abstraction.abstractModels import current_year, dates_for_year
 from core.models import CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
@@ -34,7 +36,13 @@ from reports.services import StatisticsService
 from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import CPPSArbitrary, CPPSReport, DepartmentReport, IndividualReport, ReportItem
+from .models import (
+    CPPSArbitrary,
+    CPPSReport,
+    DepartmentReport,
+    IndividualReport,
+    ReportItem,
+)
 
 User = get_user_model()
 
@@ -199,6 +207,62 @@ def statistics_view(request) -> HttpResponse:
 
 
 @staff_member_required
+def create_individual_report(request):
+    """
+    AJAX-обработчик для создания индивидуального отчёта сотрудника.
+    Ожидает JSON с полями:
+        - employee_id: ID пользователя, для которого создаётся отчёт
+        - department_report_id: ID родительского отчёта отдела (опционально)
+    """
+    try:
+        data = json.loads(request.body)
+        employee_id = data.get("employee_id")
+        department_report_id = data.get("department_report_id")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    if not employee_id:
+        return JsonResponse({"error": "employee_id is required"}, status=400)
+
+    employee = get_object_or_404(User, pk=employee_id)
+
+    # Определяем период отчёта
+    if department_report_id:
+        dept_report = get_object_or_404(DepartmentReport, pk=department_report_id)
+        start_date = dept_report.start_date
+        end_date = dept_report.end_date
+    else:
+        start_date, end_date = dates_for_year(current_year())
+
+    # Создаём или получаем существующий отчёт
+    report, created = IndividualReport.objects.get_or_create(
+        created_by=employee,
+        start_date=start_date,
+        end_date=end_date,
+        edited_by=request.user,
+        defaults={"status": "in_progress"},
+    )
+
+    # Если отчёт только что создан, сразу заполняем его объектами
+    if created:
+        available_objects = StatisticsService.get_filtered_objects(
+            input_dates=(start_date, end_date), user=employee
+        )
+
+        for work_obj in available_objects:
+            ct = ContentType.objects.get_for_model(work_obj)
+            ReportItem.objects.create(
+                report=report,
+                content_type=ct,
+                object_id=work_obj.pk,
+                comment_fields={},
+                is_selected_user=False,
+            )
+
+    return JsonResponse({"success": True, "report_id": report.pk, "created": created})
+
+
+@staff_member_required
 def generate_individual_report(
     request, object_id
 ) -> HttpResponse | HttpResponseRedirect:
@@ -339,9 +403,7 @@ def generate_department_report(
 
 
 @staff_member_required
-def generate_cpps_report(
-    request, object_id
-) -> HttpResponse | HttpResponseRedirect:
+def generate_cpps_report(request, object_id) -> HttpResponse | HttpResponseRedirect:
     obj = get_object_or_404(CPPSReport, pk=object_id)
 
     if request.method == "POST":
@@ -353,22 +415,22 @@ def generate_cpps_report(
         """Объекты пользователя"""
         if user is not None and input_dates is not None:
             filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
-        
+
         rates = []
         for object in filtered_objects:
             rates.append(current_CPPSRate.evaluate(object, request.user))
-        objects_values =  zip(filtered_objects, rates)
+        objects_values = zip(filtered_objects, rates)
 
         response = HttpResponse(content_type="text/docx")
         response["Content-Disposition"] = (
             f'attachment; filename="CPPSReport_{obj.start_date.year}.docx"'
         )
-        
-        arbitrary_values = CPPSArbitrary.objects.filter(cpps=obj).values_list("name", "value")
-        
-        doc = DocxTemplate(
-            "./src/reports/report_templates/CPPSReportTemplate.docx"
+
+        arbitrary_values = CPPSArbitrary.objects.filter(cpps=obj).values_list(
+            "name", "value"
         )
+
+        doc = DocxTemplate("./src/reports/report_templates/CPPSReportTemplate.docx")
         doc_context = {
             "user": user,
             "objects_values": objects_values,
