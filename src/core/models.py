@@ -13,6 +13,7 @@ from django.db.models import (
     Field,
     ForeignKey,
     ManyToManyField,
+    PositiveIntegerField,
     QuerySet,
     TextField,
 )
@@ -141,7 +142,7 @@ class Grant(models.Model):
 class JournalType(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
-        max_length=50, unique=True, verbose_name="Название типа"
+        max_length=50, unique=True, verbose_name="Название базы"
     )
     # code: CharField = CharField(max_length=20, unique=True, verbose_name="Код")
     priority: Uint1Field = Uint1Field(
@@ -150,8 +151,8 @@ class JournalType(models.Model):
 
     class Meta:
         ordering = ["priority"]
-        verbose_name = "Тип журнала"
-        verbose_name_plural = "типы журналов"
+        verbose_name = "База журнала"
+        verbose_name_plural = "Базы журналов"
 
     def __str__(self):
         return self.name
@@ -160,16 +161,25 @@ class JournalType(models.Model):
 class JournalTypeLevel(models.Model):
     id: AutoField = AutoField(primary_key=True)
     journal_type: ForeignKey = ForeignKey(
-        JournalType, on_delete=models.CASCADE, related_name="levels"
+        JournalType,
+        on_delete=models.CASCADE,
+        related_name="levels",
+        verbose_name="База квартиля",
     )
-    name: CharField = CharField(max_length=15, verbose_name="Название уровня")
-    order: Uint1Field = Uint1Field(verbose_name="Порядковый номер")
+    name: CharField = CharField(
+        max_length=15,
+        verbose_name="Название квартиля",
+    )
+    order: PositiveIntegerField = PositiveIntegerField(
+        verbose_name="Порядковый номер",
+        help_text="меньше = важнее",
+    )
 
     class Meta:
         unique_together = ("journal_type", "name")
         ordering = ["journal_type", "order"]
-        verbose_name = "Уровень типов журналов"
-        verbose_name_plural = "Уровни типов журналов"
+        verbose_name = "Квартиль базы журналов"
+        verbose_name_plural = "Квартили баз журналов"
 
     def __str__(self) -> str:
         return f"{self.name}"

@@ -79,7 +79,7 @@ def _get_content_type_map() -> dict[Type[Model], ContentType]:
 
 class StatisticsForm(forms.Form):
     STATISTIC_TYPES = [
-        ("dep", "По департаменту"),
+        ("dep", "По отделу"),
         ("user", "По пользователю"),
     ]
     statistic_type = forms.ChoiceField(
@@ -92,7 +92,7 @@ class StatisticsForm(forms.Form):
         label="Конечная дата", widget=forms.DateInput(attrs={"type": "date"})
     )
     department = forms.ModelChoiceField(
-        queryset=Department.objects.all(), required=False, label="Департамент"
+        queryset=Department.objects.all(), required=False, label="Отдел"
     )
     user = forms.ModelChoiceField(
         queryset=User.objects.all(), required=False, label="Пользователь"
