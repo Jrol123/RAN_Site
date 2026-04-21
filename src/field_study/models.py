@@ -1,21 +1,31 @@
 from datetime import timedelta
-from django.contrib.postgres.fields import DateRangeField
+
 from django.contrib.contenttypes.fields import GenericRelation
+from django.contrib.postgres.fields import DateRangeField
 from django.db.models import (
-    Model,
     CASCADE,
-    CheckConstraint,
-    Q,
     AutoField,
     CharField,
-    OneToOneField,
+    CheckConstraint,
     DateField,
+    FloatField,
+    Model,
+    OneToOneField,
+    PositiveIntegerField,
+    Q,
 )
-from core.abstraction.abstractModels import BAD_DATE, CreatedByMixin, GenericReportItemMixin
-from core.models import Grant, Author
+from django_jsonform.models.fields import ArrayField
+
+from core.abstraction.abstractModels import (
+    BAD_DATE,
+    CreatedByMixin,
+    DateMixin,
+    GenericReportItemMixin,
+)
+from core.models import Author, Grant
 
 
-class FieldStudy(GenericReportItemMixin,CreatedByMixin, Model):
+class FieldStudy(GenericReportItemMixin, CreatedByMixin, Model):
     FINANCING_TYPE_CHOICES = [
         ("budget", "Бюджет"),
         ("grant", "Грант"),
@@ -62,7 +72,7 @@ class FieldStudy(GenericReportItemMixin,CreatedByMixin, Model):
         verbose_name_plural = "Полевые исследования"
         constraints = [
             CheckConstraint(
-                check=Q(
+                condition=Q(
                     financing_type__in=[
                         "budget",
                         "grant",
@@ -72,3 +82,51 @@ class FieldStudy(GenericReportItemMixin,CreatedByMixin, Model):
                 name="cns_financing_type",
             )
         ]
+
+
+class FieldResearchReport(CreatedByMixin, GenericReportItemMixin, DateMixin, Model):
+    # objects = AbstractManager()
+
+    author = GenericRelation(Author)
+    place: CharField = CharField(max_length=20, verbose_name="Место")
+    dates = DateRangeField(verbose_name="Даты")
+    place_with_report: CharField = CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name="Где хранится отчёт",
+        help_text="URL / архив",
+    )
+    date: DateField = DateField(default=BAD_DATE)
+    total_affiliation: FloatField = FloatField(
+        verbose_name="Общая аффиляция",
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+        default=0,
+        # editable=False
+    )
+
+    foreign_work: ArrayField = ArrayField(
+        CharField(max_length=255),
+        blank=True,
+        null=True,
+        verbose_name="Участники из других институтов",
+        db_comment="Участники не из нашего института (с нулевой аффиляцией)",
+    )
+    count_foreign_work: PositiveIntegerField = PositiveIntegerField(
+        default=0,
+        verbose_name="Количество участников из других институтов",
+        # editable=False,
+        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
+    )
+
+    def save(self, *args, **kwargs):
+        if self.dates and self.dates.upper is not None:
+            if self.dates.upper_inc:
+                self.date = self.dates.upper
+            else:
+                self.date = self.dates.upper - timedelta(days=1)
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name = "Отчёт о полевом исследовании"
+        verbose_name_plural = "Отчёты о полевых исследованиях"

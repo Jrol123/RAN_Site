@@ -16,7 +16,7 @@ from core.abstraction.abstractModels import (
 )
 from core.models import Department
 from expertise.models import Expertise
-from field_study.models import FieldStudy
+from field_study.models import FieldStudy, FieldResearchReport
 from organizational_work.models import OrganizationalWork
 from publications.models import (
     Publication,
@@ -77,6 +77,7 @@ class StatisticsService:
         {ConferencePresentation: list(ConferencePresentation.TYPES.keys())},
         Expertise,
         FieldStudy,
+        FieldResearchReport,
         OrganizationalWork,
         ScientificWork,
         {QualifyingWork: list(QualifyingWork.TYPES.keys())},

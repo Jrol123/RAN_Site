@@ -63,6 +63,7 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     list_models: list[Type[Model]] = [
         Expertise,
         FieldStudy,
+        FieldResearchReport,
         OrganizationalWork,
         ScientificWork,
         ScientificGuidance,
@@ -89,6 +90,7 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
     MODELS_simple: list[ContentType] = [
         ContentType.objects.get_for_model(Expertise),
         ContentType.objects.get_for_model(FieldStudy),
+        ContentType.objects.get_for_model(FieldResearchReport),
         ContentType.objects.get_for_model(OrganizationalWork),
         ContentType.objects.get_for_model(ScientificWork),
         ContentType.objects.get_for_model(ScientificGuidance),

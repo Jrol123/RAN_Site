@@ -14,6 +14,7 @@ from django.db.models import (
     ForeignKey,
     IntegerField,
     OneToOneField,
+    PositiveIntegerField,
     QuerySet,
     TextField,
     F,
@@ -47,7 +48,6 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         "article": "Статья",
         "monograph": "Монография",
         "collection": "Сборник",
-        "field_research_report": "Отчёт о полевом исследовании",
     }
     PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
@@ -91,7 +91,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         verbose_name="Участники из других институтов",
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
-    count_foreign_work: IntegerField = IntegerField(
+    count_foreign_work: PositiveIntegerField = PositiveIntegerField(
         default=0,
         verbose_name="Количество участников из других институтов",
         # editable=False,
@@ -105,13 +105,13 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         max_length=100, blank=True, null=True, verbose_name="УДК"
     )
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
-    year_publication = Uint2Field(
+    year_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Год публикации",
         default=current_year,
         blank=True,
         null=True,
     )
-    quarter_publication = Uint1Field(
+    quarter_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Квартал публикации",
         blank=True,
         null=True,
@@ -120,7 +120,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
         # ],
     )
-    volume_printed_sheets = Uint1Field(
+    volume_printed_sheets: PositiveIntegerField = PositiveIntegerField(
         blank=True, null=True, verbose_name="Количество печатных страниц"
     )
     publication_type: CharField = CharField(
