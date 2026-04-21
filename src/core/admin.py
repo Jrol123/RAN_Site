@@ -127,7 +127,7 @@ class HasValueCriteriaForm(forms.ModelForm):
                 attrs={"data-allow-clear": "false"},
             ),
         }
-        
+
     class Media:
         js = (
             "admin/js/jquery.init.js",
@@ -169,10 +169,14 @@ class JournalTypeLevelAdmin(admin.ModelAdmin):
 class JournalAdmin(admin.ModelAdmin):
     list_display = [
         "name",
+        "issn",
         # "journal_type",
         # "level",
     ]
-    search_fields = ["name"]
+    search_fields = [
+        "name",
+        "issn",
+    ]
     inlines = [JournalTypeAssignmentInline]
 
 
@@ -181,7 +185,7 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     exclude = ["year", "attribute_name"]
     list_display = ["year"]
     inlines = [CriteriaInline]
-    
+
     def render_change_form(self, request, context, *args, **kwargs):
         # Добавляем mapping типов в контекст для JavaScript
 
@@ -202,6 +206,4 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
 
         return super().render_change_form(request, context, *args, **kwargs)
 
-    change_form_template = (
-        "admin/core/CPPSRate/change_form.html"
-    )
+    change_form_template = "admin/core/CPPSRate/change_form.html"

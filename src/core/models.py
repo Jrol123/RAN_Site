@@ -286,18 +286,18 @@ class JournalTypeAssignment(models.Model):
     journal_type: ForeignKey = ForeignKey(
         JournalType,
         on_delete=models.CASCADE,
-        verbose_name="Тип",
+        verbose_name="База",
     )
     level: ForeignKey = ForeignKey(
         JournalTypeLevel,
         on_delete=models.PROTECT,
-        verbose_name="Уровень",
+        verbose_name="Квартиль",
     )
 
     class Meta:
         unique_together = ("journal", "journal_type")
-        verbose_name = "Назначение типа"
-        verbose_name_plural = "Назначения типов"
+        verbose_name = "Назначение базы"
+        verbose_name_plural = "Назначения баз"
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
