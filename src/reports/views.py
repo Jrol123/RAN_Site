@@ -87,7 +87,7 @@ def _get_content_type_map() -> dict[Type[Model], ContentType]:
 
 class StatisticsForm(forms.Form):
     STATISTIC_TYPES = [
-        ("dep", "По отделу"),
+        ("dep", "По подразделению"),
         ("user", "По пользователю"),
     ]
     statistic_type = forms.ChoiceField(
@@ -100,7 +100,7 @@ class StatisticsForm(forms.Form):
         label="Конечная дата", widget=forms.DateInput(attrs={"type": "date"})
     )
     department = forms.ModelChoiceField(
-        queryset=Department.objects.all(), required=False, label="Отдел"
+        queryset=Department.objects.all(), required=False, label="Подразделение"
     )
     user = forms.ModelChoiceField(
         queryset=User.objects.all(), required=False, label="Пользователь"
@@ -113,9 +113,9 @@ class StatisticsForm(forms.Form):
         user = cleaned_data.get("user")
 
         if stat_type == "dep" and not department:
-            raise forms.ValidationError("Необходимо выбрать департамент.")
+            raise forms.ValidationError("Необходимо выбрать подразделение!")
         if stat_type == "user" and not user:
-            raise forms.ValidationError("Необходимо выбрать пользователя.")
+            raise forms.ValidationError("Необходимо выбрать пользователя!")
         return cleaned_data
 
 
@@ -347,7 +347,7 @@ def generate_department_report(
         selected_objects: list[ReportItem] = list(
             filter(lambda rp: rp.is_selected_department, filtered_objects)
         )
-        """Объекты с пометкой 'главный результат департамента'"""
+        """Объекты с пометкой 'главный результат подразделения'"""
 
         dict_objects = {}
         for model in [
