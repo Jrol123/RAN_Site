@@ -110,7 +110,7 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
     if model in MODELS_simple:
         return model
     for keylist, modeltype in MODELS_list:
-        print(model.model, keylist)
+        # print(model.model, keylist)
         if model.model in keylist:
             return modeltype
     raise forms.ValidationError("FIX MODELS!")
@@ -269,8 +269,6 @@ def statistics_view(request) -> HttpResponse:
             department = form.cleaned_data["department"]
             filters.append(department_filter(department))
             objs = get_filtered_objects(filters)
-            for obj in objs:
-                print(obj.__str__())
             statistics_data = {
                 "type": "dep",
                 "department": department,
@@ -408,7 +406,7 @@ def generate_individual_report(
 
         # Если возвращаете файл, браузер останется на текущей странице
         return response
-    print("I didn't return anything")
+    # print("I didn't return anything")
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_individualreport_change", args=[object_id]))

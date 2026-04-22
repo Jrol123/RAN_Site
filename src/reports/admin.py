@@ -181,11 +181,7 @@ class DepartmentReportForm(ModelForm):
         )
         # При редактировании исключаем текущий объект
         qs = qs.exclude(pk=self.instance.pk)
-
-        print()
-        print(qs)
-        print()
-
+        
         if qs.exists():
             raise ValidationError(
                 f"Отчёт для подразделения «{department}» за период с {start_date} по {end_date} уже существует."
@@ -539,8 +535,6 @@ class DepartmentReportAdmin(AbstractAdmin):
                         continue
                     field_name = param[len(prefix) :]
                     extra_data[field_name] = request.POST[param]
-                print("CHECK: ")
-                print(extra_data, checkbox_dep, is_selected_dep, str_key)
 
                 report_item.is_selected_department = is_selected_dep
                 report_item.comment_fields = extra_data if extra_data else {}

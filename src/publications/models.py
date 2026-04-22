@@ -254,7 +254,7 @@ class Article(models.Model):
             "priority"
         ).first()
         if not best_id_obj:
-            print("None!")
+            # print("None!")
             return None
 
         best_level_obj: JournalTypeLevel = self.journal_types_levels.filter(
@@ -301,14 +301,14 @@ class Article(models.Model):
         self.journal_types.set(journal_types_ids)
         self.journal_types_levels.set(journal_types_levels_ids)
 
-        print(
-            self.journal_types.all(),
-            journal_types_ids,
-            "------",
-            self.journal_types_levels.all(),
-            journal_types_levels_ids,
-            sep="\n",
-        )
+        # print(
+        #     self.journal_types.all(),
+        #     journal_types_ids,
+        #     "------",
+        #     self.journal_types_levels.all(),
+        #     journal_types_levels_ids,
+        #     sep="\n",
+        # )
 
         super().save(*args, **kwargs)
 
