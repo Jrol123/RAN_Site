@@ -73,6 +73,7 @@ def open_page(runtime: ToolRuntime[Context], page_name: str) -> bool:
     """Открывает страницу с информацией"""
     user_id = runtime.context.user_id
     print(user_id, page_name)
+    print("test-print")
     return True
 
 
