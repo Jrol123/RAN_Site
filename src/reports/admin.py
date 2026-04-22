@@ -1,30 +1,29 @@
-from datetime import date, datetime
-from typing import Any, Type
+from datetime import date
+from typing import Type
 
 from dal import autocomplete
-from django.contrib.admin import ModelAdmin, TabularInline, register
+from django.contrib.admin import TabularInline, register
 from django.contrib.auth import get_user_model
-from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q, QuerySet
-from django.db.models.query import QuerySet
-from django.forms import BaseFormSet, CharField, ModelForm, TextInput, ValidationError
-from django.http.request import HttpRequest
-from django.http.response import HttpResponse
+from django.forms import ModelForm, ValidationError
 from django.urls import path, reverse
 from django.urls.resolvers import URLPattern
 
 from conferences_presentations.models import (
     Conference,
-    ConferencePresentation,
     EducationalScientificPresentation,
     MediaPresentation,
     PopScientificPresentation,
     ScientificPresentation,
 )
-from core.abstraction.abstractAdmin import AbstractAdmin, CleanAbstractAdmin, EditedByAdminMixin
-from core.abstraction.abstractModels import current_date, current_year, dates_for_year
-from core.models import Author, CPPSRate, Department
+from core.abstraction.abstractAdmin import (
+    AbstractAdmin,
+    CleanAbstractAdmin,
+    EditedByAdminMixin,
+)
+from core.abstraction.abstractModels import current_year, dates_for_year
+from core.models import CPPSRate, Department
 from expertise.models import Expertise
 from field_study.models import FieldStudy
 from organizational_work.models import OrganizationalWork
@@ -33,7 +32,6 @@ from publications.models import (
     Collection,
     FieldResearchReport,
     Monograph,
-    Publication,
 )
 from reports.views import (
     _get_parent_content_type,
@@ -43,7 +41,7 @@ from reports.views import (
     generate_individual_report,
     get_user_cppsRates,
 )
-from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
+from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 from teaching_activities.models import TeachingActivities
 
@@ -82,6 +80,7 @@ def _get_content_type_map() -> dict[Type[Model], int]:
         Monograph,
         FieldResearchReport,
         Collection,
+        TeachingActivities,
     ]
     mapping = {}
     for obj in list_models:
@@ -181,7 +180,7 @@ class DepartmentReportForm(ModelForm):
         )
         # При редактировании исключаем текущий объект
         qs = qs.exclude(pk=self.instance.pk)
-        
+
         if qs.exists():
             raise ValidationError(
                 f"Отчёт для подразделения «{department}» за период с {start_date} по {end_date} уже существует."
@@ -627,7 +626,9 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
             filtered_objects: list[Model]
             """Объекты пользователя"""
             if user is not None and input_dates is not None:
-                filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
+                filtered_objects = StatisticsService.get_filtered_objects(
+                    input_dates, user
+                )
 
             rates = []
             urls = []

@@ -1,7 +1,6 @@
 from datetime import timedelta
 from math import ceil
 
-from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
@@ -12,15 +11,12 @@ from django.db.models import (
     DateField,
     FloatField,
     ForeignKey,
-    IntegerField,
     OneToOneField,
     PositiveIntegerField,
     QuerySet,
     TextField,
     F,
 )
-from django.utils.html import format_html
-from django.utils import timezone
 from django_jsonform.models.fields import ArrayField  # type:ignore
 
 from core.abstraction.abstractModels import (
@@ -222,10 +218,10 @@ class Article(models.Model):
         blank=True,
         verbose_name="Квартили баз журнала",
     )
-    
+
     def __str__(self) -> str:
         return f"Статья в {self.journal} за {ceil(int(self.date.month) / 4) + 1} квартал {self.date.year} года"
-    
+
     @property
     def author(self):
         return self.publication.author
@@ -266,11 +262,11 @@ class Article(models.Model):
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-    
+
     @property
     def date(self) -> DateField:
         return self.publication.date
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
@@ -339,18 +335,16 @@ class Monograph(models.Model):
     is_scientific: BooleanField = BooleanField(
         verbose_name="Является научной монографией"
     )
-    has_stamp: BooleanField = BooleanField(
-        verbose_name="Имеет гриф Вашего института"
-    )
-    
+    has_stamp: BooleanField = BooleanField(verbose_name="Имеет гриф Вашего института")
+
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-    
+
     @property
     def author(self):
         return self.publication.author
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
@@ -358,7 +352,7 @@ class Monograph(models.Model):
     @property
     def date(self) -> DateField:
         return self.publication.date
-    
+
     class Meta:
         verbose_name = "Монография"
         verbose_name_plural = "Монографии"
@@ -382,15 +376,15 @@ class FieldResearchReport(DateMixin, models.Model):
         verbose_name="Где хранится отчёт",
         help_text="URL / архив",
     )
-    
+
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-    
+
     @property
     def author(self):
         return self.publication.author
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
@@ -431,15 +425,15 @@ class Collection(models.Model):
     class Meta:
         verbose_name = "Сборник"
         verbose_name_plural = "Сборники"
-        
+
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-        
+
     @property
     def author(self):
         return self.publication.author
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation

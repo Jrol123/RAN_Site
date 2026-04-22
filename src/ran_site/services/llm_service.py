@@ -1,12 +1,11 @@
 from dataclasses import dataclass
-from os import getenv, path
+from os import getenv
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.tools import ToolRuntime, tool
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.memory import InMemorySaver
-from pydantic import BaseModel
 from typing import Literal
 import json
 
@@ -73,7 +72,6 @@ def open_page(runtime: ToolRuntime[Context], page_name: str) -> bool:
     """Открывает страницу с информацией"""
     user_id = runtime.context.user_id
     print(user_id, page_name)
-    print("test-print")
     return True
 
 
@@ -85,10 +83,11 @@ def get_weather_for_location(city: str) -> str:
     """Get weather for a given city."""
     return f"В {city} всегда солнечно!"
 
+
 model = ChatOllama(
     model=getenv("OLLAMA_MODEL", "qwen3:8b"),
     reasoning=False,
-    base_url=getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    base_url=getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
     # format="json", # Выводит только инструменты ?
 )
 
@@ -106,7 +105,7 @@ config1 = {"configurable": {"thread_id": "1"}}
 
 response1 = agent.invoke(
     {"messages": [{"role": "user", "content": "Какая сейчас погода в моём городе?"}]},
-    config=config1,
+    config=config1,  # type: ignore
     context=Context(user_id="1"),
     # version="v2",
 )
@@ -129,8 +128,15 @@ print("-----")
 config2 = {"configurable": {"thread_id": "2"}}
 
 response2 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Привет! Скажи, пожалуйста, какая сейчас погода в моём городе?"}]},
-    config=config2,
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": "Привет! Скажи, пожалуйста, какая сейчас погода в моём городе?",
+            }
+        ]
+    },
+    config=config2,  # type: ignore
     context=Context(user_id="2"),
     # version="v2",
 )
