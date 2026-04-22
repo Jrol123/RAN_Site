@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from docxtpl import DocxTemplate
 from dal import autocomplete
+from django.template.loader import render_to_string
 
 from conferences_presentations.models import (
     Conference,
@@ -38,6 +39,7 @@ from publications.models import (
 from reports.services import StatisticsService
 from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
+from teaching_activities.models import TeachingActivities
 from users.models import CustomUser
 
 from .models import (
@@ -79,6 +81,39 @@ MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
     {QualifyingWork: list(QualifyingWork.TYPES.keys())},
     ScientificGuidance,
 ]
+
+def _get_parent_content_type(model: ContentType) -> ContentType:
+    """Функция для определения родительского `ContentType`"""
+    MODELS_simple: list[ContentType] = [
+        ContentType.objects.get_for_model(Expertise),
+        ContentType.objects.get_for_model(FieldStudy),
+        ContentType.objects.get_for_model(FieldResearchReport),
+        ContentType.objects.get_for_model(OrganizationalWork),
+        ContentType.objects.get_for_model(ScientificWork),
+        ContentType.objects.get_for_model(ScientificGuidance),
+        ContentType.objects.get_for_model(TeachingActivities),
+    ]
+    MODELS_list: list[tuple[list[str], ContentType]] = [
+        (
+            list(Publication.TYPES.keys()),
+            ContentType.objects.get_for_model(Publication),
+        ),
+        (
+            list(ConferencePresentation.FULL_TYPES),
+            ContentType.objects.get_for_model(ConferencePresentation),
+        ),
+        (
+            list(QualifyingWork.FULL_TYPES),
+            ContentType.objects.get_for_model(QualifyingWork),
+        ),
+    ]
+    if model in MODELS_simple:
+        return model
+    for keylist, modeltype in MODELS_list:
+        print(model.model, keylist)
+        if model.model in keylist:
+            return modeltype
+    raise forms.ValidationError("FIX MODELS!")
 
 
 def _get_content_type_map() -> dict[Type[Model], ContentType]:
@@ -176,6 +211,45 @@ def user_filter(user: "User") -> Q:
 
 def department_filter(department: Department) -> Q:
     return Q(author__department_at_moment=department)
+
+
+@staff_member_required
+def get_user_cppsRates(request):
+    """Возвращает HTML таблицы с баллами для выбранного пользователя."""
+    user_id = request.GET.get("user_id")
+    if not user_id:
+        return HttpResponse("")
+
+    try:
+        user = get_user_model().objects.get(pk=user_id)
+    except get_user_model().DoesNotExist:
+        return HttpResponse("")
+
+    # Берём даты для текущего года (как в save_model)
+    start_date, end_date = dates_for_year(current_year())
+    current_cpps_rate = CPPSRate.objects.get(year=start_date.year)
+
+    filtered_objects = StatisticsService.get_filtered_objects(
+        (start_date, end_date), user
+    )
+
+    objects_urls_values = []
+    for obj in filtered_objects:
+        obj_type = ContentType.objects.get_for_model(obj)
+        real_type = _get_parent_content_type(obj_type)
+        app_label = real_type.app_label
+        model_name = real_type.model
+        url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
+        rate = current_cpps_rate.evaluate(obj, request.user)
+        objects_urls_values.append((obj, url, rate))
+
+    context = {
+        "objects_urls_values": objects_urls_values,
+    }
+    html = render_to_string(
+        "admin/reports/CPPS/user_cpps_rates.html", context, request=request
+    )
+    return HttpResponse(html)
 
 
 @staff_member_required

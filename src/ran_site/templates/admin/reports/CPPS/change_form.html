@@ -2,33 +2,51 @@
 {% load report_extras %}
 
 {% block after_field_sets %}
-  <div class="module aligned">
-    <h2>Баллы за работы:</h2>
-    {% if objects_urls_values %}
-      <table>
-        <thead>
-          <tr>
-            <th>Тип объекта</th>
-            <th>Объект</th>
-            <th>Баллы</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for obj, url, value in objects_urls_values %}
-            <tr>
-              <td>{{ obj|get_verbose_model_name }}</td>
-              <td>
-                <a href="{{ url }}">{{ obj }}</a>
-              </td>
-              <td>{{ value }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p>Нет работ, удовлетворяющих условиям.</p>
+<div id="cpps-rates-container">
+    {% include "admin/reports/CPPS/user_cpps_rates.html" with objects_urls_values=objects_urls_values %}
+</div>
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<script>
+django.jQuery(document).ready(function($) {
+    var $userSelect = $('#id_created_by');
+    var $container = $('#cpps-rates-container');
+    var initialUserId = $userSelect.val();
+
+    function loadRatesTable(userId) {
+        if (!userId) {
+            $container.html('<p>Выберите пользователя для отображения баллов.</p>');
+            return;
+        }
+        var $AdditionalVars = $('.form-row.dynamic-cppsarbitrary_set');
+        $AdditionalVars.remove();
+        $.ajax({
+            url: "{% url 'admin:user-cpps-rates' %}",
+            data: { user_id: userId },
+            success: function(html) {
+                $container.html(html);
+            },
+            error: function() {
+                $container.html('<p class="errornote">Ошибка загрузки данных.</p>');
+            }
+        });
+    }
+
+    // При создании нового объекта подгружаем таблицу для выбранного пользователя
+    {% if not original %}
+    if (initialUserId) {
+        loadRatesTable(initialUserId);
+    }
     {% endif %}
-  </div>
+
+    // При изменении пользователя подгружаем таблицу заново
+    $userSelect.on('change', function() {
+        loadRatesTable($(this).val());
+    });
+});
+</script>
 {% endblock %}
 
 {% block object-tools-items %}

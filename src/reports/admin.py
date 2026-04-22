@@ -36,10 +36,12 @@ from publications.models import (
     Publication,
 )
 from reports.views import (
+    _get_parent_content_type,
     create_individual_report,
     generate_cpps_report,
     generate_department_report,
     generate_individual_report,
+    get_user_cppsRates,
 )
 from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
@@ -85,40 +87,6 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     for obj in list_models:
         mapping[obj] = ContentType.objects.get_for_model(obj).pk
     return mapping
-
-
-def _get_parent_content_type(model: ContentType) -> ContentType:
-    """Функция для определения родительского `ContentType`"""
-    MODELS_simple: list[ContentType] = [
-        ContentType.objects.get_for_model(Expertise),
-        ContentType.objects.get_for_model(FieldStudy),
-        ContentType.objects.get_for_model(FieldResearchReport),
-        ContentType.objects.get_for_model(OrganizationalWork),
-        ContentType.objects.get_for_model(ScientificWork),
-        ContentType.objects.get_for_model(ScientificGuidance),
-        ContentType.objects.get_for_model(TeachingActivities),
-    ]
-    MODELS_list: list[tuple[list[str], ContentType]] = [
-        (
-            list(Publication.TYPES.keys()),
-            ContentType.objects.get_for_model(Publication),
-        ),
-        (
-            list(ConferencePresentation.FULL_TYPES),
-            ContentType.objects.get_for_model(ConferencePresentation),
-        ),
-        (
-            list(QualifyingWork.FULL_TYPES),
-            ContentType.objects.get_for_model(QualifyingWork),
-        ),
-    ]
-    if model in MODELS_simple:
-        return model
-    for keylist, modeltype in MODELS_list:
-        print(model.model, keylist)
-        if model.model in keylist:
-            return modeltype
-    raise ValidationError("FIX MODELS!")
 
 
 class CPPSReportForm(ModelForm):
@@ -633,6 +601,11 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
                 self.admin_site.admin_view(generate_cpps_report),
                 name="cpps-custom-report",
             ),
+            path(
+                "get_user_cppsRates/",
+                self.admin_site.admin_view(get_user_cppsRates),
+                name="user-cpps-rates",
+            ),
         ]
         return custom_urls + urls
 
@@ -654,33 +627,32 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
         if obj:
             user = obj.created_by
             input_dates = obj.dates
+
+            current_CPPSRate = CPPSRate.objects.get(year=input_dates[0].year)
+
+            filtered_objects: list[Model]
+            """Объекты пользователя"""
+            if user is not None and input_dates is not None:
+                filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
+
+            rates = []
+            urls = []
+            for object in filtered_objects:
+                object_type = ContentType.objects.get_for_model(object)
+                real_type = _get_parent_content_type(object_type)
+                app_label = real_type.app_label
+                model_name = real_type.model
+                urls.append(
+                    reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
+                )
+
+                rates.append(current_CPPSRate.evaluate(object, request.user))
+
+            objects_urls_values = zip(filtered_objects, urls, rates)
+
+            context.update({"objects_urls_values": objects_urls_values})
         else:
-            user = request.user
-            input_dates = dates_for_year(current_year())
-
-        current_CPPSRate = CPPSRate.objects.get(year=input_dates[0].year)
-
-        filtered_objects: list[Model]
-        """Объекты пользователя"""
-        if user is not None and input_dates is not None:
-            filtered_objects = StatisticsService.get_filtered_objects(input_dates, user)
-
-        rates = []
-        urls = []
-        for object in filtered_objects:
-            object_type = ContentType.objects.get_for_model(object)
-            real_type = _get_parent_content_type(object_type)
-            app_label = real_type.app_label
-            model_name = real_type.model
-            urls.append(
-                reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
-            )
-
-            rates.append(current_CPPSRate.evaluate(object, request.user))
-
-        objects_urls_values = zip(filtered_objects, urls, rates)
-
-        context.update({"objects_urls_values": objects_urls_values})
+            context.update({"objects_urls_values": None})
 
         return super().render_change_form(request, context, add, change, form_url, obj)
 
