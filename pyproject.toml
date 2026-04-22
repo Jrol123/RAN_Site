@@ -30,6 +30,7 @@ pylint-django = "^2.6.1"
 types-psycopg2 = "^2.9.21.20251012"
 django-stubs = "^5.2.7"
 pre-commit = "^4.6.0"
+flake8-print = "^5.0.0"
 
 [tool.poetry.extras]
 postgres = ["psycopg2"]
