@@ -9,10 +9,10 @@ python src/manage.py create_persmission_groups
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
 python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
 python src/manage.py create_user --super -u "${SUPERUSER_S_USERNAME}" -p "${SUPERUSER_S_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_S_FIRSTNAME}" -l "${SUPERUSER_S_LASTNAME}" -t "${SUPERUSER_S_PATRONYMIC}"
-python src/manage.py create_department --name "Отд1"
-python src/manage.py create_user -u "U1" -p "123" -d "Отд1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
-python src/manage.py create_user -u "U2" -p "123" -d "Отд1" -f "Балабол" -l "Больницкий" -t "Бедович" -g Ученый "Руководитель грантов" "Руководитель отдела"
-python src/manage.py create_user -u "U3" -p "123" -d "Отд1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
+python src/manage.py create_department --name "Подразделение 1"
+python src/manage.py create_user -u "U1" -p "123" -d "Подразделение 1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
+python src/manage.py create_user -u "U2" -p "123" -d "Подразделение 1" -f "Балабол" -l "Больницкий" -t "Бедович" -g Ученый "Руководитель грантов" "Руководитель отдела"
+python src/manage.py create_user -u "U3" -p "123" -d "Подразделение 1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
 python src/manage.py create_journal_type --name "Белый список"
 python src/manage.py create_journal_type_level --journal_type "Белый список" -n "1" -o 1
 python src/manage.py create_journal_type_level --journal_type "Белый список" -n "2" -o 2
