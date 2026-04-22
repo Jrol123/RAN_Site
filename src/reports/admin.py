@@ -121,12 +121,39 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
 
 
 class IndividualReportForm(ModelForm):
-    model = IndividualReport
-
-    fields = "__all__"  # type: ignore
+    request = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+    class Meta:
+        model = IndividualReport
+        fields = "__all__"  # type: ignore
+        
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        start_date, end_date = dates_for_year(current_year())
+        user = self.request.user
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = IndividualReport.objects.filter(
+            created_by=user, start_date=start_date, end_date=end_date
+        )
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        print()
+        print(qs)
+        print()
+
+        if qs.exists():
+            raise ValidationError(
+                f"Отчёт для пользователя «{user}» за период с {start_date} по {end_date} уже существует."
+            )
+        return cleaned_data
 
 
 class DepartmentReportForm(ModelForm):
@@ -138,7 +165,7 @@ class DepartmentReportForm(ModelForm):
 
     class Meta:
         model = DepartmentReport
-        fields = "__all__"  # или перечисли нужные поля
+        fields = "__all__"
 
     def clean(self):
         cleaned_data = super().clean()
@@ -184,6 +211,11 @@ class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
             ),
         ]
         return custom_urls + urls
+
+    def get_form(self, request, obj=..., change=..., **kwargs):
+        form = super().get_form(request, obj, change, **kwargs)
+        form.request = request
+        return form
 
     def render_change_form(
         self,
@@ -352,7 +384,7 @@ class DepartmentReportAdmin(AbstractAdmin):
     fields = ["status"]
     list_display = ["year_report", "department", "status"]
     search_fields = ["year_report"]
-    
+
     form = DepartmentReportForm
 
     def get_urls(self) -> list[URLPattern]:
@@ -367,11 +399,11 @@ class DepartmentReportAdmin(AbstractAdmin):
                 "create-individual-report/",
                 self.admin_site.admin_view(create_individual_report),
                 name="create-individual-report",
-            )
+            ),
         ]
         return custom_urls + urls
-    
-    def get_form(self, request, obj = ..., change = ..., **kwargs):
+
+    def get_form(self, request, obj=..., change=..., **kwargs):
         form = super().get_form(request, obj, change, **kwargs)
         form.request = request
         return form
