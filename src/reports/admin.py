@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from typing import Any, Type
 
+from dal import autocomplete
 from django.contrib.admin import ModelAdmin, TabularInline, register
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
@@ -21,7 +22,7 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
-from core.abstraction.abstractAdmin import AbstractAdmin, EditedByAdminMixin
+from core.abstraction.abstractAdmin import AbstractAdmin, CleanAbstractAdmin, EditedByAdminMixin
 from core.abstraction.abstractModels import current_date, current_year, dates_for_year
 from core.models import Author, CPPSRate, Department
 from expertise.models import Expertise
@@ -119,16 +120,20 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
             return modeltype
     raise ValidationError("FIX MODELS!")
 
+
 class CPPSReportForm(ModelForm):
     request = None
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
 
     class Meta:
         model = CPPSReport
         fields = "__all__"  # type: ignore
-        
+        widgets = {
+            "created_by": autocomplete.ModelSelect2(
+                url="get_users_for_editing-autocomplete",
+                attrs={"data-allow-clear": "false"},
+            )
+        }
+
     def clean(self):
         cleaned_data = super().clean()
         if self.instance.pk:
@@ -160,7 +165,7 @@ class IndividualReportForm(ModelForm):
     class Meta:
         model = IndividualReport
         fields = "__all__"  # type: ignore
-        
+
     def clean(self):
         cleaned_data = super().clean()
         if self.instance.pk:
@@ -594,12 +599,12 @@ class CPPSArbitraryInline(TabularInline):
 
 
 @register(CPPSReport)
-class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
-    fields = ["edited_by"]
+class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
+    fields = ["created_by", "edited_by"]
     list_display = ["created_by", "year_report"]
     search_fields = ["created_by", "year_report"]
     readonly_fields = ["edited_by"]
-    
+
     form = CPPSReportForm
 
     inlines = [CPPSArbitraryInline]
@@ -609,7 +614,7 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
             "admin/js/jquery.init.js",
             "js/CPPS_admin.js",
         )
-    
+
     def get_form(self, request, obj=..., change=..., **kwargs):
         form = super().get_form(request, obj, change, **kwargs)
         form.request = request
@@ -630,6 +635,12 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
             ),
         ]
         return custom_urls + urls
+
+    def get_readonly_fields(self, request, obj=None):
+        append_fields = []
+        if obj:
+            append_fields.append("created_by")
+        return list(set(append_fields + super().get_readonly_fields(request, obj)))
 
     def render_change_form(
         self,
@@ -670,10 +681,6 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
         objects_urls_values = zip(filtered_objects, urls, rates)
 
         context.update({"objects_urls_values": objects_urls_values})
-
-        # print(
-        #     f"Context:\nUser: {user}\nDates: {input_dates}\nFO: {filtered_objects}\nPI: {previous_ids}\nPC: {previous_comments}\nCTM: {content_type_map}\nEF: {extra_fields}",
-        # )
 
         return super().render_change_form(request, context, add, change, form_url, obj)
 

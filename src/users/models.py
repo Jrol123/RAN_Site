@@ -47,10 +47,6 @@ class CustomUser(AbstractUser):
         blank=True,
     )
 
-    # Можно добавить другие поля:
-    # phone_number = models.CharField(max_length=15, blank=True, null=True)
-    # birth_date = models.DateField(null=True, blank=True)
-
     class Meta:
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
@@ -62,7 +58,7 @@ class CustomUser(AbstractUser):
         ФИО пользователя
 
         Returns:
-            str: ФИО строчкой
+            str: ФИО строкой
         """
         return f"{self.last_name} {self.first_name} {self.patronymic}"
 

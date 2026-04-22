@@ -3,14 +3,17 @@ import json
 from typing import Type
 
 from django import forms
+from django.apps import apps
+from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Model, Q
+from django.db.models import Model, Q, QuerySet
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from docxtpl import DocxTemplate
+from dal import autocomplete
 
 from conferences_presentations.models import (
     Conference,
@@ -35,6 +38,7 @@ from publications.models import (
 from reports.services import StatisticsService
 from reviews.models import DegreeWork, MastersWork, QualifyingWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
+from users.models import CustomUser
 
 from .models import (
     CPPSArbitrary,
@@ -83,6 +87,17 @@ def _get_content_type_map() -> dict[Type[Model], ContentType]:
     for obj in LIST_MODELS:
         mapping[obj] = ContentType.objects.get_for_model(obj)
     return mapping
+
+
+class GetUsersForEditingAutocomplete(autocomplete.Select2QuerySetView):
+    def get_queryset(self):
+        c_user = self.request.user
+        groups = c_user.groups.all()
+        if c_user.is_superuser or "Секретарь института" in groups:
+            return CustomUser.objects.all()
+        elif "Руководитель подразделения" in groups:
+            return CustomUser.objects.filter(department=c_user.department)
+        return [c_user]
 
 
 class StatisticsForm(forms.Form):

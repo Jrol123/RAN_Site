@@ -34,5 +34,6 @@ urlpatterns = [
     path("admin/core/chat/session/<int:session_id>/send/", send_message, name="send-message"),
     path('admin/core/chat/session/<int:session_id>/messages/', get_session_messages, name='chat-messages'),
     path("core/", include("core.urls")),
+    path("reports/", include("reports.urls")),
     path("admin/", admin.site.urls),
 ]
