@@ -47,7 +47,6 @@ class TeachingActivitiesAdmin(AbstractAdmin):
         "auditory",
         "activity_type",
         "is_inner",
-        "quartile",
     )
 
     search_fields = (
@@ -82,22 +81,22 @@ class TeachingActivitiesAdmin(AbstractAdmin):
                     "is_inner",
                     "organization",
                 ),
-            #     "description": """
-            #     <div class="help">
-            #         <strong>Примечание:</strong> Если деятельность внешняя, 
-            #         необходимо заполнить поле "Организация".
-            #     </div>
-            # """,
+                #     "description": """
+                #     <div class="help">
+                #         <strong>Примечание:</strong> Если деятельность внешняя,
+                #         необходимо заполнить поле "Организация".
+                #     </div>
+                # """,
             },
         ),
     )
-    inlines=[AuthorOnlyInline]
+    inlines = [AuthorOnlyInline]
 
-    def is_inner_display(self, obj) -> Literal['Внутренняя'] | Literal['Внешняя']:
+    def is_inner_display(self, obj) -> Literal["Внутренняя"] | Literal["Внешняя"]:
         """Отображение типа деятельности (внутренняя/внешняя)"""
         return "Внутренняя" if obj.is_inner else "Внешняя"
 
-    is_inner_display.short_description = "Тип" #type: ignore
+    is_inner_display.short_description = "Тип"  # type: ignore
 
     def save_model(self, request, obj, form, change):
         """Сохранение модели с дополнительной логикой"""
@@ -112,7 +111,7 @@ class TeachingActivitiesAdmin(AbstractAdmin):
             "admin/js/jquery.init.js",
             "js/teaching_activities_admin.js",  # JavaScript для динамического управления
         )
-        
+
     def render_change_form(self, request, context, *args, **kwargs):
         """Добавляем тип публикации в контекст даже в режиме readonly."""
         obj = kwargs.get("obj")
@@ -125,8 +124,10 @@ class TeachingActivitiesAdmin(AbstractAdmin):
             context["can_edit"] = True
 
         return super().render_change_form(request, context, *args, **kwargs)
-        
-    change_form_template = "admin/teaching_activities/teachingactivities/change_form.html"
+
+    change_form_template = (
+        "admin/teaching_activities/teachingactivities/change_form.html"
+    )
 
 
 # JavaScript для динамического управления полями

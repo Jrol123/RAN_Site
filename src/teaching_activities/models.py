@@ -2,18 +2,15 @@ from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db.models import (
-    CASCADE,
     AutoField,
     BooleanField,
     CharField,
     CheckConstraint,
     DateField,
-    ForeignKey,
     Model,
     Q,
     PositiveIntegerField,
 )
-from django.utils import timezone
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
@@ -46,7 +43,9 @@ class TeachingActivities(CreatedByMixin, Model):
         max_length=255, choices=AUDITORY_CHOICES, verbose_name="Аудитория"
     )
 
-    year: PositiveIntegerField = PositiveIntegerField(verbose_name="Год", default=current_year)
+    year: PositiveIntegerField = PositiveIntegerField(
+        verbose_name="Год", default=current_year
+    )
     quartile: PositiveIntegerField = PositiveIntegerField(verbose_name="Квартал")
     date: DateField = DateField(default=BAD_DATE)
 

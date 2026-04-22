@@ -1,5 +1,3 @@
-from typing import Any, MutableMapping
-
 from dal import autocomplete, widgets
 from django import forms
 from django.contrib import admin
@@ -134,32 +132,30 @@ class HasValueCriteriaForm(forms.ModelForm):
             "admin/js/jquery.init.js",
             "js/HasValueCriteriaInline_admin.js",
         )
-        
+
+
 class CPPSRateForm(forms.ModelForm):
     request = None
+
     class Meta:
         model = CPPSRate
         fields = "__all__"
-        
+
     def clean(self):
         cleaned_data = super().clean()
         if self.instance.pk:
             # Объект уже создан. Не нужна проверка на уникальность
             return cleaned_data
         c_year = current_year()
-        user = self.request.user
+        # user = self.request.user
 
         # Ищем существующий отчёт с такими же параметрами
-        qs = CPPSRate.objects.filter(
-            year=c_year
-        )
+        qs = CPPSRate.objects.filter(year=c_year)
         # При редактировании исключаем текущий объект
         qs = qs.exclude(pk=self.instance.pk)
 
         if qs.exists():
-            raise ValidationError(
-                f"Параметры КБПР за {c_year} уже существуют."
-            )
+            raise ValidationError(f"Параметры КБПР за {c_year} уже существуют.")
         return cleaned_data
 
 
@@ -213,9 +209,9 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     exclude = ["year", "attribute_name"]
     list_display = ["year"]
     inlines = [CriteriaInline]
-    
+
     form = CPPSRateForm
-    
+
     def get_form(self, request, obj=..., change=..., **kwargs):
         form = super().get_form(request, obj, change, **kwargs)
         form.request = request

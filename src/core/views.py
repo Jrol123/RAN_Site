@@ -1,15 +1,11 @@
-import asyncio
 import json
 
-from asgiref.sync import async_to_sync, sync_to_async
 from dal import autocomplete
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.db.models.query import QuerySet
-from django.http import JsonResponse, StreamingHttpResponse
-from django.shortcuts import render
-from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from conferences_presentations.models import (
@@ -30,14 +26,7 @@ from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
 from .services.llm import Context, get_agent
 
 
-import json
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
-from .models import ChatSession, ChatMessage
-from .services.llm import get_agent, Context
 
 
 @login_required
@@ -91,12 +80,19 @@ def send_message(request, session_id):
     )
 
     # Собираем команды от вызовов open_page
+    # commands = []
+    # for msg in result["messages"]:
+    #     if hasattr(msg, "tool_calls") and msg.tool_calls:
+    #         for tc in msg.tool_calls:
+    #             if tc["name"] == "open_page":
+    #                 commands.append(tc["args"])
+
     commands = []
-    for msg in result["messages"]:
+    for idx, msg in enumerate(result["messages"]):
         if hasattr(msg, "tool_calls") and msg.tool_calls:
             for tc in msg.tool_calls:
                 if tc["name"] == "open_page":
-                    commands.append(tc["args"])
+                    commands.append(json.loads(result["messages"][idx + 1].content))
 
     return JsonResponse({"response": assistant_content, "commands": commands})
 

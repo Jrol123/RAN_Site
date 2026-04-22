@@ -167,10 +167,10 @@
       const inputEl = document.getElementById('aiChatInput')
       const sendBtn = document.getElementById('aiChatSend')
       const typingIndicator = document.getElementById('typingIndicator')
-    
+
       let currentSessionId = localStorage.getItem('ai_chat_session_id')
       let isWaiting = false
-    
+
       // Функция для получения CSRF токена
       function getCookie(name) {
         let cookieValue = null
@@ -186,7 +186,7 @@
         }
         return cookieValue
       }
-    
+
       // Добавление сообщения в окно чата
       function addMessage(role, text) {
         const div = document.createElement('div')
@@ -195,11 +195,11 @@
         messagesContainer.appendChild(div)
         messagesContainer.scrollTop = messagesContainer.scrollHeight
       }
-    
+
       // Создание новой сессии (POST /core/chat/session/)
       async function createSession() {
         try {
-          const resp = await fetch('/core/chat/session/', {
+          const resp = await fetch("{% url 'create-session' %}", {
             method: 'POST',
             headers: {
               'X-CSRFToken': getCookie('csrftoken'),
@@ -217,13 +217,13 @@
           return null
         }
       }
-    
+
       // Отправка сообщения
       async function sendMessage(userMessage) {
         if (isWaiting) return
         const message = userMessage.trim()
         if (!message) return
-    
+
         // Отображаем сообщение пользователя
         addMessage('user', message)
         inputEl.value = ''
@@ -231,7 +231,7 @@
         inputEl.disabled = true
         isWaiting = true
         typingIndicator.style.display = 'block'
-    
+
         // Если нет сессии – создаём
         let sessionId = currentSessionId
         if (!sessionId) {
@@ -244,9 +244,9 @@
             return
           }
         }
-    
+
         try {
-          const response = await fetch(`/core/chat/session/${sessionId}/send/`, {
+          const response = await fetch("{% url 'send-message' session_id='0' %}".replace('0', currentSessionId), {
             method: 'POST',
             headers: {
               'X-CSRFToken': getCookie('csrftoken'),
@@ -254,25 +254,29 @@
             },
             body: JSON.stringify({ message: message })
           })
-    
+
           if (!response.ok) {
             const errorText = await response.text()
             throw new Error(`HTTP ${response.status}: ${errorText}`)
           }
-    
+
           const data = await response.json()
-          console.log('Ответ от сервера:', data)
-    
+          // console.log('Ответ от сервера:', data)
+
           // Отображаем ответ ассистента
           if (data.response) {
             addMessage('assistant', data.response)
           } else {
             addMessage('assistant', 'Ассистент не дал ответа.')
           }
-    
+
           // Обрабатываем команды (например, открытие страницы)
           if (data.commands && data.commands.length) {
-            window.location.href = `/admin/${data.commands[0]['page_name']}` // замените на свой путь
+            for (const cmd of data.commands) {
+              if (cmd.action === 'navigate' && cmd.url) {
+                window.location.href = cmd.url
+              }
+            }
           }
         } catch (err) {
           console.error('Send message error:', err)
@@ -285,7 +289,7 @@
           inputEl.focus()
         }
       }
-    
+
       // Открыть/закрыть окно чата
       async function openChat() {
         windowEl.style.display = 'flex'
@@ -296,11 +300,12 @@
           }
           // Загружаем историю
           try {
-            const resp = await fetch(`/admin/core/chat/session/${currentSessionId}/messages/`, {
+            const resp = await fetch("{% url 'chat-messages' session_id='0' %}".replace('0', currentSessionId), {
               headers: {
                 'X-CSRFToken': getCookie('csrftoken')
               }
             })
+
             const data = await resp.json()
             for (const msg of data.messages) {
               addMessage(msg.role, msg.content)
@@ -316,7 +321,7 @@
       }
       button.addEventListener('click', openChat)
       closeBtn.addEventListener('click', closeChat)
-    
+
       // Отправка по Enter
       inputEl.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') sendMessage(inputEl.value)

@@ -1,22 +1,18 @@
 from dal import autocomplete
 from django import forms
 from django.contrib import admin
-from django.urls.resolvers import URLPattern
 
 from core.abstraction.abstractAdmin import AbstractAdmin
-from core.abstraction.abstractForms import DatesFormMixin
-from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
     AuthorOnlyInline,
-    AuthorInline,
     AuthorWithoutAffiliationInline,
     AuthorWithoutRoleInline,
 )
 from core.models import Author
-from core.views import journal_details
 
-from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+from .models import Article, Collection, Monograph, Publication
 
 
 # region Inlines
@@ -82,6 +78,7 @@ class CollectionInline(RLSInlineMixin, admin.StackedInline):
 class PublicationAdmin(AbstractAdmin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
+    list_filter = ["publication_type"]
 
     autocomplete_fields = ["grant"]
 
