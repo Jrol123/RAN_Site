@@ -119,6 +119,37 @@ def _get_parent_content_type(model: ContentType) -> ContentType:
             return modeltype
     raise ValidationError("FIX MODELS!")
 
+class CPPSReportForm(ModelForm):
+    request = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+    class Meta:
+        model = CPPSReport
+        fields = "__all__"  # type: ignore
+        
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        start_date, end_date = dates_for_year(current_year())
+        user = self.request.user
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = CPPSReport.objects.filter(
+            created_by=user, start_date=start_date, end_date=end_date
+        )
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise ValidationError(
+                f"КБПР для пользователя «{user}» за период с {start_date} по {end_date} уже существует."
+            )
+        return cleaned_data
+
 
 class IndividualReportForm(ModelForm):
     request = None
@@ -144,10 +175,6 @@ class IndividualReportForm(ModelForm):
         )
         # При редактировании исключаем текущий объект
         qs = qs.exclude(pk=self.instance.pk)
-
-        print()
-        print(qs)
-        print()
 
         if qs.exists():
             raise ValidationError(
@@ -572,6 +599,8 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
     list_display = ["created_by", "year_report"]
     search_fields = ["created_by", "year_report"]
     readonly_fields = ["edited_by"]
+    
+    form = CPPSReportForm
 
     inlines = [CPPSArbitraryInline]
 
@@ -580,6 +609,11 @@ class CPPSReportAdmin(EditedByAdminMixin, AbstractAdmin):
             "admin/js/jquery.init.js",
             "js/CPPS_admin.js",
         )
+    
+    def get_form(self, request, obj=..., change=..., **kwargs):
+        form = super().get_form(request, obj, change, **kwargs)
+        form.request = request
+        return form
 
     def save_model(self, request, obj, form, change):
         if not obj or not obj.pk:
