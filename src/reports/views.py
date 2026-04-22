@@ -396,7 +396,7 @@ def generate_department_report(
 
         # Если возвращаете файл, браузер останется на текущей странице
         return response
-    print("I didn't return anything")
+    # print("I didn't return anything")
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_departmentreport_change", args=[object_id]))
@@ -441,7 +441,7 @@ def generate_cpps_report(request, object_id) -> HttpResponse | HttpResponseRedir
 
         # Если возвращаете файл, браузер останется на текущей странице
         return response
-    print("I didn't return anything")
+    # print("I didn't return anything")
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_cppsreport_change", args=[object_id]))
