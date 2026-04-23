@@ -25,12 +25,11 @@ from core.abstraction.abstractAdmin import (
 from core.abstraction.abstractModels import current_year, dates_for_year
 from core.models import CPPSRate, Department
 from expertise.models import Expertise
-from field_study.models import FieldStudy
+from field_study.models import FieldResearchReport, FieldStudy
 from organizational_work.models import OrganizationalWork
 from publications.models import (
     Article,
     Collection,
-    FieldResearchReport,
     Monograph,
 )
 from reports.views import (
@@ -78,7 +77,6 @@ def _get_content_type_map() -> dict[Type[Model], int]:
         PopScientificPresentation,
         Article,
         Monograph,
-        FieldResearchReport,
         Collection,
         TeachingActivities,
     ]

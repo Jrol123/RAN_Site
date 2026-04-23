@@ -1,8 +1,6 @@
-from datetime import timedelta
 from math import ceil
 
 from django.contrib.contenttypes.fields import GenericRelation
-from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import (
     AutoField,
@@ -17,12 +15,11 @@ from django.db.models import (
     TextField,
     F,
 )
-from django_jsonform.models.fields import ArrayField  # type:ignore
+from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
     CreatedByMixin,
-    DateMixin,
     GenericReportItemMixin,
     current_year,
     date_for_quartile,
@@ -73,6 +70,8 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
 
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
+
+    name: CharField = CharField(verbose_name="Название")
 
     total_affiliation: FloatField = FloatField(
         verbose_name="Общая аффиляция",
@@ -201,7 +200,7 @@ class Article(models.Model):
         verbose_name="Журнал",
     )
     issue_number = Uint1Field(verbose_name="№ выпуска")
-    pages = Uint2Field(verbose_name="Страницы")
+    pages = CharField(verbose_name="Страницы")
     doi: CharField = CharField(
         max_length=100,
         blank=True,
@@ -358,54 +357,6 @@ class Monograph(models.Model):
         verbose_name_plural = "Монографии"
 
 
-class FieldResearchReport(DateMixin, models.Model):
-    # objects = AbstractManager()
-
-    publication: OneToOneField = OneToOneField(
-        Publication,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="field_research_report",
-    )
-    place: CharField = CharField(max_length=20, verbose_name="Место")
-    dates = DateRangeField(verbose_name="Даты")
-    place_with_report: CharField = CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        verbose_name="Где хранится отчёт",
-        help_text="URL / архив",
-    )
-
-    @property
-    def count_foreign_work(self):
-        return self.publication.count_foreign_work
-
-    @property
-    def author(self):
-        return self.publication.author
-
-    @property
-    def total_affiliation(self):
-        return self.publication.total_affiliation
-
-    @property
-    def date(self) -> DateField:
-        return self.publication.date
-
-    def save(self, *args, **kwargs):
-        if self.dates and self.dates.upper is not None:
-            if self.dates.upper_inc:
-                self.publication.date = self.dates.upper
-            else:
-                self.publication.date = self.dates.upper - timedelta(days=1)
-        super().save(*args, **kwargs)
-
-    class Meta:
-        verbose_name = "Отчёт о полевом исследовании"
-        verbose_name_plural = "Отчёты о полевых исследованиях"
-
-
 class Collection(models.Model):
     # objects = AbstractManager()
 
@@ -420,7 +371,7 @@ class Collection(models.Model):
     #     max_length=100, verbose_name="Название конференции"
     # )
     # count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
-    count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
+    pages: CharField = CharField(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
         verbose_name = "Сборник"

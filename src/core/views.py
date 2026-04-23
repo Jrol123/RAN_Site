@@ -1,4 +1,7 @@
 import json
+import re
+from dataclasses import dataclass
+from typing import Callable, Dict
 
 from dal import autocomplete
 from django.contrib.auth.decorators import login_required
@@ -6,7 +9,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.db.models.query import QuerySet
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
+from langchain_core.messages import HumanMessage
 
 from conferences_presentations.models import (
     Conference,
@@ -16,17 +21,124 @@ from conferences_presentations.models import (
     ScientificPresentation,
 )
 from expertise.models import Expertise
-from field_study.models import FieldStudy
+from field_study.models import FieldResearchReport, FieldStudy
 from organizational_work.models import OrganizationalWork
-from publications.models import Article, Collection, FieldResearchReport, Monograph
+from publications.models import Article, Collection, Monograph
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
 from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
-from .services.llm import Context, get_agent
+from .services.llm import Context, get_agent, get_model
 
 
-from django.shortcuts import get_object_or_404
+@dataclass
+class CitationParseRoute:
+    internal_name: str
+    """article"""
+    fields: Dict[str, tuple[str, Callable]]
+    """Имя поля: verbose, функция обработки"""
+
+
+def _getJournal(journal_name):
+    return Journal.objects.filter(name=journal_name)
+
+
+LIST_CITATIONS = [
+    CitationParseRoute(
+        internal_name="article",
+        fields={
+            "name": ("Имя", str),
+            "quartile": ("Квартал публикации", int),
+            "journal": ("журнал", _getJournal),
+            "issue_number": ("№ выпуска", int),
+            "pages": ("Страницы", str),
+            "doi": ("ДОИ", str),
+        },
+    ),
+    CitationParseRoute(
+        internal_name="monograph",
+        fields={
+            "name": ("Имя", str),
+            "isbn": ("ISBN", str),
+            "quartile": ("Квартал публикации", int),
+            "printing": ("Тираж", int),
+            "publisher": ("Издатель", str),
+            "chapter": ("Раздел", str),
+            "is_scientific": ("Является научной монографией", bool),
+            "has_stamp": ("Имеет гриф института", bool),
+        },
+    ),
+    CitationParseRoute(
+        internal_name="collection",
+        fields={
+            "name": ("Имя", str),
+            "quartile": ("Квартал публикации", int),
+            "name_object": ("Название доклада", str),
+            "pages": ("Страницы доклада в сборнике", str)
+        },
+    ),
+]
+
+
+def generate_citations_description():
+    desc = []
+    for app in LIST_CITATIONS:
+        filter_desc = ", ".join(
+            [
+                f"{k} (значение: {v if v else 'уточняется у пользователя'})"
+                for k, v in app.filters.items()
+            ]
+        )
+        desc.append(
+            f"- {app.verbose_name} (internal='{app.internal_name}'): фильтры: {filter_desc}"
+        )
+    return "\n".join(desc)
+
+
+@login_required
+@require_http_methods(["POST"])
+def parse_citation(request, type_option):
+    """Принимает строку цитирования, возвращает извлечённые поля."""
+    data = json.loads(request.body)
+    citation_text = data.get("citation", "").strip()
+    if not citation_text:
+        return JsonResponse({"error": "Пустое цитирование"}, status=400)
+
+    model = get_model()
+    prompt = f"""
+Ты — помощник по извлечению библиографических данных. Из следующего цитирования извлеки:
+- journal (название журнала)
+- volume (том) – число
+- issue (номер) – число, если есть
+- year (год) – 4 цифры
+- pages (страницы) – диапазон вида "193–199"
+- title (название статьи)
+
+Цитирование:
+{citation_text}
+
+Ответ дай ТОЛЬКО в формате JSON, без пояснений, например:
+{{"journal": "Дальневост. матем. журн.", "volume": "24", "issue": "2", "year": "2024", "pages": "193–199", "title": "Оптимальное управление внутривенной лазерной абляцией"}}
+Если поле не найдено, укажи пустую строку.
+"""
+    response = model.invoke([HumanMessage(content=prompt)])
+    try:
+        # Извлекаем JSON из ответа (модель может добавить текст)
+        content = response.content
+        # Ищем блок с JSON
+
+        match = re.search(r"\{.*\}", content, re.DOTALL)
+        if match:
+            result = json.loads(match.group())
+        else:
+            result = json.loads(content)
+    except Exception as e:
+        return JsonResponse(
+            {"error": f"Ошибка парсинга ответа LLM: {str(e)}", "raw": content},
+            status=422,
+        )
+
+    return JsonResponse(result)
 
 
 @login_required

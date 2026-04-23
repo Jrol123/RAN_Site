@@ -42,4 +42,9 @@ urlpatterns = [
         views.send_message,
         name="send-message",
     ),
+    path(
+        "chat/parse_citation/<str:type_option>",
+        views.parse_citation,
+        name="parse-citation"
+    )
 ]

@@ -100,8 +100,6 @@ def generate_apps_description():
     return "\n".join(desc)
 
 
-
-
 SYSTEM_PROMPT_TEMPLATE = """
 Ты — помощник на научном объекте. Отвечай серьёзно
 У тебя есть доступ к инструментам:
@@ -195,7 +193,9 @@ _agent = None
 def init_agent():
     global _agent
     model = ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL, reasoning=False)
-    system_prompt = SYSTEM_PROMPT_TEMPLATE.format(apps_description=generate_apps_description())
+    system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
+        apps_description=generate_apps_description()
+    )
     _agent = create_agent(
         model=model,
         tools=[open_page],
@@ -210,3 +210,21 @@ def get_agent():
     if _agent is None:
         init_agent()
     return _agent
+
+
+# Глобальный кэш для модели
+_cached_model = None
+
+
+def get_model():
+    """Возвращает экземпляр ChatOllama для разовых запросов (без чекпоинтеров и инструментов)."""
+    global _cached_model
+    if _cached_model is None:
+        _cached_model = ChatOllama(
+            model=OLLAMA_MODEL,
+            base_url=OLLAMA_BASE_URL,
+            reasoning=True,
+            # temperature=0.3,  # низкая температура для более детерминированных ответов
+            # reasoning=False,    # при необходимости
+        )
+    return _cached_model

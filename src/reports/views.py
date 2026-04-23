@@ -1,14 +1,12 @@
-from datetime import date, datetime, time
+from datetime import date
 import json
 from typing import Type
 
 from django import forms
-from django.apps import apps
-from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Model, Q, QuerySet
+from django.db.models import Model, Q
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,12 +25,11 @@ from conferences_presentations.models import (
 from core.abstraction.abstractModels import current_year, dates_for_year
 from core.models import CPPSRate, Department
 from expertise.models import Expertise
-from field_study.models import FieldStudy
+from field_study.models import FieldResearchReport, FieldStudy
 from organizational_work.models import OrganizationalWork
 from publications.models import (
     Article,
     Collection,
-    FieldResearchReport,
     Monograph,
     Publication,
 )
@@ -81,6 +78,7 @@ MODELS: list[Type[Model] | dict[Type[Model], list[str]]] = [
     {QualifyingWork: list(QualifyingWork.TYPES.keys())},
     ScientificGuidance,
 ]
+
 
 def _get_parent_content_type(model: ContentType) -> ContentType:
     """Функция для определения родительского `ContentType`"""
@@ -463,6 +461,7 @@ def generate_department_report(
                 lt.append((filtered_obj, filtered_obj.content_object))
             dict_objects[model._meta.model_name] = {
                 "title": model._meta.verbose_name,
+                "selected_objects": selected_objects,
                 "params": lt,
             }
 
