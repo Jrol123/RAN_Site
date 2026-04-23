@@ -23,7 +23,7 @@ urlpatterns = [
         name="journal-autocomplete",
     ),
     path(
-        "journal-details/<int:session_id>/",
+        "journal-details/<int:journal_id>/",
         views.journal_details,
         name="journal-details",
     ),

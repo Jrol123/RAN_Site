@@ -62,10 +62,10 @@ class CustomUserAdmin(UserAdmin):
     # add_fieldsets = UserAdmin.add_fieldsets + (
     #     (None, {"fields": ("department", "patronymic")}),
     # )
-    
-    list_display=["full_name", "department"]
 
-    search_fields=["first_name", "last_name", "patronymic", "department__name"]
+    list_display = ["full_name", "department", "groups_str"]
+
+    search_fields = ["first_name", "last_name", "patronymic", "department__name"]
 
 
 admin.site.register(CustomUser, CustomUserAdmin)

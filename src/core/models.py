@@ -197,7 +197,7 @@ class Journal(models.Model):
         through="JournalTypeAssignment",
         related_name="journals",
         # on_delete=models.PROTECT,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     levels: ManyToManyField = ManyToManyField(
         JournalTypeLevel,
@@ -205,7 +205,7 @@ class Journal(models.Model):
         through="JournalTypeAssignment",
         # on_delete=models.PROTECT,
         # null=True,
-        verbose_name="Уровень",
+        verbose_name="Квартили",
     )
     issn: CharField = CharField(verbose_name="ISSN")
 
@@ -319,20 +319,22 @@ class CPPSRate(models.Model):
     def evaluate(self, object: "Model", author) -> float:
         result_rate = 0
 
-        object_authors = object.author.all()
+        object_authors: QuerySet = object.author.all()
         object_author: QuerySet = object_authors.filter(
             employee=author
         )  # Как учитывать, если занимал несколько ролей????
-        if len(object_author) > 1:
-            # Нет аффилиаций
-            author_affiliation = len(object_author) / len(object_authors)
+        if object_author.count() > 1:
+            # Если автор несколько раз присутствует в объекте, то у этого объекта нет аффиляций
+            author_affiliation = object_author.count() / object_authors.count()
         else:
             # Есть аффилиация
             author_affiliation = (
-                1 / (object_author.first().int_affiliation) / len(object_authors)
+                1 / object_authors.count()
+            ) / object_author.first().int_affiliation
+        if hasattr(object, "count_foreign_work"):
+            author_affiliation *= object_authors.count() / (
+                object_authors.count() + object.count_foreign_work
             )
-        if hasattr(object, "total_affiliation"):
-            author_affiliation *= object.total_affiliation
 
         for criteria in self.criteria.all():  # type: ignore
             result_rate += criteria.check_object(object)
@@ -372,14 +374,14 @@ class JournalLevelCriteria(Criteria):
         JournalType,
         related_name="journal_level_criterias",
         # on_delete=models.PROTECT,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     level: ManyToManyField = ManyToManyField(
         JournalTypeLevel,
         related_name="journal_level_criterias",
         # on_delete=models.PROTECT,
         # null=True,
-        verbose_name="Уровень",
+        verbose_name="Квартили",
     )
 
     def check_object(self, object: "Model") -> "criteria_output":  # type: ignore

@@ -1,13 +1,10 @@
-from enum import Enum
-from typing import Literal
 from django.utils.translation import gettext_lazy as _
 
 from django.contrib.admin.decorators import display
-from django.contrib.auth.models import AbstractUser, Group
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import CharField, ForeignKey
 
-from core.fields import Uint1Field
 from core.models import Department
 
 
@@ -17,7 +14,7 @@ class ScientistRank(models.TextChoices):
     PRINCIPAL = "P", _("Главный")
     LEADING = "L", _("Ведущий")
     SENIOR = "S", _("Старший")
-    REGULAR = "R", _("Обычный") # ! Поправить?
+    REGULAR = "R", _("Обычный")  # ! Поправить?
     JUNIOR = "J", _("Младший")
 
     ADMIN = "ADMIN"  # утилитарное
@@ -29,7 +26,7 @@ class CustomUser(AbstractUser):
         Department,
         on_delete=models.PROTECT,
         related_name="user",
-        verbose_name="Департамент",
+        verbose_name="Подразделение",
     )
 
     rank: CharField = CharField(
@@ -50,6 +47,11 @@ class CustomUser(AbstractUser):
     class Meta:
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
+
+    @property
+    @display(description="Группы")
+    def groups_str(self) -> str:
+        return f"{', '.join(map(str, self.groups.all()))}"
 
     @property
     @display(description="ФИО")

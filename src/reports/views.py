@@ -22,6 +22,7 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
+from core.abstraction.abstractFunctions import get_object_or_none
 from core.abstraction.abstractModels import current_year, dates_for_year
 from core.models import CPPSRate, Department
 from expertise.models import Expertise
@@ -126,9 +127,9 @@ class GetUsersForEditingAutocomplete(autocomplete.Select2QuerySetView):
     def get_queryset(self):
         c_user = self.request.user
         groups = c_user.groups.all()
-        if c_user.is_superuser or "Секретарь института" in groups:
+        if c_user.is_superuser or groups.filter(name="Секретарь института").exists():
             return CustomUser.objects.all()
-        elif "Руководитель подразделения" in groups:
+        elif groups.filter(name="Руководитель подразделения").exists():
             return CustomUser.objects.filter(department=c_user.department)
         return [c_user]
 
@@ -225,7 +226,10 @@ def get_user_cppsRates(request):
 
     # Берём даты для текущего года (как в save_model)
     start_date, end_date = dates_for_year(current_year())
-    current_cpps_rate = CPPSRate.objects.get(year=start_date.year)
+    current_cpps_rate = get_object_or_none(CPPSRate, year=start_date.year)
+
+    if not current_cpps_rate:
+        return HttpResponse("<p class='errornote'>Не заполнены критерии КБПР</p>")
 
     filtered_objects = StatisticsService.get_filtered_objects(
         (start_date, end_date), user
@@ -238,7 +242,7 @@ def get_user_cppsRates(request):
         app_label = real_type.app_label
         model_name = real_type.model
         url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
-        rate = current_cpps_rate.evaluate(obj, request.user)
+        rate = current_cpps_rate.evaluate(obj, user)
         objects_urls_values.append((obj, url, rate))
 
     context = {

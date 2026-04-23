@@ -593,7 +593,7 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
                 name="cpps-custom-report",
             ),
             path(
-                "get_user_cppsRates/",
+                "get_user_cppsRates",
                 self.admin_site.admin_view(get_user_cppsRates),
                 name="user-cpps-rates",
             ),
@@ -639,7 +639,7 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
                     reverse(f"admin:{app_label}_{model_name}_change", args=[object.pk])
                 )
 
-                rates.append(current_CPPSRate.evaluate(object, request.user))
+                rates.append(current_CPPSRate.evaluate(object, obj.created_by))
 
             objects_urls_values = zip(filtered_objects, urls, rates)
 

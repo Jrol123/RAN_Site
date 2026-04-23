@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any, Callable, Type
 
 from django.contrib.auth import get_user_model
-from django.db.models import Model, Q, QuerySet
+from django.db.models import Model, Q
 from django.forms import ValidationError
 
 from core.abstraction.abstractModels import (

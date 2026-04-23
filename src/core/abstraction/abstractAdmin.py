@@ -1,7 +1,6 @@
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from django.contrib.admin import ModelAdmin
-from django.forms.models import ModelForm as ModelForm
 
 from core.managers import RLSManagerPermissions, RLSManagerQuerySets
 
@@ -18,7 +17,8 @@ class CreatedByAdminMixin(ModelAdmin):
             obj.created_by = request.user
 
         super().save_model(request, obj, form, change)
-        
+
+
 class EditedByAdminMixin(ModelAdmin):
     """Mixin для ModelAdmin, автоматически заполняющий `edited_by`."""
 
@@ -71,6 +71,6 @@ class DatesMixin(AbstractAdmin):
             if "dates" in fields:
                 idx = fields.index("dates")
                 fields.remove("dates")
-                fields.insert(idx,"formatted_dates")
+                fields.insert(idx, "formatted_dates")
 
         return fields

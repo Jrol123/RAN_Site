@@ -34,7 +34,7 @@
     {% if statistics_data %}
         <h2>Результаты</h2>
         {% if statistics_data.type == 'dep' %}
-            <p><strong>Отдел:</strong> {{ statistics_data.department.name }}</p>
+            <p><strong>Подразделение:</strong> {{ statistics_data.department.name }}</p>
         {% else %}
             <p><strong>Пользователь:</strong> {{ statistics_data.user.full_name|default:statistics_data.user.username }}</p>
         {% endif %}
