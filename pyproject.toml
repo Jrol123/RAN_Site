@@ -47,7 +47,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.flake8]
 max-line-length = 120
 ignore = ["E501", "W503", "E203", "E402", "E262", "E303"]
-exclude = "src/ran_site/services/llm_service.py"
+exclude = ["src/ran_site/services/llm_service.py", "*.sql"]
 
 [tool.mypy]
 ignore_missing_imports = true

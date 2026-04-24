@@ -1,440 +1,3161 @@
-CREATE SCHEMA IF NOT EXISTS schema_public;
-
-CREATE  TABLE schema_public.authors ( 
-	id_object            integer  NOT NULL  ,
-	idx                  integer  NOT NULL  ,
-	id_employee          integer  NOT NULL  ,
-	department_at_moment integer  NOT NULL  ,
-	affiliation          integer DEFAULT 1 NOT NULL  ,
-	"role"               varchar(20)    ,
-	CONSTRAINT pk_author PRIMARY KEY ( id_object, idx ),
-	CONSTRAINT unq_author_id UNIQUE ( id_object ) 
- );
-
-CREATE INDEX idx_author ON schema_public.authors  ( idx );
-
-CREATE  TABLE schema_public."formulas(json)" ( 
-	id                   integer  NOT NULL  ,
-	CONSTRAINT "pk_formulas(json)" PRIMARY KEY ( id )
- );
-
-CREATE  TABLE schema_public.grants ( 
-	id                   integer  NOT NULL  ,
-	organization_exec    varchar(100)  NOT NULL  ,
-	organization_giver   varchar(100)  NOT NULL  ,
-	index_grant          uint2  NOT NULL  ,
-	grant_term           DATE  NOT NULL  ,
-	"role"               varchar(20)  NOT NULL  ,
-	url                  varchar(255)    ,
-	CONSTRAINT pk_grants PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.grants ADD CONSTRAINT role_check CHECK ( role in ('Исполнитель', 'Руководитель') );
-
-CREATE  TABLE schema_public.object_authors ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	CONSTRAINT pk_object_authors PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.object_authors ADD CONSTRAINT cns_object_authors CHECK ( object_type in ('publication', 'presentation') );
-
-CREATE UNIQUE INDEX unq_object_authors_id ON schema_public.object_authors ( id );
-
-CREATE  TABLE schema_public.organizational_work ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	format               varchar(100)  NOT NULL  ,
-	city                 varchar(100)  NOT NULL  ,
-	dates                daterange  NOT NULL  ,
-	approx_count_participants uint2  NOT NULL  ,
-	status               varchar(100)  NOT NULL  ,
-	category             varchar(100)  NOT NULL  ,
-	work_type            varchar(100)  NOT NULL  ,
-	CONSTRAINT pk_organizational_work PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT format_check CHECK ( format in ('Очный', 'Онлайн', 'Смешанный') );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT status_check CHECK ( status in ('Международная', 'Всероссийская', 'Региональная') );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT category_check CHECK ( work_type in ('Научная', 'Учебная', 'Научно-просветительская') );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT work_type_check_scientific CHECK ( work_type in ('Конференция', 'Семинар') ) WHERE ( category in ('Научная') );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT work_type_check_educational CHECK ( work_type in ('Курс лекция', 'Цикл семинаров') ) WHERE ( category in ('Учебная') );
-
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT "work_type_check_sci-edu" CHECK ( work_type in ('Лекция', 'Лекторий', 'Выставка') ) WHERE ( category in ('Научно-просветительская') );
-
-CREATE  TABLE schema_public.publications ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	grant_id             integer    ,
-	total_affiliation    integer  NOT NULL  ,
-	foreign_work         varchar[](255)    ,
-	count_foreign_work   integer DEFAULT 0 NOT NULL  ,
-	udc                  varchar(100)    ,
-	annotation           text    ,
-	year_publication     uint2  NOT NULL  ,
-	quarter_publication  uint1  NOT NULL  ,
-	volume_printed_sheets uint1    ,
-	publication_type     varchar(20)  NOT NULL  ,
-	CONSTRAINT pk_publications PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.publications ADD CONSTRAINT cns_publications CHECK ( publication_type IN ('article', 'monograph', 'collection', 'research_report') );
-
-CREATE  TABLE schema_public.reviews ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	"year"               uint2  NOT NULL  ,
-	CONSTRAINT pk_reviews PRIMARY KEY ( id )
- );
-
-CREATE  TABLE schema_public.scientific_guidance ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	work_type            varchar(100)  NOT NULL  ,
-	first_name           varchar(100)  NOT NULL  ,
-	second_name          varchar(100)  NOT NULL  ,
-	last_name            varchar(100)  NOT NULL  ,
-	year_start           uint2  NOT NULL  ,
-	defence_date         DATE    ,
-	CONSTRAINT pk_scientific_guidance PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.scientific_guidance ADD CONSTRAINT work_type_check CHECK ( work_type in ('Кандидатская', 'Докторская') );
-
-CREATE  TABLE schema_public.scientific_work ( 
-	review_id            integer  NOT NULL  ,
-	authors              varchar(255)    ,
-	journal              varchar(255)    ,
-	CONSTRAINT pk_scientific_work PRIMARY KEY ( review_id )
- );
-
-ALTER TABLE schema_public.scientific_work ADD CONSTRAINT both_null CHECK ( authors IS NOT NULL or journal IS NOT NULL );
-
-CREATE  TABLE schema_public.teaching_activities ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	course_name          varchar(255)  NOT NULL  ,
-	count_hours          uint2  NOT NULL  ,
-	auditory             varchar(255)  NOT NULL  ,
-	quartet              uint1  NOT NULL  ,
-	activity_type        varchar(127)  NOT NULL  ,
-	is_inner             bool  NOT NULL  ,
-	organization         varchar(100)    ,
-	CONSTRAINT pk_teaching_activities PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.teaching_activities ADD CONSTRAINT auditory_check CHECK ( auditory in ('Студенты', 'Аспиранты') );
-
-ALTER TABLE schema_public.teaching_activities ADD CONSTRAINT activity_type_check CHECK ( activity_type in ('Учебная', 'Научно-просветительская') );
-
-CREATE  TABLE schema_public.articles ( 
-	publication_id       integer  NOT NULL  ,
-	journal_name         varchar(255)  NOT NULL  ,
-	issue_number         uint1  NOT NULL  ,
-	pages                uint2  NOT NULL  ,
-	doi                  varchar(100)    ,
-	type_journal         varchar(20)    ,
-	CONSTRAINT pk_articles PRIMARY KEY ( publication_id )
- );
-
-CREATE  TABLE schema_public.collection ( 
-	publication_id       integer  NOT NULL  ,
-	name_object          varchar(100)  NOT NULL  ,
-	name_conference      varchar(100)  NOT NULL  ,
-	count_pages          integer  NOT NULL  ,
-	authors_pages        int4range  NOT NULL  ,
-	annotation           text    ,
-	url                  varchar(255)    ,
-	CONSTRAINT pk_collection_of_reps_articles PRIMARY KEY ( publication_id )
- );
-
-CREATE  TABLE schema_public.conference_presentations ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	conference_name      varchar(255)  NOT NULL  ,
-	place                varchar(255)  NOT NULL  ,
-	dates                daterange  NOT NULL  ,
-	format_evet          varchar(20)  NOT NULL  ,
-	format_participation varchar(20)  NOT NULL  ,
-	publication_type     varchar(20)  NOT NULL  ,
-	status               varchar(20)    ,
-	approx_count_participants uint2    ,
-	url                  varchar(255)    ,
-	CONSTRAINT pk_conference_presentations PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.conference_presentations ADD CONSTRAINT cns_conference_presentations CHECK ( status in ('Международная', 'Всероссийская', 'Региональная') );
-
-ALTER TABLE schema_public.conference_presentations ADD CONSTRAINT cns_conference_presentations_0 CHECK ( format_event in ('Очный', 'Онлайн') );
-
-ALTER TABLE schema_public.conference_presentations ADD CONSTRAINT cns_conference_presentations_1 CHECK ( format_participation in ('Очный', 'Онлайн', 'Стендовый') );
-
-ALTER TABLE schema_public.conference_presentations ADD CONSTRAINT cns_conference_presentations_2 CHECK ( publication_type in ('oral', 'conference') );
-
-CREATE  TABLE schema_public.conferences ( 
-	conference_id        integer  NOT NULL  ,
-	CONSTRAINT pk_conferences PRIMARY KEY ( conference_id )
- );
-
-CREATE  TABLE schema_public.expertise ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	"year"               uint2  NOT NULL  ,
-	material_type        varchar(255)  NOT NULL  ,
-	work_name            varchar(255)  NOT NULL  ,
-	is_commercial_base   bool  NOT NULL  ,
-	client_type          varchar(255)  NOT NULL  ,
-	CONSTRAINT pk_reviews_0 PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.expertise ADD CONSTRAINT client_type_check CHECK ( client_type in ('Органы власти', 'Бюджетная организация', 'Общественная организация', 'Другое') );
-
-CREATE  TABLE schema_public.field_research_report ( 
-	publication_id       integer  NOT NULL  ,
-	place                varchar(255)  NOT NULL  ,
-	dates                daterange  NOT NULL  ,
-	place_with_report    varchar(255)  NOT NULL  ,
-	CONSTRAINT pk_field_research_report PRIMARY KEY ( publication_id )
- );
-
-CREATE  TABLE schema_public.field_study ( 
-	id                   integer  NOT NULL  ,
-	authors_id           integer  NOT NULL  ,
-	grant_id             integer    ,
-	goal                 varchar(255)  NOT NULL  ,
-	region               varchar(255)  NOT NULL  ,
-	dates                daterange  NOT NULL  ,
-	financing_type       varchar(100)  NOT NULL  ,
-	CONSTRAINT pk_field_study PRIMARY KEY ( id )
- );
-
-ALTER TABLE schema_public.field_study ADD CONSTRAINT financing_type_check CHECK ( financing_type IN ('Бюджет', 'Грант', 'Иное') );
-
-CREATE  TABLE schema_public.monographs ( 
-	publication_id       integer  NOT NULL  ,
-	isbn                 varchar(20)  NOT NULL  ,
-	printing             uint2    ,
-	publisher            varchar(100)  NOT NULL  ,
-	authors_monographs_id integer  NOT NULL  ,
-	chapter              text    ,
-	has_stamp            bool    ,
-	CONSTRAINT pk_monographs PRIMARY KEY ( publication_id )
- );
-
-CREATE  TABLE schema_public.oral_presentations ( 
-	conference_id        integer  NOT NULL  ,
-	CONSTRAINT pk_oral_presentations PRIMARY KEY ( conference_id )
- );
-
-CREATE  TABLE schema_public.pop_science_oral ( 
-	oral_presentation_id integer  NOT NULL  ,
-	organizer            varchar(255)  NOT NULL  ,
-	auditory             varchar(255)  NOT NULL  ,
-	CONSTRAINT pk_pop_science_oral PRIMARY KEY ( oral_presentation_id )
- );
-
-CREATE  TABLE schema_public.qualifying_work ( 
-	review_id            integer  NOT NULL  ,
-	author               varchar(255)  NOT NULL  ,
-	work_name            varchar(100)  NOT NULL  ,
-	CONSTRAINT "pk_qualifying work" PRIMARY KEY ( review_id )
- );
-
-CREATE  TABLE schema_public.scientific_oral ( 
-	oral_presentation_id integer  NOT NULL  ,
-	CONSTRAINT pk_scientific PRIMARY KEY ( oral_presentation_id )
- );
-
-CREATE  TABLE schema_public.degree_work ( 
-	qualifying_work_id   integer  NOT NULL  ,
-	degree               varchar(100)  NOT NULL  ,
-	type_work            varchar(255)  NOT NULL  ,
-	defence_date         DATE  NOT NULL  ,
-	dissertation_council_id uint1  NOT NULL  ,
-	CONSTRAINT pk_degree_work PRIMARY KEY ( qualifying_work_id ),
-	CONSTRAINT unq_degree_work_dissertation_council_id UNIQUE ( dissertation_council_id ) 
- );
+--
+-- PostgreSQL database dump
+--
 
-ALTER TABLE schema_public.degree_work ADD CONSTRAINT degree CHECK ( degree in ('Доктор', 'Кандидат') );
+\restrict 0fwV5c6q9OV5LHHs74cZjBCfuFeAmFepYKGhdMMgMKNIRrxPTsBO2jW4Zcodzyk
 
-ALTER TABLE schema_public.degree_work ADD CONSTRAINT type_work CHECK ( type_work in ('Отзыв на автореферат', 'Оппонирование', 'Подготовка заключения ведущей организации') );
+-- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
+-- Dumped by pg_dump version 18.3 (Debian 18.3-1.pgdg13+1)
 
-CREATE  TABLE schema_public.dissertation_council ( 
-	council_id           integer  NOT NULL  ,
-	id                   integer  NOT NULL  ,
-	organization         varchar(100)  NOT NULL  ,
-	CONSTRAINT pk_dissertation_council PRIMARY KEY ( council_id )
- );
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
 
-CREATE  TABLE schema_public.educational_scientific_oral ( 
-	oral_presentation_id integer  NOT NULL  ,
-	school               varchar(255)  NOT NULL  ,
-	auditory             varchar(255)  NOT NULL  ,
-	CONSTRAINT pk_educational_scientific_oral PRIMARY KEY ( oral_presentation_id )
- );
+--
+-- Name: uint; Type: EXTENSION; Schema: -; Owner: -
+--
 
-ALTER TABLE schema_public.educational_scientific_oral ADD CONSTRAINT cns_educational_scientific_oral CHECK ( auditory in ('Ученики', 'Учителя', 'Родители') );
+CREATE EXTENSION IF NOT EXISTS uint WITH SCHEMA public;
 
-CREATE  TABLE schema_public.masters_work ( 
-	qualifying_work_id   integer  NOT NULL  ,
-	university           varchar(100)  NOT NULL  ,
-	CONSTRAINT pk_masters_work PRIMARY KEY ( qualifying_work_id )
- );
 
-CREATE  TABLE schema_public.media_oral ( 
-	oral_presentation_id integer  NOT NULL  ,
-	name_media           varchar(100)  NOT NULL  ,
-	type_media           varchar(255)  NOT NULL  ,
-	CONSTRAINT pk_media_oral PRIMARY KEY ( oral_presentation_id )
- );
+--
+-- Name: EXTENSION uint; Type: COMMENT; Schema: -; Owner:
+--
 
-ALTER TABLE schema_public.articles ADD CONSTRAINT fk_articles_publications FOREIGN KEY ( publication_id ) REFERENCES schema_public.publications( id ) ON DELETE CASCADE;
+COMMENT ON EXTENSION uint IS 'unsigned integer types';
 
-ALTER TABLE schema_public.collection ADD CONSTRAINT fk_collection_of_reps_articles FOREIGN KEY ( publication_id ) REFERENCES schema_public.publications( id ) ON DELETE CASCADE;
 
-ALTER TABLE schema_public.conference_presentations ADD CONSTRAINT fk_conference_presentations FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+SET default_tablespace = '';
 
-ALTER TABLE schema_public.conferences ADD CONSTRAINT fk_conferences_articles FOREIGN KEY ( conference_id ) REFERENCES schema_public.conference_presentations( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+SET default_table_access_method = heap;
 
-ALTER TABLE schema_public.degree_work ADD CONSTRAINT "fk_degree_work_qualifying work" FOREIGN KEY ( qualifying_work_id ) REFERENCES schema_public.qualifying_work( review_id ) ON DELETE CASCADE ON UPDATE CASCADE;
+--
+-- Name: auth_group; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.dissertation_council ADD CONSTRAINT fk_dissertation_council_degree_work_0 FOREIGN KEY ( council_id ) REFERENCES schema_public.degree_work( dissertation_council_id ) ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE public.auth_group (
+    id integer NOT NULL,
+    name character varying(150) NOT NULL
+);
 
-ALTER TABLE schema_public.educational_scientific_oral ADD CONSTRAINT fk_educational_scientific_oral_author FOREIGN KEY ( oral_presentation_id ) REFERENCES schema_public.oral_presentations( conference_id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.expertise ADD CONSTRAINT fk_reviews_authors_0 FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE public.auth_group OWNER TO dbuser;
 
-ALTER TABLE schema_public.field_research_report ADD CONSTRAINT fk_field_research_report FOREIGN KEY ( publication_id ) REFERENCES schema_public.publications( id ) ON DELETE CASCADE;
+--
+-- Name: auth_group_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.auth_group ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.auth_group_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
-ALTER TABLE schema_public.field_study ADD CONSTRAINT fk_field_study_object_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.field_study ADD CONSTRAINT fk_field_study_grants FOREIGN KEY ( grant_id ) REFERENCES schema_public.grants( id )  ON UPDATE CASCADE;
+--
+-- Name: auth_group_permissions; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.masters_work ADD CONSTRAINT "fk_masters_work_qualifying work" FOREIGN KEY ( qualifying_work_id ) REFERENCES schema_public.qualifying_work( review_id ) ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE public.auth_group_permissions (
+    id bigint NOT NULL,
+    group_id integer NOT NULL,
+    permission_id integer NOT NULL
+);
 
-ALTER TABLE schema_public.media_oral ADD CONSTRAINT fk_media_oral_author FOREIGN KEY ( oral_presentation_id ) REFERENCES schema_public.oral_presentations( conference_id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.monographs ADD CONSTRAINT fk_monographs_publications FOREIGN KEY ( publication_id ) REFERENCES schema_public.publications( id ) ON DELETE CASCADE;
+ALTER TABLE public.auth_group_permissions OWNER TO dbuser;
 
-ALTER TABLE schema_public.object_authors ADD CONSTRAINT fk_object_authors_author FOREIGN KEY ( authors_id ) REFERENCES schema_public.authors( id_object ) ON DELETE CASCADE;
+--
+-- Name: auth_group_permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.oral_presentations ADD CONSTRAINT fk_oral_presentations_null FOREIGN KEY ( conference_id ) REFERENCES schema_public.conference_presentations( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE public.auth_group_permissions ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.auth_group_permissions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
-ALTER TABLE schema_public.organizational_work ADD CONSTRAINT fk_organizational_work_object_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.pop_science_oral ADD CONSTRAINT fk_pop_science_oral_author FOREIGN KEY ( oral_presentation_id ) REFERENCES schema_public.oral_presentations( conference_id ) ON DELETE CASCADE ON UPDATE CASCADE;
+--
+-- Name: auth_permission; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.publications ADD CONSTRAINT fk_publications_object_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE public.auth_permission (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    content_type_id integer NOT NULL,
+    codename character varying(100) NOT NULL
+);
+
+
+ALTER TABLE public.auth_permission OWNER TO dbuser;
 
-ALTER TABLE schema_public.publications ADD CONSTRAINT fk_publications_grants FOREIGN KEY ( grant_id ) REFERENCES schema_public.grants( id )  ON UPDATE CASCADE;
+--
+-- Name: auth_permission_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.qualifying_work ADD CONSTRAINT "fk_qualifying work_reviews" FOREIGN KEY ( review_id ) REFERENCES schema_public.reviews( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE public.auth_permission ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.auth_permission_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
-ALTER TABLE schema_public.reviews ADD CONSTRAINT fk_reviews_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.scientific_guidance ADD CONSTRAINT fk_scientific_guidance_object_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+--
+-- Name: conferences_presentations_conference; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-ALTER TABLE schema_public.scientific_oral ADD CONSTRAINT fk_scientific FOREIGN KEY ( oral_presentation_id ) REFERENCES schema_public.oral_presentations( conference_id ) ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE public.conferences_presentations_conference (
+    publication_id integer NOT NULL
+);
 
-ALTER TABLE schema_public.scientific_work ADD CONSTRAINT fk_scientific_work_reviews FOREIGN KEY ( review_id ) REFERENCES schema_public.reviews( id ) ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE schema_public.teaching_activities ADD CONSTRAINT fk_teaching_activities_object_authors FOREIGN KEY ( authors_id ) REFERENCES schema_public.object_authors( id ) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE public.conferences_presentations_conference OWNER TO dbuser;
 
-COMMENT ON CONSTRAINT fk_conference_presentations ON schema_public.conference_presentations IS 'Дополнительно добавляется ''object_type = conference''';
+--
+-- Name: conferences_presentations_conferencepresentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON CONSTRAINT fk_publications_object_authors ON schema_public.publications IS 'Дополнительно добавляется ''object_type = publication''';
+CREATE TABLE public.conferences_presentations_conferencepresentation (
+    single_date date,
+    id integer NOT NULL,
+    conference_name character varying(255) CONSTRAINT conferences_presentations_conferencepr_conference_name_not_null NOT NULL,
+    place character varying(255) NOT NULL,
+    dates daterange NOT NULL,
+    format_event character varying(20) CONSTRAINT conferences_presentations_conferenceprese_format_event_not_null NOT NULL,
+    format_participation character varying(20) CONSTRAINT conferences_presentations_confere_format_participation_not_null NOT NULL,
+    publication_type character varying(20) CONSTRAINT conferences_presentations_conferencep_publication_type_not_null NOT NULL,
+    status character varying(20),
+    approx_count_participants integer,
+    url character varying(255),
+    date date NOT NULL,
+    total_affiliation double precision CONSTRAINT conferences_presentations_conference_total_affiliation_not_null NOT NULL,
+    created_by_id bigint,
+    CONSTRAINT cns_conference_presentations CHECK (((status)::text = ANY ((ARRAY['Международная'::character varying, 'Всероссийская'::character varying, 'Региональная'::character varying])::text[]))),
+    CONSTRAINT cns_conference_presentations_0 CHECK (((format_event)::text = ANY ((ARRAY['Очный'::character varying, 'Онлайн'::character varying])::text[]))),
+    CONSTRAINT cns_conference_presentations_1 CHECK (((format_participation)::text = ANY ((ARRAY['Очный'::character varying, 'Онлайн'::character varying, 'Стендовый'::character varying])::text[]))),
+    CONSTRAINT cns_conference_presentations_2 CHECK (((publication_type)::text = ANY ((ARRAY['oral'::character varying, 'conference'::character varying])::text[]))),
+    CONSTRAINT conferences_presentations_confe_approx_count_participants_check CHECK ((approx_count_participants >= 0))
+);
 
-COMMENT ON TABLE schema_public.authors IS 'Автор объекта (публикация, рецензирования, etc.)
-Тут только НАШИ авторы
 
-idx - индекс
-id - псевдо-номер объекта, генерируемый в `authors-obj-authors-table`';
+ALTER TABLE public.conferences_presentations_conferencepresentation OWNER TO dbuser;
 
-COMMENT ON COLUMN schema_public.authors.id_employee IS 'Номер сотрудника в БД';
+--
+-- Name: COLUMN conferences_presentations_conferencepresentation.total_affiliation; Type: COMMENT; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.authors.department_at_moment IS 'ID (?) департамента, в котором соостоял сотрудник на момент публикации';
+COMMENT ON COLUMN public.conferences_presentations_conferencepresentation.total_affiliation IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
 
-COMMENT ON COLUMN schema_public.authors.affiliation IS 'Будет храниться как число объектов, которые указал сотрудник.
 
-До уточнения - 1';
+--
+-- Name: conferences_presentations_conferencepresentation_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.authors."role" IS 'Роль';
+ALTER TABLE public.conferences_presentations_conferencepresentation ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.conferences_presentations_conferencepresentation_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
-COMMENT ON TABLE schema_public."formulas(json)" IS 'Будут храниться в формате ключ-коэффициент, где ключ - двукомпонентный (таблица + столбец)
 
-Дополнительно везде будет добавляться WHERE, если нужно';
+--
+-- Name: conferences_presentations_educationalscientificpresentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON TABLE schema_public.grants IS 'При нажатии на кнопку "добавить грант" в публикациях и полевых исследованиях, сделать автодополнение уже существующих грантов (чтобы если он уже существовал в системе, то человек мог на него просто кликнуть, а если нет - то нсоздать новый грант в системе)';
+CREATE TABLE public.conferences_presentations_educationalscientificpresentation (
+    presentation_ptr_id integer CONSTRAINT conferences_presentations_educatio_presentation_ptr_id_not_null NOT NULL,
+    school character varying(255) CONSTRAINT conferences_presentations_educationalscientific_school_not_null NOT NULL,
+    auditory character varying(255) CONSTRAINT conferences_presentations_educationalscientif_auditory_not_null NOT NULL
+);
 
-COMMENT ON TABLE schema_public.object_authors IS 'Сопоставляет объект - набору авторов';
 
-COMMENT ON COLUMN schema_public.publications.grant_id IS 'NULL - не по гранту';
+ALTER TABLE public.conferences_presentations_educationalscientificpresentation OWNER TO dbuser;
 
-COMMENT ON COLUMN schema_public.publications.total_affiliation IS 'Не финальная аффиляция.
+--
+-- Name: conferences_presentations_mediapresentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-Сюда она записывается как 1 / real_affilation';
+CREATE TABLE public.conferences_presentations_mediapresentation (
+    presentation_ptr_id integer CONSTRAINT conferences_presentations_mediapre_presentation_ptr_id_not_null NOT NULL,
+    name_media character varying(100) NOT NULL,
+    type_media character varying(255) NOT NULL
+);
 
-COMMENT ON COLUMN schema_public.publications.foreign_work IS 'Люди с нулевой аффиляцией
 
-Пишутся ФИО';
+ALTER TABLE public.conferences_presentations_mediapresentation OWNER TO dbuser;
 
-COMMENT ON COLUMN schema_public.publications.count_foreign_work IS 'Количество людей с 0-й аффиляцией';
+--
+-- Name: conferences_presentations_popscientificpresentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.reviews.authors_id IS '!БЕЗ АФФИЛЯЦИЙ!';
+CREATE TABLE public.conferences_presentations_popscientificpresentation (
+    presentation_ptr_id integer CONSTRAINT conferences_presentations_popscien_presentation_ptr_id_not_null NOT NULL,
+    organizer character varying(255) CONSTRAINT conferences_presentations_popscientificprese_organizer_not_null NOT NULL,
+    auditory character varying(255) CONSTRAINT conferences_presentations_popscientificpresen_auditory_not_null NOT NULL
+);
 
-COMMENT ON COLUMN schema_public.scientific_guidance.authors_id IS '!Может быть лишь 1 автор!';
 
-COMMENT ON COLUMN schema_public.scientific_guidance.defence_date IS 'Если не защитил - NONE';
+ALTER TABLE public.conferences_presentations_popscientificpresentation OWNER TO dbuser;
 
-COMMENT ON COLUMN schema_public.scientific_work.authors IS 'Не null, если монография';
+--
+-- Name: conferences_presentations_presentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.scientific_work.journal IS 'Не null, если статья';
+CREATE TABLE public.conferences_presentations_presentation (
+    publication_id integer NOT NULL,
+    polymorphic_ctype_id integer
+);
 
-COMMENT ON COLUMN schema_public.teaching_activities.authors_id IS 'Может быть лишь 1 автор!';
 
-COMMENT ON COLUMN schema_public.teaching_activities.organization IS 'Если внешняя';
+ALTER TABLE public.conferences_presentations_presentation OWNER TO dbuser;
 
-COMMENT ON COLUMN schema_public.articles.type_journal IS 'Научная
+--
+-- Name: conferences_presentations_scientificpresentation; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-Вид журнала
+CREATE TABLE public.conferences_presentations_scientificpresentation (
+    presentation_ptr_id integer CONSTRAINT conferences_presentations_scientif_presentation_ptr_id_not_null NOT NULL
+);
 
-Вместо того, чтобы создавать отдельные подтаблицы, можно будет смотреть по NULL или не NULL.';
 
-COMMENT ON COLUMN schema_public.expertise.authors_id IS '!БЕЗ АФФИЛЯЦИЙ!';
+ALTER TABLE public.conferences_presentations_scientificpresentation OWNER TO dbuser;
 
-COMMENT ON TABLE schema_public.field_research_report IS '!Нет общей аффиляции!';
+--
+-- Name: core_author; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.field_research_report.place_with_report IS 'URL / physical location path';
+CREATE TABLE public.core_author (
+    id bigint NOT NULL,
+    object_id integer NOT NULL,
+    int_affiliation smallint NOT NULL,
+    role character varying(20),
+    has_read boolean NOT NULL,
+    content_type_id integer,
+    employee_id bigint NOT NULL,
+    department_at_moment_id character varying(255) NOT NULL,
+    CONSTRAINT core_author_int_affiliation_check CHECK ((int_affiliation >= 0)),
+    CONSTRAINT core_author_object_id_check CHECK ((object_id >= 0))
+);
 
-COMMENT ON TABLE schema_public.field_study IS 'Продумать автодополнение информации / поиск полевых исследований';
 
-COMMENT ON COLUMN schema_public.field_study.authors_id IS '!один автор!
+ALTER TABLE public.core_author OWNER TO dbuser;
 
-(Хотя, в теории, можно добавлять новых)';
+--
+-- Name: COLUMN core_author.has_read; Type: COMMENT; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.monographs.chapter IS 'Раздел';
+COMMENT ON COLUMN public.core_author.has_read IS 'Прочитал ли пользователь объект, в котором его указали';
 
-COMMENT ON COLUMN schema_public.monographs.has_stamp IS 'Научная';
 
-COMMENT ON TABLE schema_public.pop_science_oral IS '!без статуса!';
+--
+-- Name: core_author_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
 
-COMMENT ON COLUMN schema_public.qualifying_work.author IS 'Автор работы
+ALTER TABLE public.core_author ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_author_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
-ФИО';
 
-COMMENT ON TABLE schema_public.educational_scientific_oral IS '!Название == тема.
-При выводе это учесть!
+--
+-- Name: core_chatmessage; Type: TABLE; Schema: public; Owner: dbuser
+--
 
-!без статуса!
-!без примерного количества участников!';
+CREATE TABLE public.core_chatmessage (
+    id bigint NOT NULL,
+    role character varying(10) NOT NULL,
+    content text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    session_id bigint NOT NULL
+);
 
-COMMENT ON COLUMN schema_public.educational_scientific_oral.school IS 'Возможно, стоит оставить это просто в месте проведения';
 
-COMMENT ON TABLE schema_public.media_oral IS 'Рефакторинг(?)
+ALTER TABLE public.core_chatmessage OWNER TO dbuser;
 
-Так как то же название медиа, думаю, можно перенести в название конференции';
+--
+-- Name: core_chatmessage_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
 
+ALTER TABLE public.core_chatmessage ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_chatmessage_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_chatsession; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_chatsession (
+    id bigint NOT NULL,
+    title character varying(255) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    system_prompt text NOT NULL,
+    user_id bigint NOT NULL
+);
+
+
+ALTER TABLE public.core_chatsession OWNER TO dbuser;
+
+--
+-- Name: core_chatsession_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_chatsession ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_chatsession_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_cppsrate; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_cppsrate (
+    id bigint NOT NULL,
+    year integer NOT NULL,
+    CONSTRAINT core_cppsrate_year_check CHECK ((year >= 0))
+);
+
+
+ALTER TABLE public.core_cppsrate OWNER TO dbuser;
+
+--
+-- Name: core_cppsrate_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_cppsrate ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_cppsrate_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_criteria; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_criteria (
+    id bigint NOT NULL,
+    value smallint NOT NULL,
+    polymorphic_ctype_id integer,
+    rate_id bigint NOT NULL,
+    CONSTRAINT core_criteria_value_check CHECK ((value >= 0))
+);
+
+
+ALTER TABLE public.core_criteria OWNER TO dbuser;
+
+--
+-- Name: core_criteria_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_criteria ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_criteria_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_department; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_department (
+    name character varying(255) NOT NULL
+);
+
+
+ALTER TABLE public.core_department OWNER TO dbuser;
+
+--
+-- Name: core_grant; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_grant (
+    id integer NOT NULL,
+    organization_exec character varying(100) NOT NULL,
+    organization_giver character varying(100) NOT NULL,
+    index_grant integer NOT NULL,
+    grant_term daterange NOT NULL,
+    role character varying(20) NOT NULL,
+    url character varying(255),
+    CONSTRAINT core_grant_index_grant_check CHECK ((index_grant >= 0)),
+    CONSTRAINT role_check CHECK (((role)::text = ANY ((ARRAY['Исполнитель'::character varying, 'Руководитель'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.core_grant OWNER TO dbuser;
+
+--
+-- Name: core_grant_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_grant ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_grant_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_hasvaluecriteria; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_hasvaluecriteria (
+    criteria_ptr_id bigint NOT NULL,
+    verbose_attribute_name character varying(100) NOT NULL,
+    attribute_name character varying(100) NOT NULL,
+    content_type_id integer NOT NULL
+);
+
+
+ALTER TABLE public.core_hasvaluecriteria OWNER TO dbuser;
+
+--
+-- Name: core_journal; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journal (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    issn character varying NOT NULL
+);
+
+
+ALTER TABLE public.core_journal OWNER TO dbuser;
+
+--
+-- Name: core_journal_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journal ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journal_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_journallevelcriteria; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journallevelcriteria (
+    criteria_ptr_id bigint NOT NULL
+);
+
+
+ALTER TABLE public.core_journallevelcriteria OWNER TO dbuser;
+
+--
+-- Name: core_journallevelcriteria_journal_type; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journallevelcriteria_journal_type (
+    id bigint NOT NULL,
+    journallevelcriteria_id bigint CONSTRAINT core_journallevelcriteria_jour_journallevelcriteria_id_not_null NOT NULL,
+    journaltype_id integer NOT NULL
+);
+
+
+ALTER TABLE public.core_journallevelcriteria_journal_type OWNER TO dbuser;
+
+--
+-- Name: core_journallevelcriteria_journal_type_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journallevelcriteria_journal_type ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journallevelcriteria_journal_type_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_journallevelcriteria_level; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journallevelcriteria_level (
+    id bigint NOT NULL,
+    journallevelcriteria_id bigint CONSTRAINT core_journallevelcriteria_leve_journallevelcriteria_id_not_null NOT NULL,
+    journaltypelevel_id integer NOT NULL
+);
+
+
+ALTER TABLE public.core_journallevelcriteria_level OWNER TO dbuser;
+
+--
+-- Name: core_journallevelcriteria_level_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journallevelcriteria_level ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journallevelcriteria_level_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_journaltype; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journaltype (
+    id integer NOT NULL,
+    name character varying(50) NOT NULL,
+    priority smallint NOT NULL,
+    CONSTRAINT core_journaltype_priority_check CHECK ((priority >= 0))
+);
+
+
+ALTER TABLE public.core_journaltype OWNER TO dbuser;
+
+--
+-- Name: core_journaltype_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journaltype ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journaltype_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_journaltypeassignment; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journaltypeassignment (
+    id bigint NOT NULL,
+    journal_id integer NOT NULL,
+    journal_type_id integer NOT NULL,
+    level_id integer NOT NULL
+);
+
+
+ALTER TABLE public.core_journaltypeassignment OWNER TO dbuser;
+
+--
+-- Name: core_journaltypeassignment_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journaltypeassignment ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journaltypeassignment_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: core_journaltypelevel; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.core_journaltypelevel (
+    id integer NOT NULL,
+    name character varying(15) NOT NULL,
+    "order" integer NOT NULL,
+    journal_type_id integer NOT NULL,
+    CONSTRAINT core_journaltypelevel_order_check CHECK (("order" >= 0))
+);
+
+
+ALTER TABLE public.core_journaltypelevel OWNER TO dbuser;
+
+--
+-- Name: core_journaltypelevel_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.core_journaltypelevel ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.core_journaltypelevel_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: django_admin_log; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.django_admin_log (
+    id integer NOT NULL,
+    action_time timestamp with time zone NOT NULL,
+    object_id text,
+    object_repr character varying(200) NOT NULL,
+    action_flag smallint NOT NULL,
+    change_message text NOT NULL,
+    content_type_id integer,
+    user_id bigint NOT NULL,
+    CONSTRAINT django_admin_log_action_flag_check CHECK ((action_flag >= 0))
+);
+
+
+ALTER TABLE public.django_admin_log OWNER TO dbuser;
+
+--
+-- Name: django_admin_log_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.django_admin_log ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.django_admin_log_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: django_content_type; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.django_content_type (
+    id integer NOT NULL,
+    app_label character varying(100) NOT NULL,
+    model character varying(100) NOT NULL
+);
+
+
+ALTER TABLE public.django_content_type OWNER TO dbuser;
+
+--
+-- Name: django_content_type_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.django_content_type ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.django_content_type_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: django_migrations; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.django_migrations (
+    id bigint NOT NULL,
+    app character varying(255) NOT NULL,
+    name character varying(255) NOT NULL,
+    applied timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.django_migrations OWNER TO dbuser;
+
+--
+-- Name: django_migrations_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.django_migrations ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.django_migrations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: django_session; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.django_session (
+    session_key character varying(40) NOT NULL,
+    session_data text NOT NULL,
+    expire_date timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE public.django_session OWNER TO dbuser;
+
+--
+-- Name: expertise_expertise; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.expertise_expertise (
+    id integer NOT NULL,
+    material_type character varying NOT NULL,
+    work_name character varying NOT NULL,
+    year integer NOT NULL,
+    quarter smallint NOT NULL,
+    date date NOT NULL,
+    is_commercial_base boolean NOT NULL,
+    client_type character varying(25) NOT NULL,
+    created_by_id bigint,
+    CONSTRAINT cns_client_type CHECK (((client_type)::text = ANY ((ARRAY['goverment_bodies'::character varying, 'budget_org'::character varying, 'public_org'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT expertise_expertise_quarter_check CHECK ((quarter >= 0)),
+    CONSTRAINT expertise_expertise_year_check CHECK ((year >= 0))
+);
+
+
+ALTER TABLE public.expertise_expertise OWNER TO dbuser;
+
+--
+-- Name: expertise_expertise_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.expertise_expertise ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.expertise_expertise_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: field_study_fieldresearchreport; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.field_study_fieldresearchreport (
+    id bigint NOT NULL,
+    single_date date,
+    place character varying(20) NOT NULL,
+    dates daterange NOT NULL,
+    place_with_report character varying(255),
+    date date NOT NULL,
+    total_affiliation double precision NOT NULL,
+    foreign_work character varying(255)[],
+    count_foreign_work integer NOT NULL,
+    created_by_id bigint,
+    CONSTRAINT field_study_fieldresearchreport_count_foreign_work_check CHECK ((count_foreign_work >= 0))
+);
+
+
+ALTER TABLE public.field_study_fieldresearchreport OWNER TO dbuser;
+
+--
+-- Name: COLUMN field_study_fieldresearchreport.total_affiliation; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.field_study_fieldresearchreport.total_affiliation IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: COLUMN field_study_fieldresearchreport.foreign_work; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.field_study_fieldresearchreport.foreign_work IS 'Участники не из нашего института (с нулевой аффиляцией)';
+
+
+--
+-- Name: COLUMN field_study_fieldresearchreport.count_foreign_work; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.field_study_fieldresearchreport.count_foreign_work IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: field_study_fieldresearchreport_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.field_study_fieldresearchreport ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.field_study_fieldresearchreport_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: field_study_fieldstudy; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.field_study_fieldstudy (
+    id integer NOT NULL,
+    goal character varying(255) NOT NULL,
+    region character varying(255) NOT NULL,
+    dates daterange NOT NULL,
+    single_date date,
+    date date NOT NULL,
+    financing_type character varying(100) NOT NULL,
+    created_by_id bigint,
+    grant_id integer,
+    CONSTRAINT cns_financing_type CHECK (((financing_type)::text = ANY ((ARRAY['budget'::character varying, 'grant'::character varying, 'other'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.field_study_fieldstudy OWNER TO dbuser;
+
+--
+-- Name: field_study_fieldstudy_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.field_study_fieldstudy ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.field_study_fieldstudy_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: organizational_work_organizationalwork; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.organizational_work_organizationalwork (
+    id integer NOT NULL,
+    format_event character varying(100) NOT NULL,
+    city character varying(100) NOT NULL,
+    dates daterange NOT NULL,
+    single_date date,
+    date date NOT NULL,
+    approx_count_participants integer,
+    status character varying(100) NOT NULL,
+    category character varying(100) NOT NULL,
+    work_type character varying(100) NOT NULL,
+    created_by_id bigint,
+    CONSTRAINT cns_category CHECK (((category)::text = ANY ((ARRAY['Научная'::character varying, 'Учебная'::character varying, 'Научно-просветительская'::character varying])::text[]))),
+    CONSTRAINT cns_format_event CHECK (((format_event)::text = ANY ((ARRAY['Очный'::character varying, 'Онлайн'::character varying, 'Смешанный'::character varying])::text[]))),
+    CONSTRAINT cns_status CHECK (((status)::text = ANY ((ARRAY['Международная'::character varying, 'Всероссийская'::character varying, 'Региональная'::character varying])::text[]))),
+    CONSTRAINT cns_work_type_educational CHECK (((NOT ((category)::text = 'Учебная'::text)) OR ((work_type)::text = ANY ((ARRAY['Курс лекций'::character varying, 'Цикл семинаров'::character varying])::text[])))),
+    CONSTRAINT cns_work_type_sciedu CHECK (((NOT ((category)::text = 'Научно-просветительская'::text)) OR ((work_type)::text = ANY ((ARRAY['Лекция'::character varying, 'Лекторий'::character varying, 'Выставка'::character varying])::text[])))),
+    CONSTRAINT cns_work_type_scientific CHECK (((NOT ((category)::text = 'Научная'::text)) OR ((work_type)::text = ANY ((ARRAY['Конференция'::character varying, 'Семинар'::character varying])::text[])))),
+    CONSTRAINT organizational_work_organizatio_approx_count_participants_check CHECK ((approx_count_participants >= 0))
+);
+
+
+ALTER TABLE public.organizational_work_organizationalwork OWNER TO dbuser;
+
+--
+-- Name: organizational_work_organizationalwork_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.organizational_work_organizationalwork ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.organizational_work_organizationalwork_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: publications_article; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_article (
+    publication_id integer NOT NULL,
+    issue_number character varying NOT NULL,
+    pages character varying NOT NULL,
+    doi character varying(100),
+    journal_id integer NOT NULL
+);
+
+
+ALTER TABLE public.publications_article OWNER TO dbuser;
+
+--
+-- Name: publications_article_journal_types; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_article_journal_types (
+    id bigint NOT NULL,
+    article_id integer NOT NULL,
+    journaltype_id integer NOT NULL
+);
+
+
+ALTER TABLE public.publications_article_journal_types OWNER TO dbuser;
+
+--
+-- Name: publications_article_journal_types_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.publications_article_journal_types ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.publications_article_journal_types_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: publications_article_journal_types_levels; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_article_journal_types_levels (
+    id bigint NOT NULL,
+    article_id integer NOT NULL,
+    journaltypelevel_id integer CONSTRAINT publications_article_journal_types_journaltypelevel_id_not_null NOT NULL
+);
+
+
+ALTER TABLE public.publications_article_journal_types_levels OWNER TO dbuser;
+
+--
+-- Name: publications_article_journal_types_levels_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.publications_article_journal_types_levels ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.publications_article_journal_types_levels_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: publications_collection; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_collection (
+    publication_id integer NOT NULL,
+    name_object character varying(100) NOT NULL,
+    pages character varying NOT NULL
+);
+
+
+ALTER TABLE public.publications_collection OWNER TO dbuser;
+
+--
+-- Name: publications_monograph; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_monograph (
+    publication_id integer NOT NULL,
+    isbn character varying(20) NOT NULL,
+    printing integer,
+    publisher character varying(100) NOT NULL,
+    chapter text,
+    is_scientific boolean NOT NULL,
+    has_stamp boolean NOT NULL,
+    CONSTRAINT publications_monograph_printing_check CHECK ((printing >= 0))
+);
+
+
+ALTER TABLE public.publications_monograph OWNER TO dbuser;
+
+--
+-- Name: publications_publication; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.publications_publication (
+    id integer NOT NULL,
+    name_publication character varying NOT NULL,
+    total_affiliation double precision NOT NULL,
+    foreign_work character varying(255)[],
+    count_foreign_work integer NOT NULL,
+    udc character varying(100),
+    annotation text,
+    year_publication integer,
+    quarter_publication integer,
+    volume_printed_sheets integer,
+    publication_type character varying(21) NOT NULL,
+    date date NOT NULL,
+    created_by_id bigint,
+    grant_id integer,
+    CONSTRAINT "PublicationTypeCheck" CHECK (((publication_type)::text = ANY ((ARRAY['article'::character varying, 'monograph'::character varying, 'collection'::character varying, 'field_research_report'::character varying])::text[]))),
+    CONSTRAINT "QuartileCheck" CHECK ((((publication_type)::text = 'field_research_report'::text) OR ((NOT (quarter_publication IS NULL)) AND (quarter_publication >= 1) AND (quarter_publication <= 4)))),
+    CONSTRAINT "YearCheck" CHECK ((((publication_type)::text = 'field_research_report'::text) OR (NOT (year_publication IS NULL)))),
+    CONSTRAINT publications_publication_count_foreign_work_check CHECK ((count_foreign_work >= 0)),
+    CONSTRAINT publications_publication_quarter_publication_check CHECK ((quarter_publication >= 0)),
+    CONSTRAINT publications_publication_volume_printed_sheets_check CHECK ((volume_printed_sheets >= 0)),
+    CONSTRAINT publications_publication_year_publication_check CHECK ((year_publication >= 0))
+);
+
+
+ALTER TABLE public.publications_publication OWNER TO dbuser;
+
+--
+-- Name: COLUMN publications_publication.total_affiliation; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.publications_publication.total_affiliation IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: COLUMN publications_publication.foreign_work; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.publications_publication.foreign_work IS 'Участники не из нашего института (с нулевой аффиляцией)';
+
+
+--
+-- Name: COLUMN publications_publication.count_foreign_work; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.publications_publication.count_foreign_work IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: publications_publication_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.publications_publication ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.publications_publication_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reports_cppsarbitrary; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reports_cppsarbitrary (
+    id bigint NOT NULL,
+    name character varying(100) NOT NULL,
+    value double precision NOT NULL,
+    cpps_id integer NOT NULL
+);
+
+
+ALTER TABLE public.reports_cppsarbitrary OWNER TO dbuser;
+
+--
+-- Name: reports_cppsarbitrary_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reports_cppsarbitrary ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reports_cppsarbitrary_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reports_cppsreport; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reports_cppsreport (
+    id integer NOT NULL,
+    year_report integer NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    created_by_id bigint,
+    department_id character varying(255),
+    edited_by_id bigint,
+    CONSTRAINT reports_cppsreport_year_report_check CHECK ((year_report >= 0))
+);
+
+
+ALTER TABLE public.reports_cppsreport OWNER TO dbuser;
+
+--
+-- Name: reports_cppsreport_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reports_cppsreport ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reports_cppsreport_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reports_departmentreport; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reports_departmentreport (
+    id integer NOT NULL,
+    year_report integer NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    status character varying(20) NOT NULL,
+    created_by_id bigint,
+    department_id character varying(255),
+    CONSTRAINT reports_departmentreport_year_report_check CHECK ((year_report >= 0))
+);
+
+
+ALTER TABLE public.reports_departmentreport OWNER TO dbuser;
+
+--
+-- Name: reports_departmentreport_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reports_departmentreport ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reports_departmentreport_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reports_individualreport; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reports_individualreport (
+    id integer NOT NULL,
+    year_report integer NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    status character varying(20) NOT NULL,
+    created_by_id bigint,
+    department_id character varying(255),
+    edited_by_id bigint,
+    CONSTRAINT reports_individualreport_year_report_check CHECK ((year_report >= 0))
+);
+
+
+ALTER TABLE public.reports_individualreport OWNER TO dbuser;
+
+--
+-- Name: reports_individualreport_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reports_individualreport ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reports_individualreport_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reports_reportitem; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reports_reportitem (
+    id bigint NOT NULL,
+    object_id integer NOT NULL,
+    is_selected_user boolean NOT NULL,
+    is_selected_department boolean NOT NULL,
+    comment_fields jsonb,
+    content_type_id integer NOT NULL,
+    report_id integer NOT NULL,
+    CONSTRAINT reports_reportitem_object_id_check CHECK ((object_id >= 0))
+);
+
+
+ALTER TABLE public.reports_reportitem OWNER TO dbuser;
+
+--
+-- Name: reports_reportitem_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reports_reportitem ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reports_reportitem_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reviews_degreework; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reviews_degreework (
+    qualifying_work_id integer NOT NULL,
+    degree character varying(100) NOT NULL,
+    type_work character varying(255) NOT NULL,
+    defence_date date NOT NULL,
+    dissertation_council_id integer
+);
+
+
+ALTER TABLE public.reviews_degreework OWNER TO dbuser;
+
+--
+-- Name: reviews_dissertationcouncil; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reviews_dissertationcouncil (
+    id integer NOT NULL,
+    id_council integer NOT NULL,
+    organization character varying(100) NOT NULL
+);
+
+
+ALTER TABLE public.reviews_dissertationcouncil OWNER TO dbuser;
+
+--
+-- Name: reviews_dissertationcouncil_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reviews_dissertationcouncil ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reviews_dissertationcouncil_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reviews_masterswork; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reviews_masterswork (
+    qualifying_work_id integer NOT NULL,
+    university character varying(100) NOT NULL
+);
+
+
+ALTER TABLE public.reviews_masterswork OWNER TO dbuser;
+
+--
+-- Name: reviews_qualifyingwork; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reviews_qualifyingwork (
+    id integer NOT NULL,
+    publication_type character varying(21) NOT NULL,
+    year integer NOT NULL,
+    quartile integer NOT NULL,
+    date date NOT NULL,
+    total_affiliation double precision NOT NULL,
+    work_author character varying(255) NOT NULL,
+    work_name character varying(100) NOT NULL,
+    work_type character varying(255) NOT NULL,
+    created_by_id bigint,
+    CONSTRAINT reviews_qualifyingwork_quartile_check CHECK ((quartile >= 0)),
+    CONSTRAINT reviews_qualifyingwork_year_check CHECK ((year >= 0))
+);
+
+
+ALTER TABLE public.reviews_qualifyingwork OWNER TO dbuser;
+
+--
+-- Name: COLUMN reviews_qualifyingwork.total_affiliation; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.reviews_qualifyingwork.total_affiliation IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: reviews_qualifyingwork_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reviews_qualifyingwork ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reviews_qualifyingwork_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: reviews_scientificwork; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.reviews_scientificwork (
+    id integer NOT NULL,
+    publication_type character varying(21) NOT NULL,
+    year integer NOT NULL,
+    quartile integer NOT NULL,
+    date date NOT NULL,
+    total_affiliation double precision NOT NULL,
+    work_journal character varying(255),
+    authors character varying(255)[],
+    created_by_id bigint,
+    CONSTRAINT reviews_scientificwork_quartile_check CHECK ((quartile >= 0)),
+    CONSTRAINT reviews_scientificwork_year_check CHECK ((year >= 0))
+);
+
+
+ALTER TABLE public.reviews_scientificwork OWNER TO dbuser;
+
+--
+-- Name: COLUMN reviews_scientificwork.total_affiliation; Type: COMMENT; Schema: public; Owner: dbuser
+--
+
+COMMENT ON COLUMN public.reviews_scientificwork.total_affiliation IS 'ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ';
+
+
+--
+-- Name: reviews_scientificwork_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.reviews_scientificwork ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.reviews_scientificwork_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: schema_public.teaching_activities; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public."schema_public.teaching_activities" (
+    id integer NOT NULL,
+    course_name character varying(255) NOT NULL,
+    count_hours integer NOT NULL,
+    auditory character varying(255) NOT NULL,
+    year integer NOT NULL,
+    quartile integer NOT NULL,
+    date date NOT NULL,
+    activity_type character varying(127) NOT NULL,
+    is_inner boolean NOT NULL,
+    organization character varying(100),
+    created_by_id bigint,
+    CONSTRAINT activity_type_check CHECK (((activity_type)::text = ANY ((ARRAY['Учебная'::character varying, 'Научно-просветительская'::character varying])::text[]))),
+    CONSTRAINT auditory_check CHECK (((auditory)::text = ANY ((ARRAY['Студенты'::character varying, 'Аспиранты'::character varying])::text[]))),
+    CONSTRAINT quartile_check CHECK (((quartile >= 1) AND (quartile <= 4))),
+    CONSTRAINT "schema_public.teaching_activities_count_hours_check" CHECK ((count_hours >= 0)),
+    CONSTRAINT "schema_public.teaching_activities_quartile_check" CHECK ((quartile >= 0)),
+    CONSTRAINT "schema_public.teaching_activities_year_check" CHECK ((year >= 0))
+);
+
+
+ALTER TABLE public."schema_public.teaching_activities" OWNER TO dbuser;
+
+--
+-- Name: schema_public.teaching_activities_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public."schema_public.teaching_activities" ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public."schema_public.teaching_activities_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: scientific_guidance_scientificguidance; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.scientific_guidance_scientificguidance (
+    id integer NOT NULL,
+    work_type character varying(100) NOT NULL,
+    year integer NOT NULL,
+    date date NOT NULL,
+    first_name character varying(100) NOT NULL,
+    second_name character varying(100) NOT NULL,
+    last_name character varying(100) NOT NULL,
+    year_start integer NOT NULL,
+    defence_date date,
+    created_by_id bigint,
+    CONSTRAINT scientific_guidance_scientificguidance_year_check CHECK ((year >= 0)),
+    CONSTRAINT scientific_guidance_scientificguidance_year_start_check CHECK ((year_start >= 0)),
+    CONSTRAINT work_type_check CHECK (((work_type)::text = ANY ((ARRAY['Кандидатская'::character varying, 'Докторская'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.scientific_guidance_scientificguidance OWNER TO dbuser;
+
+--
+-- Name: scientific_guidance_scientificguidance_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.scientific_guidance_scientificguidance ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.scientific_guidance_scientificguidance_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: users_customuser; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.users_customuser (
+    id bigint NOT NULL,
+    password character varying(128) NOT NULL,
+    last_login timestamp with time zone,
+    is_superuser boolean NOT NULL,
+    username character varying(150) NOT NULL,
+    first_name character varying(150) NOT NULL,
+    last_name character varying(150) NOT NULL,
+    email character varying(254) NOT NULL,
+    is_staff boolean NOT NULL,
+    is_active boolean NOT NULL,
+    date_joined timestamp with time zone NOT NULL,
+    rank character varying NOT NULL,
+    patronymic character varying(255),
+    department_id character varying(255) NOT NULL
+);
+
+
+ALTER TABLE public.users_customuser OWNER TO dbuser;
+
+--
+-- Name: users_customuser_groups; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.users_customuser_groups (
+    id bigint NOT NULL,
+    customuser_id bigint NOT NULL,
+    group_id integer NOT NULL
+);
+
+
+ALTER TABLE public.users_customuser_groups OWNER TO dbuser;
+
+--
+-- Name: users_customuser_groups_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.users_customuser_groups ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.users_customuser_groups_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: users_customuser_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.users_customuser ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.users_customuser_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: users_customuser_user_permissions; Type: TABLE; Schema: public; Owner: dbuser
+--
+
+CREATE TABLE public.users_customuser_user_permissions (
+    id bigint NOT NULL,
+    customuser_id bigint NOT NULL,
+    permission_id integer NOT NULL
+);
+
+
+ALTER TABLE public.users_customuser_user_permissions OWNER TO dbuser;
+
+--
+-- Name: users_customuser_user_permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE public.users_customuser_user_permissions ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.users_customuser_user_permissions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: auth_group auth_group_name_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group
+    ADD CONSTRAINT auth_group_name_key UNIQUE (name);
+
+
+--
+-- Name: auth_group_permissions auth_group_permissions_group_id_permission_id_0cd325b0_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group_permissions
+    ADD CONSTRAINT auth_group_permissions_group_id_permission_id_0cd325b0_uniq UNIQUE (group_id, permission_id);
+
+
+--
+-- Name: auth_group_permissions auth_group_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group_permissions
+    ADD CONSTRAINT auth_group_permissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: auth_group auth_group_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group
+    ADD CONSTRAINT auth_group_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: auth_permission auth_permission_content_type_id_codename_01ab375a_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_permission
+    ADD CONSTRAINT auth_permission_content_type_id_codename_01ab375a_uniq UNIQUE (content_type_id, codename);
+
+
+--
+-- Name: auth_permission auth_permission_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_permission
+    ADD CONSTRAINT auth_permission_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: conferences_presentations_conference conferences_presentations_conference_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_conference
+    ADD CONSTRAINT conferences_presentations_conference_pkey PRIMARY KEY (publication_id);
+
+
+--
+-- Name: conferences_presentations_conferencepresentation conferences_presentations_conferencepresentation_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_conferencepresentation
+    ADD CONSTRAINT conferences_presentations_conferencepresentation_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: conferences_presentations_educationalscientificpresentation conferences_presentations_educationalscientificpresentatio_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_educationalscientificpresentation
+    ADD CONSTRAINT conferences_presentations_educationalscientificpresentatio_pkey PRIMARY KEY (presentation_ptr_id);
+
+
+--
+-- Name: conferences_presentations_mediapresentation conferences_presentations_mediapresentation_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_mediapresentation
+    ADD CONSTRAINT conferences_presentations_mediapresentation_pkey PRIMARY KEY (presentation_ptr_id);
+
+
+--
+-- Name: conferences_presentations_popscientificpresentation conferences_presentations_popscientificpresentation_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_popscientificpresentation
+    ADD CONSTRAINT conferences_presentations_popscientificpresentation_pkey PRIMARY KEY (presentation_ptr_id);
+
+
+--
+-- Name: conferences_presentations_presentation conferences_presentations_presentation_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_presentation
+    ADD CONSTRAINT conferences_presentations_presentation_pkey PRIMARY KEY (publication_id);
+
+
+--
+-- Name: conferences_presentations_scientificpresentation conferences_presentations_scientificpresentation_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_scientificpresentation
+    ADD CONSTRAINT conferences_presentations_scientificpresentation_pkey PRIMARY KEY (presentation_ptr_id);
+
+
+--
+-- Name: core_author core_author_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_author
+    ADD CONSTRAINT core_author_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_chatmessage core_chatmessage_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_chatmessage
+    ADD CONSTRAINT core_chatmessage_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_chatsession core_chatsession_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_chatsession
+    ADD CONSTRAINT core_chatsession_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_cppsrate core_cppsrate_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_cppsrate
+    ADD CONSTRAINT core_cppsrate_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_cppsrate core_cppsrate_year_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_cppsrate
+    ADD CONSTRAINT core_cppsrate_year_key UNIQUE (year);
+
+
+--
+-- Name: core_criteria core_criteria_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_criteria
+    ADD CONSTRAINT core_criteria_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_department core_department_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_department
+    ADD CONSTRAINT core_department_pkey PRIMARY KEY (name);
+
+
+--
+-- Name: core_grant core_grant_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_grant
+    ADD CONSTRAINT core_grant_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_hasvaluecriteria core_hasvaluecriteria_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_hasvaluecriteria
+    ADD CONSTRAINT core_hasvaluecriteria_pkey PRIMARY KEY (criteria_ptr_id);
+
+
+--
+-- Name: core_journal core_journal_name_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journal
+    ADD CONSTRAINT core_journal_name_key UNIQUE (name);
+
+
+--
+-- Name: core_journal core_journal_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journal
+    ADD CONSTRAINT core_journal_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_journallevelcriteria_level core_journallevelcriteri_journallevelcriteria_id__42bc07fb_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_level
+    ADD CONSTRAINT core_journallevelcriteri_journallevelcriteria_id__42bc07fb_uniq UNIQUE (journallevelcriteria_id, journaltypelevel_id);
+
+
+--
+-- Name: core_journallevelcriteria_journal_type core_journallevelcriteri_journallevelcriteria_id__7531bab0_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_journal_type
+    ADD CONSTRAINT core_journallevelcriteri_journallevelcriteria_id__7531bab0_uniq UNIQUE (journallevelcriteria_id, journaltype_id);
+
+
+--
+-- Name: core_journallevelcriteria_journal_type core_journallevelcriteria_journal_type_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_journal_type
+    ADD CONSTRAINT core_journallevelcriteria_journal_type_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_journallevelcriteria_level core_journallevelcriteria_level_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_level
+    ADD CONSTRAINT core_journallevelcriteria_level_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_journallevelcriteria core_journallevelcriteria_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria
+    ADD CONSTRAINT core_journallevelcriteria_pkey PRIMARY KEY (criteria_ptr_id);
+
+
+--
+-- Name: core_journaltype core_journaltype_name_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltype
+    ADD CONSTRAINT core_journaltype_name_key UNIQUE (name);
+
+
+--
+-- Name: core_journaltype core_journaltype_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltype
+    ADD CONSTRAINT core_journaltype_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_journaltypeassignment core_journaltypeassignme_journal_id_journal_type__6a82e4c8_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypeassignment
+    ADD CONSTRAINT core_journaltypeassignme_journal_id_journal_type__6a82e4c8_uniq UNIQUE (journal_id, journal_type_id);
+
+
+--
+-- Name: core_journaltypeassignment core_journaltypeassignment_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypeassignment
+    ADD CONSTRAINT core_journaltypeassignment_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: core_journaltypelevel core_journaltypelevel_journal_type_id_name_c2488acf_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypelevel
+    ADD CONSTRAINT core_journaltypelevel_journal_type_id_name_c2488acf_uniq UNIQUE (journal_type_id, name);
+
+
+--
+-- Name: core_journaltypelevel core_journaltypelevel_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypelevel
+    ADD CONSTRAINT core_journaltypelevel_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: django_admin_log django_admin_log_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_admin_log
+    ADD CONSTRAINT django_admin_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: django_content_type django_content_type_app_label_model_76bd3d3b_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_content_type
+    ADD CONSTRAINT django_content_type_app_label_model_76bd3d3b_uniq UNIQUE (app_label, model);
+
+
+--
+-- Name: django_content_type django_content_type_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_content_type
+    ADD CONSTRAINT django_content_type_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: django_migrations django_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_migrations
+    ADD CONSTRAINT django_migrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: django_session django_session_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_session
+    ADD CONSTRAINT django_session_pkey PRIMARY KEY (session_key);
+
+
+--
+-- Name: expertise_expertise expertise_expertise_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.expertise_expertise
+    ADD CONSTRAINT expertise_expertise_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: field_study_fieldresearchreport field_study_fieldresearchreport_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldresearchreport
+    ADD CONSTRAINT field_study_fieldresearchreport_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: field_study_fieldstudy field_study_fieldstudy_grant_id_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldstudy
+    ADD CONSTRAINT field_study_fieldstudy_grant_id_key UNIQUE (grant_id);
+
+
+--
+-- Name: field_study_fieldstudy field_study_fieldstudy_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldstudy
+    ADD CONSTRAINT field_study_fieldstudy_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: organizational_work_organizationalwork organizational_work_organizationalwork_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.organizational_work_organizationalwork
+    ADD CONSTRAINT organizational_work_organizationalwork_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: publications_article_journal_types publications_article_jou_article_id_journaltype_i_4f40274e_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types
+    ADD CONSTRAINT publications_article_jou_article_id_journaltype_i_4f40274e_uniq UNIQUE (article_id, journaltype_id);
+
+
+--
+-- Name: publications_article_journal_types_levels publications_article_jou_article_id_journaltypele_8a44714d_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types_levels
+    ADD CONSTRAINT publications_article_jou_article_id_journaltypele_8a44714d_uniq UNIQUE (article_id, journaltypelevel_id);
+
+
+--
+-- Name: publications_article_journal_types_levels publications_article_journal_types_levels_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types_levels
+    ADD CONSTRAINT publications_article_journal_types_levels_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: publications_article_journal_types publications_article_journal_types_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types
+    ADD CONSTRAINT publications_article_journal_types_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: publications_article publications_article_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article
+    ADD CONSTRAINT publications_article_pkey PRIMARY KEY (publication_id);
+
+
+--
+-- Name: publications_collection publications_collection_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_collection
+    ADD CONSTRAINT publications_collection_pkey PRIMARY KEY (publication_id);
+
+
+--
+-- Name: publications_monograph publications_monograph_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_monograph
+    ADD CONSTRAINT publications_monograph_pkey PRIMARY KEY (publication_id);
+
+
+--
+-- Name: publications_publication publications_publication_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_publication
+    ADD CONSTRAINT publications_publication_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_cppsarbitrary reports_cppsarbitrary_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsarbitrary
+    ADD CONSTRAINT reports_cppsarbitrary_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_cppsreport reports_cppsreport_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsreport
+    ADD CONSTRAINT reports_cppsreport_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_departmentreport reports_departmentreport_department_id_start_date_749ecf7e_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_departmentreport
+    ADD CONSTRAINT reports_departmentreport_department_id_start_date_749ecf7e_uniq UNIQUE (department_id, start_date, end_date);
+
+
+--
+-- Name: reports_departmentreport reports_departmentreport_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_departmentreport
+    ADD CONSTRAINT reports_departmentreport_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_individualreport reports_individualreport_created_by_id_start_date_c3ba45e7_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_individualreport
+    ADD CONSTRAINT reports_individualreport_created_by_id_start_date_c3ba45e7_uniq UNIQUE (created_by_id, start_date, end_date);
+
+
+--
+-- Name: reports_individualreport reports_individualreport_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_individualreport
+    ADD CONSTRAINT reports_individualreport_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_reportitem reports_reportitem_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_reportitem
+    ADD CONSTRAINT reports_reportitem_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reports_reportitem reports_reportitem_report_id_content_type_i_bdc8971b_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_reportitem
+    ADD CONSTRAINT reports_reportitem_report_id_content_type_i_bdc8971b_uniq UNIQUE (report_id, content_type_id, object_id);
+
+
+--
+-- Name: reviews_degreework reviews_degreework_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_degreework
+    ADD CONSTRAINT reviews_degreework_pkey PRIMARY KEY (qualifying_work_id);
+
+
+--
+-- Name: reviews_dissertationcouncil reviews_dissertationcouncil_id_council_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_dissertationcouncil
+    ADD CONSTRAINT reviews_dissertationcouncil_id_council_key UNIQUE (id_council);
+
+
+--
+-- Name: reviews_dissertationcouncil reviews_dissertationcouncil_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_dissertationcouncil
+    ADD CONSTRAINT reviews_dissertationcouncil_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reviews_masterswork reviews_masterswork_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_masterswork
+    ADD CONSTRAINT reviews_masterswork_pkey PRIMARY KEY (qualifying_work_id);
+
+
+--
+-- Name: reviews_qualifyingwork reviews_qualifyingwork_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_qualifyingwork
+    ADD CONSTRAINT reviews_qualifyingwork_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reviews_scientificwork reviews_scientificwork_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_scientificwork
+    ADD CONSTRAINT reviews_scientificwork_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: schema_public.teaching_activities schema_public.teaching_activities_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public."schema_public.teaching_activities"
+    ADD CONSTRAINT "schema_public.teaching_activities_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: scientific_guidance_scientificguidance scientific_guidance_scientificguidance_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.scientific_guidance_scientificguidance
+    ADD CONSTRAINT scientific_guidance_scientificguidance_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users_customuser_groups users_customuser_groups_customuser_id_group_id_76b619e3_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_groups
+    ADD CONSTRAINT users_customuser_groups_customuser_id_group_id_76b619e3_uniq UNIQUE (customuser_id, group_id);
+
+
+--
+-- Name: users_customuser_groups users_customuser_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_groups
+    ADD CONSTRAINT users_customuser_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users_customuser users_customuser_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser
+    ADD CONSTRAINT users_customuser_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users_customuser_user_permissions users_customuser_user_pe_customuser_id_permission_7a7debf6_uniq; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_user_permissions
+    ADD CONSTRAINT users_customuser_user_pe_customuser_id_permission_7a7debf6_uniq UNIQUE (customuser_id, permission_id);
+
+
+--
+-- Name: users_customuser_user_permissions users_customuser_user_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_user_permissions
+    ADD CONSTRAINT users_customuser_user_permissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: users_customuser users_customuser_username_key; Type: CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser
+    ADD CONSTRAINT users_customuser_username_key UNIQUE (username);
+
+
+--
+-- Name: auth_group_name_a6ea08ec_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX auth_group_name_a6ea08ec_like ON public.auth_group USING btree (name varchar_pattern_ops);
+
+
+--
+-- Name: auth_group_permissions_group_id_b120cbf9; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX auth_group_permissions_group_id_b120cbf9 ON public.auth_group_permissions USING btree (group_id);
+
+
+--
+-- Name: auth_group_permissions_permission_id_84c5c92e; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX auth_group_permissions_permission_id_84c5c92e ON public.auth_group_permissions USING btree (permission_id);
+
+
+--
+-- Name: auth_permission_content_type_id_2f476e4b; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX auth_permission_content_type_id_2f476e4b ON public.auth_permission USING btree (content_type_id);
+
+
+--
+-- Name: conferences_presentations__created_by_id_44424d85; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX conferences_presentations__created_by_id_44424d85 ON public.conferences_presentations_conferencepresentation USING btree (created_by_id);
+
+
+--
+-- Name: conferences_presentations__polymorphic_ctype_id_43667d63; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX conferences_presentations__polymorphic_ctype_id_43667d63 ON public.conferences_presentations_presentation USING btree (polymorphic_ctype_id);
+
+
+--
+-- Name: core_author_content_type_id_4efaf8ce; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_author_content_type_id_4efaf8ce ON public.core_author USING btree (content_type_id);
+
+
+--
+-- Name: core_author_department_at_moment_id_1f451d85; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_author_department_at_moment_id_1f451d85 ON public.core_author USING btree (department_at_moment_id);
+
+
+--
+-- Name: core_author_department_at_moment_id_1f451d85_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_author_department_at_moment_id_1f451d85_like ON public.core_author USING btree (department_at_moment_id varchar_pattern_ops);
+
+
+--
+-- Name: core_author_employee_id_c1d13ae3; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_author_employee_id_c1d13ae3 ON public.core_author USING btree (employee_id);
+
+
+--
+-- Name: core_chatmessage_session_id_e3c386aa; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_chatmessage_session_id_e3c386aa ON public.core_chatmessage USING btree (session_id);
+
+
+--
+-- Name: core_chatsession_user_id_1929cfbb; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_chatsession_user_id_1929cfbb ON public.core_chatsession USING btree (user_id);
+
+
+--
+-- Name: core_criteria_polymorphic_ctype_id_203029d1; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_criteria_polymorphic_ctype_id_203029d1 ON public.core_criteria USING btree (polymorphic_ctype_id);
+
+
+--
+-- Name: core_criteria_rate_id_112747e8; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_criteria_rate_id_112747e8 ON public.core_criteria USING btree (rate_id);
+
+
+--
+-- Name: core_department_name_44a68fd4_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_department_name_44a68fd4_like ON public.core_department USING btree (name varchar_pattern_ops);
+
+
+--
+-- Name: core_hasvaluecriteria_content_type_id_cff34a9d; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_hasvaluecriteria_content_type_id_cff34a9d ON public.core_hasvaluecriteria USING btree (content_type_id);
+
+
+--
+-- Name: core_journal_name_f516d3c4_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journal_name_f516d3c4_like ON public.core_journal USING btree (name varchar_pattern_ops);
+
+
+--
+-- Name: core_journallevelcriteria__journallevelcriteria_id_849c8a39; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journallevelcriteria__journallevelcriteria_id_849c8a39 ON public.core_journallevelcriteria_level USING btree (journallevelcriteria_id);
+
+
+--
+-- Name: core_journallevelcriteria__journallevelcriteria_id_d4dcec9b; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journallevelcriteria__journallevelcriteria_id_d4dcec9b ON public.core_journallevelcriteria_journal_type USING btree (journallevelcriteria_id);
+
+
+--
+-- Name: core_journallevelcriteria_journal_type_journaltype_id_b92aee43; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journallevelcriteria_journal_type_journaltype_id_b92aee43 ON public.core_journallevelcriteria_journal_type USING btree (journaltype_id);
+
+
+--
+-- Name: core_journallevelcriteria_level_journaltypelevel_id_e54c7841; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journallevelcriteria_level_journaltypelevel_id_e54c7841 ON public.core_journallevelcriteria_level USING btree (journaltypelevel_id);
+
+
+--
+-- Name: core_journaltype_name_479df7d6_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journaltype_name_479df7d6_like ON public.core_journaltype USING btree (name varchar_pattern_ops);
+
+
+--
+-- Name: core_journaltypeassignment_journal_id_58c08d09; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journaltypeassignment_journal_id_58c08d09 ON public.core_journaltypeassignment USING btree (journal_id);
+
+
+--
+-- Name: core_journaltypeassignment_journal_type_id_bcf99444; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journaltypeassignment_journal_type_id_bcf99444 ON public.core_journaltypeassignment USING btree (journal_type_id);
+
+
+--
+-- Name: core_journaltypeassignment_level_id_d8acfafc; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journaltypeassignment_level_id_d8acfafc ON public.core_journaltypeassignment USING btree (level_id);
+
+
+--
+-- Name: core_journaltypelevel_journal_type_id_3c16cc78; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX core_journaltypelevel_journal_type_id_3c16cc78 ON public.core_journaltypelevel USING btree (journal_type_id);
+
+
+--
+-- Name: django_admin_log_content_type_id_c4bce8eb; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX django_admin_log_content_type_id_c4bce8eb ON public.django_admin_log USING btree (content_type_id);
+
+
+--
+-- Name: django_admin_log_user_id_c564eba6; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX django_admin_log_user_id_c564eba6 ON public.django_admin_log USING btree (user_id);
+
+
+--
+-- Name: django_session_expire_date_a5c62663; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX django_session_expire_date_a5c62663 ON public.django_session USING btree (expire_date);
+
+
+--
+-- Name: django_session_session_key_c0390e0f_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX django_session_session_key_c0390e0f_like ON public.django_session USING btree (session_key varchar_pattern_ops);
+
+
+--
+-- Name: expertise_expertise_created_by_id_8c0881c1; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX expertise_expertise_created_by_id_8c0881c1 ON public.expertise_expertise USING btree (created_by_id);
+
+
+--
+-- Name: field_study_fieldresearchreport_created_by_id_5bf13346; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX field_study_fieldresearchreport_created_by_id_5bf13346 ON public.field_study_fieldresearchreport USING btree (created_by_id);
+
+
+--
+-- Name: field_study_fieldstudy_created_by_id_1fd62e16; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX field_study_fieldstudy_created_by_id_1fd62e16 ON public.field_study_fieldstudy USING btree (created_by_id);
+
+
+--
+-- Name: organizational_work_organizationalwork_created_by_id_7a55f30f; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX organizational_work_organizationalwork_created_by_id_7a55f30f ON public.organizational_work_organizationalwork USING btree (created_by_id);
+
+
+--
+-- Name: publications_article_journ_journaltypelevel_id_aa425bdb; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_article_journ_journaltypelevel_id_aa425bdb ON public.publications_article_journal_types_levels USING btree (journaltypelevel_id);
+
+
+--
+-- Name: publications_article_journal_id_7a9f026c; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_article_journal_id_7a9f026c ON public.publications_article USING btree (journal_id);
+
+
+--
+-- Name: publications_article_journal_types_article_id_0b28a5d4; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_article_journal_types_article_id_0b28a5d4 ON public.publications_article_journal_types USING btree (article_id);
+
+
+--
+-- Name: publications_article_journal_types_journaltype_id_d92d1b4a; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_article_journal_types_journaltype_id_d92d1b4a ON public.publications_article_journal_types USING btree (journaltype_id);
+
+
+--
+-- Name: publications_article_journal_types_levels_article_id_08154a17; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_article_journal_types_levels_article_id_08154a17 ON public.publications_article_journal_types_levels USING btree (article_id);
+
+
+--
+-- Name: publications_publication_created_by_id_d6b17a0d; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_publication_created_by_id_d6b17a0d ON public.publications_publication USING btree (created_by_id);
+
+
+--
+-- Name: publications_publication_grant_id_26eed41c; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX publications_publication_grant_id_26eed41c ON public.publications_publication USING btree (grant_id);
+
+
+--
+-- Name: reports_cppsarbitrary_cpps_id_1fa219c8; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_cppsarbitrary_cpps_id_1fa219c8 ON public.reports_cppsarbitrary USING btree (cpps_id);
+
+
+--
+-- Name: reports_cppsreport_created_by_id_a041023d; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_cppsreport_created_by_id_a041023d ON public.reports_cppsreport USING btree (created_by_id);
+
+
+--
+-- Name: reports_cppsreport_department_id_59d168f4; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_cppsreport_department_id_59d168f4 ON public.reports_cppsreport USING btree (department_id);
+
+
+--
+-- Name: reports_cppsreport_department_id_59d168f4_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_cppsreport_department_id_59d168f4_like ON public.reports_cppsreport USING btree (department_id varchar_pattern_ops);
+
+
+--
+-- Name: reports_cppsreport_edited_by_id_d2373924; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_cppsreport_edited_by_id_d2373924 ON public.reports_cppsreport USING btree (edited_by_id);
+
+
+--
+-- Name: reports_departmentreport_created_by_id_9f2d3394; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_departmentreport_created_by_id_9f2d3394 ON public.reports_departmentreport USING btree (created_by_id);
+
+
+--
+-- Name: reports_departmentreport_department_id_bbb8f167; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_departmentreport_department_id_bbb8f167 ON public.reports_departmentreport USING btree (department_id);
+
+
+--
+-- Name: reports_departmentreport_department_id_bbb8f167_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_departmentreport_department_id_bbb8f167_like ON public.reports_departmentreport USING btree (department_id varchar_pattern_ops);
+
+
+--
+-- Name: reports_individualreport_created_by_id_e60e73cc; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_individualreport_created_by_id_e60e73cc ON public.reports_individualreport USING btree (created_by_id);
+
+
+--
+-- Name: reports_individualreport_department_id_7fe670b9; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_individualreport_department_id_7fe670b9 ON public.reports_individualreport USING btree (department_id);
+
+
+--
+-- Name: reports_individualreport_department_id_7fe670b9_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_individualreport_department_id_7fe670b9_like ON public.reports_individualreport USING btree (department_id varchar_pattern_ops);
+
+
+--
+-- Name: reports_individualreport_edited_by_id_62358ad6; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_individualreport_edited_by_id_62358ad6 ON public.reports_individualreport USING btree (edited_by_id);
+
+
+--
+-- Name: reports_reportitem_content_type_id_4e737549; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_reportitem_content_type_id_4e737549 ON public.reports_reportitem USING btree (content_type_id);
+
+
+--
+-- Name: reports_reportitem_report_id_f45cb24a; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reports_reportitem_report_id_f45cb24a ON public.reports_reportitem USING btree (report_id);
+
+
+--
+-- Name: reviews_degreework_dissertation_council_id_74b26414; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reviews_degreework_dissertation_council_id_74b26414 ON public.reviews_degreework USING btree (dissertation_council_id);
+
+
+--
+-- Name: reviews_qualifyingwork_created_by_id_fbbeb4e3; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reviews_qualifyingwork_created_by_id_fbbeb4e3 ON public.reviews_qualifyingwork USING btree (created_by_id);
+
+
+--
+-- Name: reviews_scientificwork_created_by_id_bf9a8b2b; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX reviews_scientificwork_created_by_id_bf9a8b2b ON public.reviews_scientificwork USING btree (created_by_id);
+
+
+--
+-- Name: schema_public.teaching_activities_created_by_id_b475b6c5; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX "schema_public.teaching_activities_created_by_id_b475b6c5" ON public."schema_public.teaching_activities" USING btree (created_by_id);
+
+
+--
+-- Name: scientific_guidance_scientificguidance_created_by_id_1b915358; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX scientific_guidance_scientificguidance_created_by_id_1b915358 ON public.scientific_guidance_scientificguidance USING btree (created_by_id);
+
+
+--
+-- Name: users_customuser_department_id_6025b80c; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_department_id_6025b80c ON public.users_customuser USING btree (department_id);
+
+
+--
+-- Name: users_customuser_department_id_6025b80c_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_department_id_6025b80c_like ON public.users_customuser USING btree (department_id varchar_pattern_ops);
+
+
+--
+-- Name: users_customuser_groups_customuser_id_958147bf; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_groups_customuser_id_958147bf ON public.users_customuser_groups USING btree (customuser_id);
+
+
+--
+-- Name: users_customuser_groups_group_id_01390b14; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_groups_group_id_01390b14 ON public.users_customuser_groups USING btree (group_id);
+
+
+--
+-- Name: users_customuser_user_permissions_customuser_id_5771478b; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_user_permissions_customuser_id_5771478b ON public.users_customuser_user_permissions USING btree (customuser_id);
+
+
+--
+-- Name: users_customuser_user_permissions_permission_id_baaa2f74; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_user_permissions_permission_id_baaa2f74 ON public.users_customuser_user_permissions USING btree (permission_id);
+
+
+--
+-- Name: users_customuser_username_80452fdf_like; Type: INDEX; Schema: public; Owner: dbuser
+--
+
+CREATE INDEX users_customuser_username_80452fdf_like ON public.users_customuser USING btree (username varchar_pattern_ops);
+
+
+--
+-- Name: auth_group_permissions auth_group_permissio_permission_id_84c5c92e_fk_auth_perm; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group_permissions
+    ADD CONSTRAINT auth_group_permissio_permission_id_84c5c92e_fk_auth_perm FOREIGN KEY (permission_id) REFERENCES public.auth_permission(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: auth_group_permissions auth_group_permissions_group_id_b120cbf9_fk_auth_group_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_group_permissions
+    ADD CONSTRAINT auth_group_permissions_group_id_b120cbf9_fk_auth_group_id FOREIGN KEY (group_id) REFERENCES public.auth_group(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: auth_permission auth_permission_content_type_id_2f476e4b_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.auth_permission
+    ADD CONSTRAINT auth_permission_content_type_id_2f476e4b_fk_django_co FOREIGN KEY (content_type_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_conferencepresentation conferences_presenta_created_by_id_44424d85_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_conferencepresentation
+    ADD CONSTRAINT conferences_presenta_created_by_id_44424d85_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_presentation conferences_presenta_polymorphic_ctype_id_43667d63_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_presentation
+    ADD CONSTRAINT conferences_presenta_polymorphic_ctype_id_43667d63_fk_django_co FOREIGN KEY (polymorphic_ctype_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_popscientificpresentation conferences_presenta_presentation_ptr_id_343d4c88_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_popscientificpresentation
+    ADD CONSTRAINT conferences_presenta_presentation_ptr_id_343d4c88_fk_conferenc FOREIGN KEY (presentation_ptr_id) REFERENCES public.conferences_presentations_presentation(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_educationalscientificpresentation conferences_presenta_presentation_ptr_id_39d4d09a_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_educationalscientificpresentation
+    ADD CONSTRAINT conferences_presenta_presentation_ptr_id_39d4d09a_fk_conferenc FOREIGN KEY (presentation_ptr_id) REFERENCES public.conferences_presentations_presentation(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_mediapresentation conferences_presenta_presentation_ptr_id_64e86dae_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_mediapresentation
+    ADD CONSTRAINT conferences_presenta_presentation_ptr_id_64e86dae_fk_conferenc FOREIGN KEY (presentation_ptr_id) REFERENCES public.conferences_presentations_presentation(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_scientificpresentation conferences_presenta_presentation_ptr_id_b8816eea_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_scientificpresentation
+    ADD CONSTRAINT conferences_presenta_presentation_ptr_id_b8816eea_fk_conferenc FOREIGN KEY (presentation_ptr_id) REFERENCES public.conferences_presentations_presentation(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_conference conferences_presenta_publication_id_4f9d1c03_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_conference
+    ADD CONSTRAINT conferences_presenta_publication_id_4f9d1c03_fk_conferenc FOREIGN KEY (publication_id) REFERENCES public.conferences_presentations_conferencepresentation(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: conferences_presentations_presentation conferences_presenta_publication_id_fc2d8fcb_fk_conferenc; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.conferences_presentations_presentation
+    ADD CONSTRAINT conferences_presenta_publication_id_fc2d8fcb_fk_conferenc FOREIGN KEY (publication_id) REFERENCES public.conferences_presentations_conferencepresentation(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_author core_author_content_type_id_4efaf8ce_fk_django_content_type_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_author
+    ADD CONSTRAINT core_author_content_type_id_4efaf8ce_fk_django_content_type_id FOREIGN KEY (content_type_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_author core_author_department_at_moment_1f451d85_fk_core_depa; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_author
+    ADD CONSTRAINT core_author_department_at_moment_1f451d85_fk_core_depa FOREIGN KEY (department_at_moment_id) REFERENCES public.core_department(name) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_author core_author_employee_id_c1d13ae3_fk_users_customuser_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_author
+    ADD CONSTRAINT core_author_employee_id_c1d13ae3_fk_users_customuser_id FOREIGN KEY (employee_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_chatmessage core_chatmessage_session_id_e3c386aa_fk_core_chatsession_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_chatmessage
+    ADD CONSTRAINT core_chatmessage_session_id_e3c386aa_fk_core_chatsession_id FOREIGN KEY (session_id) REFERENCES public.core_chatsession(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_chatsession core_chatsession_user_id_1929cfbb_fk_users_customuser_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_chatsession
+    ADD CONSTRAINT core_chatsession_user_id_1929cfbb_fk_users_customuser_id FOREIGN KEY (user_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_criteria core_criteria_polymorphic_ctype_id_203029d1_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_criteria
+    ADD CONSTRAINT core_criteria_polymorphic_ctype_id_203029d1_fk_django_co FOREIGN KEY (polymorphic_ctype_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_criteria core_criteria_rate_id_112747e8_fk_core_cppsrate_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_criteria
+    ADD CONSTRAINT core_criteria_rate_id_112747e8_fk_core_cppsrate_id FOREIGN KEY (rate_id) REFERENCES public.core_cppsrate(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_hasvaluecriteria core_hasvaluecriteri_content_type_id_cff34a9d_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_hasvaluecriteria
+    ADD CONSTRAINT core_hasvaluecriteri_content_type_id_cff34a9d_fk_django_co FOREIGN KEY (content_type_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_hasvaluecriteria core_hasvaluecriteri_criteria_ptr_id_2dc5c775_fk_core_crit; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_hasvaluecriteria
+    ADD CONSTRAINT core_hasvaluecriteri_criteria_ptr_id_2dc5c775_fk_core_crit FOREIGN KEY (criteria_ptr_id) REFERENCES public.core_criteria(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journallevelcriteria core_journallevelcri_criteria_ptr_id_1a2a4846_fk_core_crit; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria
+    ADD CONSTRAINT core_journallevelcri_criteria_ptr_id_1a2a4846_fk_core_crit FOREIGN KEY (criteria_ptr_id) REFERENCES public.core_criteria(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journallevelcriteria_level core_journallevelcri_journallevelcriteria_849c8a39_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_level
+    ADD CONSTRAINT core_journallevelcri_journallevelcriteria_849c8a39_fk_core_jour FOREIGN KEY (journallevelcriteria_id) REFERENCES public.core_journallevelcriteria(criteria_ptr_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journallevelcriteria_journal_type core_journallevelcri_journallevelcriteria_d4dcec9b_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_journal_type
+    ADD CONSTRAINT core_journallevelcri_journallevelcriteria_d4dcec9b_fk_core_jour FOREIGN KEY (journallevelcriteria_id) REFERENCES public.core_journallevelcriteria(criteria_ptr_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journallevelcriteria_journal_type core_journallevelcri_journaltype_id_b92aee43_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_journal_type
+    ADD CONSTRAINT core_journallevelcri_journaltype_id_b92aee43_fk_core_jour FOREIGN KEY (journaltype_id) REFERENCES public.core_journaltype(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journallevelcriteria_level core_journallevelcri_journaltypelevel_id_e54c7841_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journallevelcriteria_level
+    ADD CONSTRAINT core_journallevelcri_journaltypelevel_id_e54c7841_fk_core_jour FOREIGN KEY (journaltypelevel_id) REFERENCES public.core_journaltypelevel(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journaltypeassignment core_journaltypeassi_journal_id_58c08d09_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypeassignment
+    ADD CONSTRAINT core_journaltypeassi_journal_id_58c08d09_fk_core_jour FOREIGN KEY (journal_id) REFERENCES public.core_journal(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journaltypeassignment core_journaltypeassi_journal_type_id_bcf99444_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypeassignment
+    ADD CONSTRAINT core_journaltypeassi_journal_type_id_bcf99444_fk_core_jour FOREIGN KEY (journal_type_id) REFERENCES public.core_journaltype(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journaltypeassignment core_journaltypeassi_level_id_d8acfafc_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypeassignment
+    ADD CONSTRAINT core_journaltypeassi_level_id_d8acfafc_fk_core_jour FOREIGN KEY (level_id) REFERENCES public.core_journaltypelevel(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: core_journaltypelevel core_journaltypeleve_journal_type_id_3c16cc78_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.core_journaltypelevel
+    ADD CONSTRAINT core_journaltypeleve_journal_type_id_3c16cc78_fk_core_jour FOREIGN KEY (journal_type_id) REFERENCES public.core_journaltype(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: django_admin_log django_admin_log_content_type_id_c4bce8eb_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_admin_log
+    ADD CONSTRAINT django_admin_log_content_type_id_c4bce8eb_fk_django_co FOREIGN KEY (content_type_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: django_admin_log django_admin_log_user_id_c564eba6_fk_users_customuser_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.django_admin_log
+    ADD CONSTRAINT django_admin_log_user_id_c564eba6_fk_users_customuser_id FOREIGN KEY (user_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: expertise_expertise expertise_expertise_created_by_id_8c0881c1_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.expertise_expertise
+    ADD CONSTRAINT expertise_expertise_created_by_id_8c0881c1_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: field_study_fieldresearchreport field_study_fieldres_created_by_id_5bf13346_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldresearchreport
+    ADD CONSTRAINT field_study_fieldres_created_by_id_5bf13346_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: field_study_fieldstudy field_study_fieldstu_created_by_id_1fd62e16_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldstudy
+    ADD CONSTRAINT field_study_fieldstu_created_by_id_1fd62e16_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: field_study_fieldstudy field_study_fieldstudy_grant_id_a9798721_fk_core_grant_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.field_study_fieldstudy
+    ADD CONSTRAINT field_study_fieldstudy_grant_id_a9798721_fk_core_grant_id FOREIGN KEY (grant_id) REFERENCES public.core_grant(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: organizational_work_organizationalwork organizational_work__created_by_id_7a55f30f_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.organizational_work_organizationalwork
+    ADD CONSTRAINT organizational_work__created_by_id_7a55f30f_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article_journal_types_levels publications_article_article_id_08154a17_fk_publicati; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types_levels
+    ADD CONSTRAINT publications_article_article_id_08154a17_fk_publicati FOREIGN KEY (article_id) REFERENCES public.publications_article(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article_journal_types publications_article_article_id_0b28a5d4_fk_publicati; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types
+    ADD CONSTRAINT publications_article_article_id_0b28a5d4_fk_publicati FOREIGN KEY (article_id) REFERENCES public.publications_article(publication_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article publications_article_journal_id_7a9f026c_fk_core_journal_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article
+    ADD CONSTRAINT publications_article_journal_id_7a9f026c_fk_core_journal_id FOREIGN KEY (journal_id) REFERENCES public.core_journal(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article_journal_types publications_article_journaltype_id_d92d1b4a_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types
+    ADD CONSTRAINT publications_article_journaltype_id_d92d1b4a_fk_core_jour FOREIGN KEY (journaltype_id) REFERENCES public.core_journaltype(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article_journal_types_levels publications_article_journaltypelevel_id_aa425bdb_fk_core_jour; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article_journal_types_levels
+    ADD CONSTRAINT publications_article_journaltypelevel_id_aa425bdb_fk_core_jour FOREIGN KEY (journaltypelevel_id) REFERENCES public.core_journaltypelevel(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_article publications_article_publication_id_15ab4e9d_fk_publicati; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_article
+    ADD CONSTRAINT publications_article_publication_id_15ab4e9d_fk_publicati FOREIGN KEY (publication_id) REFERENCES public.publications_publication(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_collection publications_collect_publication_id_9e9fd856_fk_publicati; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_collection
+    ADD CONSTRAINT publications_collect_publication_id_9e9fd856_fk_publicati FOREIGN KEY (publication_id) REFERENCES public.publications_publication(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_monograph publications_monogra_publication_id_64ecda92_fk_publicati; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_monograph
+    ADD CONSTRAINT publications_monogra_publication_id_64ecda92_fk_publicati FOREIGN KEY (publication_id) REFERENCES public.publications_publication(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_publication publications_publica_created_by_id_d6b17a0d_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_publication
+    ADD CONSTRAINT publications_publica_created_by_id_d6b17a0d_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: publications_publication publications_publication_grant_id_26eed41c_fk_core_grant_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.publications_publication
+    ADD CONSTRAINT publications_publication_grant_id_26eed41c_fk_core_grant_id FOREIGN KEY (grant_id) REFERENCES public.core_grant(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_cppsarbitrary reports_cppsarbitrary_cpps_id_1fa219c8_fk_reports_cppsreport_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsarbitrary
+    ADD CONSTRAINT reports_cppsarbitrary_cpps_id_1fa219c8_fk_reports_cppsreport_id FOREIGN KEY (cpps_id) REFERENCES public.reports_cppsreport(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_cppsreport reports_cppsreport_created_by_id_a041023d_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsreport
+    ADD CONSTRAINT reports_cppsreport_created_by_id_a041023d_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_cppsreport reports_cppsreport_department_id_59d168f4_fk_core_depa; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsreport
+    ADD CONSTRAINT reports_cppsreport_department_id_59d168f4_fk_core_depa FOREIGN KEY (department_id) REFERENCES public.core_department(name) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_cppsreport reports_cppsreport_edited_by_id_d2373924_fk_users_customuser_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_cppsreport
+    ADD CONSTRAINT reports_cppsreport_edited_by_id_d2373924_fk_users_customuser_id FOREIGN KEY (edited_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_departmentreport reports_departmentre_created_by_id_9f2d3394_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_departmentreport
+    ADD CONSTRAINT reports_departmentre_created_by_id_9f2d3394_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_departmentreport reports_departmentre_department_id_bbb8f167_fk_core_depa; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_departmentreport
+    ADD CONSTRAINT reports_departmentre_department_id_bbb8f167_fk_core_depa FOREIGN KEY (department_id) REFERENCES public.core_department(name) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_individualreport reports_individualre_created_by_id_e60e73cc_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_individualreport
+    ADD CONSTRAINT reports_individualre_created_by_id_e60e73cc_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_individualreport reports_individualre_department_id_7fe670b9_fk_core_depa; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_individualreport
+    ADD CONSTRAINT reports_individualre_department_id_7fe670b9_fk_core_depa FOREIGN KEY (department_id) REFERENCES public.core_department(name) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_individualreport reports_individualre_edited_by_id_62358ad6_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_individualreport
+    ADD CONSTRAINT reports_individualre_edited_by_id_62358ad6_fk_users_cus FOREIGN KEY (edited_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_reportitem reports_reportitem_content_type_id_4e737549_fk_django_co; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_reportitem
+    ADD CONSTRAINT reports_reportitem_content_type_id_4e737549_fk_django_co FOREIGN KEY (content_type_id) REFERENCES public.django_content_type(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reports_reportitem reports_reportitem_report_id_f45cb24a_fk_reports_i; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reports_reportitem
+    ADD CONSTRAINT reports_reportitem_report_id_f45cb24a_fk_reports_i FOREIGN KEY (report_id) REFERENCES public.reports_individualreport(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reviews_degreework reviews_degreework_dissertation_council_74b26414_fk_reviews_d; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_degreework
+    ADD CONSTRAINT reviews_degreework_dissertation_council_74b26414_fk_reviews_d FOREIGN KEY (dissertation_council_id) REFERENCES public.reviews_dissertationcouncil(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reviews_degreework reviews_degreework_qualifying_work_id_e01d7ec2_fk_reviews_q; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_degreework
+    ADD CONSTRAINT reviews_degreework_qualifying_work_id_e01d7ec2_fk_reviews_q FOREIGN KEY (qualifying_work_id) REFERENCES public.reviews_qualifyingwork(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reviews_masterswork reviews_masterswork_qualifying_work_id_4ea567e4_fk_reviews_q; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_masterswork
+    ADD CONSTRAINT reviews_masterswork_qualifying_work_id_4ea567e4_fk_reviews_q FOREIGN KEY (qualifying_work_id) REFERENCES public.reviews_qualifyingwork(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reviews_qualifyingwork reviews_qualifyingwo_created_by_id_fbbeb4e3_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_qualifyingwork
+    ADD CONSTRAINT reviews_qualifyingwo_created_by_id_fbbeb4e3_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: reviews_scientificwork reviews_scientificwo_created_by_id_bf9a8b2b_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.reviews_scientificwork
+    ADD CONSTRAINT reviews_scientificwo_created_by_id_bf9a8b2b_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: schema_public.teaching_activities schema_public.teachi_created_by_id_b475b6c5_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public."schema_public.teaching_activities"
+    ADD CONSTRAINT "schema_public.teachi_created_by_id_b475b6c5_fk_users_cus" FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: scientific_guidance_scientificguidance scientific_guidance__created_by_id_1b915358_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.scientific_guidance_scientificguidance
+    ADD CONSTRAINT scientific_guidance__created_by_id_1b915358_fk_users_cus FOREIGN KEY (created_by_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: users_customuser users_customuser_department_id_6025b80c_fk_core_department_name; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser
+    ADD CONSTRAINT users_customuser_department_id_6025b80c_fk_core_department_name FOREIGN KEY (department_id) REFERENCES public.core_department(name) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: users_customuser_groups users_customuser_gro_customuser_id_958147bf_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_groups
+    ADD CONSTRAINT users_customuser_gro_customuser_id_958147bf_fk_users_cus FOREIGN KEY (customuser_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: users_customuser_groups users_customuser_groups_group_id_01390b14_fk_auth_group_id; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_groups
+    ADD CONSTRAINT users_customuser_groups_group_id_01390b14_fk_auth_group_id FOREIGN KEY (group_id) REFERENCES public.auth_group(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: users_customuser_user_permissions users_customuser_use_customuser_id_5771478b_fk_users_cus; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_user_permissions
+    ADD CONSTRAINT users_customuser_use_customuser_id_5771478b_fk_users_cus FOREIGN KEY (customuser_id) REFERENCES public.users_customuser(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: users_customuser_user_permissions users_customuser_use_permission_id_baaa2f74_fk_auth_perm; Type: FK CONSTRAINT; Schema: public; Owner: dbuser
+--
+
+ALTER TABLE ONLY public.users_customuser_user_permissions
+    ADD CONSTRAINT users_customuser_use_permission_id_baaa2f74_fk_auth_perm FOREIGN KEY (permission_id) REFERENCES public.auth_permission(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict 0fwV5c6q9OV5LHHs74cZjBCfuFeAmFepYKGhdMMgMKNIRrxPTsBO2jW4Zcodzyk
