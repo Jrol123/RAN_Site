@@ -109,7 +109,7 @@ SYSTEM_PROMPT_TEMPLATE = """
 {apps_description}
 
 Примеры использования open_page:
-- Если пользователь просит показать учебные активности для студентов, вызови open_page с page_name='TeachingActivities' и filters={{'auditory__exact': 'Студенты'}}.
+- Если пользователь просит показать внешние учебные активности для студентов, вызови open_page с page_name='TeachingActivities' и filters={{'auditory__exact': 'Студенты', "'is_inner__exact': '0'}}.
 
 Правила использования open_page:
 - Если пользователь не указал значения для фильтров, не передавай их.
@@ -225,6 +225,5 @@ def get_model():
             base_url=OLLAMA_BASE_URL,
             reasoning=True,
             # temperature=0.3,  # низкая температура для более детерминированных ответов
-            # reasoning=False,    # при необходимости
         )
     return _cached_model

@@ -6,7 +6,6 @@ from core.abstraction.abstractAdmin import AbstractAdmin
 from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
-    AuthorOnlyInline,
     AuthorWithoutAffiliationInline,
     AuthorWithoutRoleInline,
 )
@@ -85,7 +84,7 @@ class PublicationAdmin(AbstractAdmin):
     inlines = [
         AuthorWithoutRoleInline,
         AuthorWithoutAffiliationInline,
-        AuthorOnlyInline,
+        # AuthorOnlyInline,
         # AuthorInline,
         ArticleInline,
         MonographInline,
@@ -122,6 +121,7 @@ class PublicationAdmin(AbstractAdmin):
                 None,
                 {
                     "fields": (
+                        "name_publication",
                         "year_publication",
                         "quarter_publication",
                         "foreign_work",

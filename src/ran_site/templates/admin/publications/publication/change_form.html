@@ -40,8 +40,8 @@
 {% endblock %}
 
 {% block after_field_sets %}
-{{ block.super }}
-<button type="button" id="btnParseCitation" class="button" style="margin-bottom: 10px;">📄 Заполнить из цитирования</button>
+  {{ block.super }}
+  <button type="button" id="btnParseCitation" class="button" style="margin-bottom: 10px;">📄 Заполнить из цитирования</button>
 {% endblock %}
 
 {% block extrahead %}
@@ -89,14 +89,14 @@
       modal.id = 'citationModal'
       modal.className = 'modal'
       modal.innerHTML = `
-            <div class="modal-content">
-              <span class="close">&times;</span>
-              <h3>Вставьте цитирование</h3>
-              <textarea id="citationText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="Пример:&#10;Дальневост. матем. журн., 24:2 (2024), 193–199&#10;Оптимальное управление внутривенной лазерной абляцией"></textarea>
-              <button id="parseBtn" class="button" style="margin-right:10px;">Извлечь и заполнить</button>
-              <button id="cancelBtn" class="button">Отмена</button>
-            </div>
-          `
+                                                                                <div class="modal-content">
+                                                                                  <span class="close">&times;</span>
+                                                                                  <h3>Вставьте цитирование</h3>
+                                                                                  <textarea id="citationText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="Пример:&#10;Дальневост. матем. журн., 24:2 (2024), 193–199&#10;Оптимальное управление внутривенной лазерной абляцией"></textarea>
+                                                                                  <button id="parseBtn" class="button" style="margin-right:10px;">Извлечь и заполнить</button>
+                                                                                  <button id="cancelBtn" class="button">Отмена</button>
+                                                                                </div>
+                                                                              `
       document.body.appendChild(modal)
 
       var modalElem = document.getElementById('citationModal')
@@ -120,7 +120,7 @@
 
       // Обработчик кнопки "Заполнить из цитирования"
       $('#btnParseCitation').click(function () {
-        if ( $("#id_publication_type").val() === "" | $("#id_publication_type").val() === "---------"){
+        if (($('#id_publication_type').val() === '') | ($('#id_publication_type').val() === '---------')) {
           alert('Выберите вид публикации')
           return
         }
@@ -137,7 +137,7 @@
         parseBtn.disabled = true
         parseBtn.textContent = 'Извлечение...'
         try {
-          const response = await fetch("{% url 'parse-citation' type_option='-1' %}".replace("-1", $("#id_publication_type").val() ), {
+          const response = await fetch("{% url 'parse-citation' type_option='-1' %}".replace('-1', $('#id_publication_type').val()), {
             method: 'POST',
             headers: {
               'X-CSRFToken': getCookie('csrftoken'),
@@ -150,13 +150,28 @@
           if (data.error) {
             alert('Ошибка: ' + data.error)
           } else {
-            // Заполняем поля формы
-            if (data.journal) $('#id_journal').val(data.journal)
-            if (data.volume) $('#id_volume').val(data.volume)
-            if (data.issue) $('#id_issue').val(data.issue)
-            if (data.year) $('#id_year').val(data.year)
-            if (data.pages) $('#id_pages').val(data.pages)
-            if (data.title) $('#id_title').val(data.title)
+            dict_fields = data.fields
+            for (const [field, value_path] of Object.entries(dict_fields)) {
+              if (!value_path.val) continue
+
+              var obj = $('#id_' + value_path.path)
+
+              if (field != 'journal') {
+                obj.val(value_path.val)
+                obj.trigger('change')
+              } else {
+                const newTextValue = value_path.val.split('_')[0]
+                const newValue = value_path.val.split('_')[1]
+                // Пытаемся установить значение; Select2 сам обновит контейнер
+                obj.val(newTextValue).trigger('change')
+                // Если значение не найдено, можно добавить опцию на лету (при необходимости):
+                if (obj.val() !== newTextValue) {
+                  const newOption = new Option(newTextValue, newValue, true, true)
+                  obj.append(newOption).trigger('change')
+                }
+              }
+            }
+
             closeModal()
           }
         } catch (err) {

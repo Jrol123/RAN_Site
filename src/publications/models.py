@@ -24,7 +24,7 @@ from core.abstraction.abstractModels import (
     current_year,
     date_for_quartile,
 )
-from core.fields import Uint1Field, Uint2Field
+from core.fields import Uint2Field
 from core.models import (
     Author,
     Grant,
@@ -71,7 +71,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
 
-    name: CharField = CharField(verbose_name="Название")
+    name_publication: CharField = CharField(verbose_name="Название публикации")
 
     total_affiliation: FloatField = FloatField(
         verbose_name="Общая аффиляция",
@@ -199,7 +199,7 @@ class Article(models.Model):
         on_delete=models.PROTECT,
         verbose_name="Журнал",
     )
-    issue_number = Uint1Field(verbose_name="№ выпуска")
+    issue_number = CharField(verbose_name="№ выпуска")
     pages = CharField(verbose_name="Страницы")
     doi: CharField = CharField(
         max_length=100,

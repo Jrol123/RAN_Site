@@ -6,8 +6,8 @@ django.jQuery(document).ready(function ($) {
         $('.monograph-inline').toggle(type === 'monograph');
         $('.author_no_affiliation-inline').toggle(type === 'monograph');
 
-        $('.field_research_report-inline').toggle(type === 'field_research_report');
-        $('.author_only-inline').toggle(type === 'field_research_report');
+        // $('.field_research_report-inline').toggle(type === 'field_research_report');
+        // $('.author_only-inline').toggle(type === 'field_research_report');
 
         $('.collection-inline').toggle(type === 'collection');
 
