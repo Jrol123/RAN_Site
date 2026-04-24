@@ -1,18 +1,21 @@
 services:
-  # ollama:
-  #   image: ollama/ollama:latest
-  #   container_name: ran_site-llm
-  #   volumes:
-  #     - ./ollama:/root/.ollama
-  #   ports:
-  #     - 11434:11434
-  #   environment:
-  #     OLLAMA_KEEP_ALIVE: -1
-  #     OLLAMA_MODEL: ${OLLAMA_MODEL}
-  #   env_file:
-  #     - .env
-  #   runtime: nvidia
-  #   restart: unless-stopped
+  llm:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    container_name: ran_site-llm
+    volumes:
+      - ./ollama:/root/.ollama
+    ports:
+      - 11434:11434
+    environment:
+      OLLAMA_KEEP_ALIVE: -1
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+    env_file:
+      - .env
+    runtime: nvidia
+    restart: unless-stopped
+    # command: run ${OLLAMA_MODEL}
   
   db:
     build:

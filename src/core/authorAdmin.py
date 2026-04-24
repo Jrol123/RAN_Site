@@ -1,16 +1,13 @@
 from typing import Any
 
-from django import forms
-from django.contrib.contenttypes.admin import (
-    BaseGenericInlineFormSet,  # type: ignore
-    GenericTabularInline,
-)
+from django.contrib.contenttypes.admin import GenericTabularInline
+from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
 from django.db.models.fields.related import ForeignKey
 from django.forms import ModelForm
 from django.forms.models import ModelChoiceField
 from django.http.request import HttpRequest
-from django.db.models import Q
-from django.contrib.contenttypes.models import ContentType
 
 from core.managers import RLSManagerPermissions
 
@@ -123,7 +120,7 @@ class AuthorInlineFormset(BaseGenericInlineFormSet):
         if not self._new_init:
             for form in self.forms:
                 form: AuthorForm
-                if 'DELETE' in form.changed_data:
+                if "DELETE" in form.changed_data:
                     # self.model.objects.get(id=form.fields["id"])
                     form.cleaned_data["id"].delete()
         # print(self._new_init, len(self.forms), len(result))

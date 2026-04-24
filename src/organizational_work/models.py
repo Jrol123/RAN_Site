@@ -95,6 +95,9 @@ class OrganizationalWork(GenericReportItemMixin,CreatedByMixin, DateMixin, model
                 self.date = self.dates.upper - timedelta(days=1)
 
         super().save(*args, **kwargs)
+        
+    def __str__(self) -> str:
+        return "Организационная работа " + str(self.id)
 
     class Meta:
         constraints = [

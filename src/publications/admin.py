@@ -1,22 +1,17 @@
 from dal import autocomplete
 from django import forms
 from django.contrib import admin
-from django.urls.resolvers import URLPattern
 
 from core.abstraction.abstractAdmin import AbstractAdmin
-from core.abstraction.abstractForms import DatesFormMixin
-from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
-    AuthorOnlyInline,
-    AuthorInline,
     AuthorWithoutAffiliationInline,
     AuthorWithoutRoleInline,
 )
 from core.models import Author
-from core.views import journal_details
 
-from .models import Article, Collection, FieldResearchReport, Monograph, Publication
+from .models import Article, Collection, Monograph, Publication
 
 
 # region Inlines
@@ -67,31 +62,14 @@ class MonographInline(RLSInlineMixin, admin.StackedInline):
     classes = ("monograph-inline",)
 
 
-class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
-
-    class Meta:
-        model = FieldResearchReport
-        exclude = DatesFormMixin.Meta.exclude
-        widgets = DatesFormMixin.Meta.widgets
-
-
-class FieldResearchReportInline(RLSInlineMixin, DatesInlineMixin, admin.StackedInline):
-    model = FieldResearchReport
-    form = FieldResearchReportForm
-    min_num = 1
-    can_delete = False
-
-    fields = ["dates", "place", "place_with_report"]
-
-    classes = ("field_research_report-inline",)
-
-
 class CollectionInline(RLSInlineMixin, admin.StackedInline):
     model = Collection
     min_num = 1
     can_delete = False
 
     classes = ("collection-inline",)
+
+
 # endregion Inlines
 
 
@@ -99,17 +77,17 @@ class CollectionInline(RLSInlineMixin, admin.StackedInline):
 class PublicationAdmin(AbstractAdmin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
+    list_filter = ["publication_type"]
 
     autocomplete_fields = ["grant"]
 
     inlines = [
         AuthorWithoutRoleInline,
         AuthorWithoutAffiliationInline,
-        AuthorOnlyInline,
+        # AuthorOnlyInline,
         # AuthorInline,
         ArticleInline,
         MonographInline,
-        FieldResearchReportInline,
         CollectionInline,
     ]
 
@@ -143,6 +121,7 @@ class PublicationAdmin(AbstractAdmin):
                 None,
                 {
                     "fields": (
+                        "name_publication",
                         "year_publication",
                         "quarter_publication",
                         "foreign_work",
@@ -176,13 +155,11 @@ class PublicationAdmin(AbstractAdmin):
     def save_formset(self, request, form, formset, change):
         # change = False при начальном создании
         if isinstance(formset, AuthorInlineFormset) and not change:
-            # Поскольку initial_authors состоит только из одного автора (текущего пользователя) я просто беру из формы значение и всё
+            # Поскольку initial_authors состоит только из одного автора (текущего пользователя) просто берется занчение из формы
             check_val = request.POST.get("publication_type")
             if check_val in ("collection", "article"):
                 id_pub = "0"
             elif check_val in ("monograph",):
-                id_pub = "3-0"
-            elif check_val in ("field_research_report",):
                 id_pub = "2-0"
             formset.initial_authors[0]["int_affiliation"] = request.POST.get(
                 f"core-author-content_type-object_id-{id_pub}-int_affiliation", 1
@@ -210,18 +187,11 @@ class PublicationAdmin(AbstractAdmin):
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
                 if (
-                    (
-                        isinstance(inline, AuthorWithoutRoleInline)
-                        and obj.publication_type in ("collection", "article")
-                    )
-                    or (
-                        isinstance(inline, AuthorWithoutAffiliationInline)
-                        and obj.publication_type == "monograph"
-                    )
-                    or (
-                        isinstance(inline, AuthorOnlyInline)
-                        and obj.publication_type == "field_research_report"
-                    )
+                    isinstance(inline, AuthorWithoutRoleInline)
+                    and obj.publication_type in ("collection", "article")
+                ) or (
+                    isinstance(inline, AuthorWithoutAffiliationInline)
+                    and obj.publication_type == "monograph"
                 ):
                     filtered_formsets.append((formset, inline))
                 elif (
@@ -232,10 +202,6 @@ class PublicationAdmin(AbstractAdmin):
                     or (
                         isinstance(inline, MonographInline)
                         and obj.publication_type == "monograph"
-                    )
-                    or (
-                        isinstance(inline, FieldResearchReportInline)
-                        and obj.publication_type == "field_research_report"
                     )
                     or (
                         isinstance(inline, CollectionInline)
@@ -251,18 +217,11 @@ class PublicationAdmin(AbstractAdmin):
             filtered_formsets = []
             for formset, inline in formsets_with_inlines:
                 if (
-                    (
-                        isinstance(inline, AuthorWithoutRoleInline)
-                        and publication_type in ("collection", "article")
-                    )
-                    or (
-                        isinstance(inline, AuthorWithoutAffiliationInline)
-                        and publication_type == "monograph"
-                    )
-                    or (
-                        isinstance(inline, AuthorOnlyInline)
-                        and publication_type == "field_research_report"
-                    )
+                    isinstance(inline, AuthorWithoutRoleInline)
+                    and publication_type in ("collection", "article")
+                ) or (
+                    isinstance(inline, AuthorWithoutAffiliationInline)
+                    and publication_type == "monograph"
                 ):
                     filtered_formsets.append((formset, inline))
                 elif (
@@ -273,10 +232,6 @@ class PublicationAdmin(AbstractAdmin):
                     or (
                         isinstance(inline, MonographInline)
                         and publication_type == "monograph"
-                    )
-                    or (
-                        isinstance(inline, FieldResearchReportInline)
-                        and publication_type == "field_research_report"
                     )
                     or (
                         isinstance(inline, CollectionInline)

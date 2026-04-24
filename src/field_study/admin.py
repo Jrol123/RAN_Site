@@ -4,13 +4,31 @@ from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
 from psycopg2.extras import DateRange
 
-from core.authorAdmin import AuthorWithoutAffiliationInline
+from core.abstraction.abstractForms import DatesFormMixin
+from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
+from core.authorAdmin import AuthorOnlyInline, AuthorWithoutAffiliationInline
 from core.abstraction.abstractAdmin import AbstractAdmin
 
-from .models import FieldStudy
+from .models import FieldResearchReport, FieldStudy
+
+class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
+
+    class Meta:
+        model = FieldResearchReport
+        exclude = DatesFormMixin.Meta.exclude
+        widgets = DatesFormMixin.Meta.widgets
 
 
-class FieldStudyForm(forms.ModelForm):
+@admin.register(FieldResearchReport)
+class FieldResearchReportInline(AbstractAdmin):
+    model = FieldResearchReport
+    form = FieldResearchReportForm
+    
+    inlines = [AuthorOnlyInline]
+
+    fields = ["dates", "place", "place_with_report"]
+
+class FieldStudyForm(RLSInlineMixin, forms.ModelForm):
     # dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
 
     class Meta:

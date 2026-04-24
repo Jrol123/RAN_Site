@@ -1,23 +1,24 @@
 from datetime import date
-from django.db import models
-from django.db.models import (
-    Model,
-    CharField,
-    DateField,
-    ForeignKey,
-    AutoField,
-    PositiveIntegerField,
-    BooleanField, FloatField
-)
+
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
-from core.abstraction.abstractModels import (
-    CreatedByMixin,
-    EditedByMixin,
+from django.db import models
+from django.db.models import (
+    AutoField,
+    BooleanField,
+    CharField,
+    DateField,
+    FloatField,
+    ForeignKey,
+    Model,
+    PositiveIntegerField,
 )
+
+from core.abstraction.abstractModels import CreatedByMixin, EditedByMixin
 from core.fields import Uint2Field
 from core.models import Department
+
 from .services import StatisticsService
 
 User = get_user_model()
@@ -33,7 +34,7 @@ class BaseReport(CreatedByMixin, Model):
         Department,
         on_delete=models.SET_NULL,
         null=True,
-        verbose_name="Департамент",
+        verbose_name="Отдел",
     )
     year_report: Uint2Field = Uint2Field(verbose_name="Год")
     start_date: DateField = DateField(verbose_name="Начальная дата")
@@ -174,6 +175,7 @@ class DepartmentReport(BaseReport):
 
 class CPPSReport(EditedByMixin, BaseReport):
     """КБПР"""
+
     # USER_STATUS_TYPES = {"draft": "Черновик", "in_progress": "Отправлен на проверку"}
 
     # FULL_STATUS_TYPES = USER_STATUS_TYPES | {
@@ -192,6 +194,10 @@ class CPPSReport(EditedByMixin, BaseReport):
     class Meta:
         verbose_name = "КБПР"
         verbose_name_plural = "КБПР"
+
+
+CPPSReport._meta.get_field("created_by").verbose_name = "Пользователь"
+CPPSReport._meta.get_field("created_by").help_text = None
 
 
 class CPPSArbitrary(Model):

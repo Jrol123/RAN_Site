@@ -36,7 +36,8 @@ class Command(BaseCommand):
                 "core.journaltypelevel:view",
                 "users.*:view",
                 "reports.individualreport:*",
-                "reports.cppsreport:*"
+                "reports.cppsreport:*",
+                "reports.cppsreport:CPPSArbitrary",
             ]
         },
         "Руководитель грантов": {
@@ -44,7 +45,7 @@ class Command(BaseCommand):
                 "core.grant:*",  # Полный доступ к грантам
             ]
         },
-        "Руководитель отдела": {
+        "Руководитель подразделения": {
             "permissions": [
                 "conferences_presentations.*:*",
                 "expertise.*:*",
@@ -154,7 +155,15 @@ class Command(BaseCommand):
                 else:
                     expanded_actions.extend(
                         [
-                            " ".join(["Can",act,apps.get_app_config(app_label).get_model(model_name)._meta.verbose_name,])  # type:ignore
+                            " ".join(
+                                [
+                                    "Can",
+                                    act,
+                                    apps.get_app_config(app_label)
+                                    .get_model(model_name)
+                                    ._meta.verbose_name,
+                                ]
+                            )  # type:ignore
                             for act in self.ACTION_MAP[action]
                         ]
                     )
@@ -185,7 +194,9 @@ class Command(BaseCommand):
             f"  ✓ {display_name}:{actions_str} ({added_count} разрешений)"
         )
 
-    def get_content_types(self, app_label: str, model_name: str) -> QuerySet[ContentType, ContentType]:
+    def get_content_types(
+        self, app_label: str, model_name: str
+    ) -> QuerySet[ContentType, ContentType]:
         """Получает ContentType по app_label и model_name"""
 
         filters = {}

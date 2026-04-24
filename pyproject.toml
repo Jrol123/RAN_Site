@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ran_site"
-version = "0.8.0"
+version = "1.0.0"
 description = "Site for scientists of IHAEFE"
 authors = ["Artemii Popovkin artem.popovkin@yandex.ru"]
 # license = "MIT"
@@ -17,6 +17,7 @@ django-autocomplete-light = "^3.12.1"
 langchain-ollama = { version = "^1.0.1", extras = ["llm"] }
 langchain = { version = "^1.2.12", extras = ["llm"] }
 pydantic = { version = "^2.12.5", extras = ["llm"] }
+langgraph-checkpoint-postgres =  { version = "^3.0.5", extras = ["llm"] }
 
 [tool.poetry.group.dev.dependencies]
 django-admin-autoregister = "^1.1.0"
@@ -28,6 +29,9 @@ mypy = "^1.18.2"
 pylint-django = "^2.6.1"
 types-psycopg2 = "^2.9.21.20251012"
 django-stubs = "^5.2.7"
+pre-commit = "^4.6.0"
+flake8-print = "^5.0.0"
+flake8-pyproject = "^1.2.4"
 
 [tool.poetry.extras]
 postgres = ["psycopg2"]
@@ -40,16 +44,24 @@ postgres = ["psycopg2"]
 requires = ["poetry-core>=1.0.0"]
 build-backend = "poetry.core.masonry.api"
 
-# [tool.mypy]
-# # The mypy configurations: https://mypy.readthedocs.io/en/latest/config_file.html
+[tool.flake8]
+max-line-length = 120
+ignore = ["E501", "W503", "E203", "E402", "E262", "E303"]
+exclude = ["src/ran_site/services/llm_service.py", "*.sql"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+plugins = ["mypy_django_plugin.main"]
+# mypy configurations: https://mypy.readthedocs.io/en/latest/config_file.html
 # python_version = 3.11
 
-# check_untyped_defs = True
+
 # disallow_any_generics = True
 # disallow_untyped_calls = True
 # disallow_untyped_decorators = True
 # ignore_errors = False
-# ignore_missing_imports = True
+
 # implicit_reexport = False
 # strict_optional = True
 # strict_equality = True
@@ -60,8 +72,7 @@ build-backend = "poetry.core.masonry.api"
 # warn_unreachable = True
 # warn_no_return = True
 
-# plugins =
-#   mypy_django_plugin.main
 
-# [mypy.plugins.django-stubs]
-# django_settings_module = src.settings
+
+[tool.django-stubs]
+django_settings_module = "src.ran_site.settings"

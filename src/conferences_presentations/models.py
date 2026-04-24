@@ -1,7 +1,14 @@
-from datetime import timedelta
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
-from django.db.models import FloatField, Model, OneToOneField, AutoField, CharField, DateField, Q
+from django.db.models import (
+    FloatField,
+    Model,
+    OneToOneField,
+    AutoField,
+    CharField,
+    DateField,
+    Q,
+)
 from django.db import models
 from polymorphic.models import PolymorphicModel
 
@@ -11,7 +18,7 @@ from core.abstraction.abstractModels import (
     DateMixin,
     GenericReportItemMixin,
 )
-from core.fields import Uint1Field, Uint2Field
+from core.fields import Uint2Field
 from core.models import Author
 
 
@@ -50,7 +57,14 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
     ]
 
     TYPES = {"oral": "Презентация", "conference": "Конференция"}
-    FULL_TYPES = ["oral", "conference", "mediapresentation", "educationalscientificpresentation", "scientificpresentation", "popscientificpresentation"]
+    FULL_TYPES = [
+        "oral",
+        "conference",
+        "mediapresentation",
+        "educationalscientificpresentation",
+        "scientificpresentation",
+        "popscientificpresentation",
+    ]
 
     PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
@@ -86,7 +100,7 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
         max_length=255, blank=True, null=True, verbose_name="Ссылка на мероприятие"
     )
     date: DateField = DateField(default=BAD_DATE)
-    
+
     total_affiliation: FloatField = FloatField(
         verbose_name="Общая аффиляция",
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
@@ -97,7 +111,7 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
             self.date = self.dates.upper
-        
+
         super().save(*args, **kwargs)
 
     class Meta:
@@ -106,7 +120,9 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
         verbose_name_plural = "Конференции / Выступления"
         constraints = [
             models.CheckConstraint(
-                condition=Q(status__in=["Международная", "Всероссийская", "Региональная"]),
+                condition=Q(
+                    status__in=["Международная", "Всероссийская", "Региональная"]
+                ),
                 name="cns_conference_presentations",
             ),
             models.CheckConstraint(
@@ -131,25 +147,23 @@ class Conference(Model):
         related_name="conference",
         primary_key=True,
     )
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
-    
+
     @property
     def author(self):
         return self.publication.author
-    
+
     def save(self, *args, **kwargs):
         authors = self.author.all()
         authors_count = len(authors)
         sum_authors = sum(author.int_affiliation for author in authors)
         self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (
-            authors_count / (authors_count)
-        )
+        result = self_authors_part * (authors_count / (authors_count))
         self.publication.total_affiliation = result
-        
+
         super().save(*args, **kwargs)
 
     class Meta:
@@ -172,17 +186,15 @@ class Presentation(PolymorphicModel):
     @property
     def author(self):
         return self.publication.author
-    
+
     def save(self, *args, **kwargs):
         authors = self.author.all()
         authors_count = len(authors)
         sum_authors = sum(author.int_affiliation for author in authors)
         self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (
-            authors_count / (authors_count)
-        )
+        result = self_authors_part * (authors_count / (authors_count))
         self.publication.total_affiliation = result
-        
+
         super().save(*args, **kwargs)
 
     PRESENTATION_CHOICES = [

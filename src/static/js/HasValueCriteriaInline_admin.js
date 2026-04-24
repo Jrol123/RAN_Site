@@ -92,7 +92,7 @@
                 if (observer) {
                     observer.disconnect();
                     observer = null;
-                    console.log('Наблюдение за Select2 остановлено (больше нет новых строк).');
+                    // console.log('Наблюдение за Select2 остановлено (больше нет новых строк).');
                 }
             }, 500);
         }

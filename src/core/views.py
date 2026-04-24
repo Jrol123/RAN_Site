@@ -1,9 +1,17 @@
+import json
+import re
+from dataclasses import dataclass
+from typing import Callable, Dict
+
 from dal import autocomplete
+from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.db.models.query import QuerySet
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_http_methods
+from langchain_core.messages import HumanMessage
 
 from conferences_presentations.models import (
     Conference,
@@ -12,14 +20,231 @@ from conferences_presentations.models import (
     PopScientificPresentation,
     ScientificPresentation,
 )
+from core.abstraction.abstractFunctions import get_object_or_none
 from expertise.models import Expertise
-from field_study.models import FieldStudy
+from field_study.models import FieldResearchReport, FieldStudy
 from organizational_work.models import OrganizationalWork
-from publications.models import Article, Collection, FieldResearchReport, Monograph
+from publications.models import Article, Collection, Monograph
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import Journal, JournalTypeLevel
+from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
+from .services.llm import Context, get_agent, get_model
+
+
+@dataclass
+class CitationParseRoute:
+    internal_name: str
+    """article"""
+    verbose_name: str
+    """Статья"""
+    fields: Dict[str, tuple[str, str, Callable]]
+    """Имя поля: verbose, путь, функция обработки"""
+
+
+def _getJournal(journal_name: str) -> str | None:
+    pobj = get_object_or_none(Journal, name=journal_name)
+    if pobj:
+        return "_".join([journal_name, str(pobj.pk)])
+    return None
+
+
+PUBLICATION_GENERAL_FIELDS: Dict[str, tuple[str, str, Callable]] = {
+    "name_publication": ("Название публикации", "name_publication", str),
+    "year_publication": ("Год публикации", "year_publication", int),
+    "quarter_publication": ("Квартал публикации", "quarter_publication", int),
+}
+
+
+LIST_CITATIONS = [
+    CitationParseRoute(
+        internal_name="article",
+        verbose_name="Статья",
+        fields=PUBLICATION_GENERAL_FIELDS
+        | {
+            "journal": ("Название журнала", "article-0-journal", _getJournal),
+            "issue_number": ("№ выпуска", "article-0-issue_number", str),
+            "pages": ("Страницы", "article-0-pages", str),
+            "doi": ("ДОИ", "article-0-doi", str),
+        },
+    ),
+    CitationParseRoute(
+        internal_name="monograph",
+        verbose_name="Монография",
+        fields=PUBLICATION_GENERAL_FIELDS
+        | {
+            "isbn": ("ISBN", "monograph-0-isbn", str),
+            "printing": ("Тираж", "monograph-0-printing", int),
+            "publisher": ("Издатель", "monograph-0-publisher", str),
+            "chapter": ("Раздел", "monograph-0-chapter", str),
+            "is_scientific": (
+                "Является научной монографией",
+                "monograph-0-is_scientific",
+                bool,
+            ),
+            "has_stamp": ("Имеет гриф института", "monograph-0-has_stamp", bool),
+        },
+    ),
+    CitationParseRoute(
+        internal_name="collection",
+        verbose_name="Сборник",
+        fields=PUBLICATION_GENERAL_FIELDS
+        | {
+            "name_object": ("Название доклада", "collection-0-name_object", str),
+            "pages": ("Страницы доклада в сборнике", "collection-0-pages", str),
+        },
+    ),
+]
+
+
+def generate_citations_description(type_option: str):
+    citation_route = next(
+        (
+            citation_route
+            for citation_route in LIST_CITATIONS
+            if citation_route.internal_name == type_option
+        ),
+        None,
+    )
+    if not citation_route:
+        return json.dumps({"error": f"Тип публикации '{type_option}' не найден"})
+
+    filter_desc = "\n".join(
+        [
+            f"- {field} ({descr})"
+            for field, (descr, path, func) in citation_route.fields.items()
+        ]
+    )
+    return filter_desc
+
+
+@login_required
+@require_http_methods(["POST"])
+def parse_citation(request, type_option: str):
+    """Принимает строку цитирования, возвращает извлечённые поля."""
+    data = json.loads(request.body)
+    citation_text = data.get("citation", "").strip()
+    if not citation_text:
+        return JsonResponse({"error": "Пустое цитирование"}, status=400)
+
+    model = get_model()
+    citations_desc = generate_citations_description(type_option)
+    prompt = f"""
+Ты — помощник по извлечению библиографических данных. Из следующего цитирования извлеки:
+{citations_desc}
+
+Цитирование:
+{citation_text}
+
+Ответ дай ТОЛЬКО в формате JSON, без пояснений, например:
+{{"journal": "Дальневост. матем. журн.", "doi": "123321", "issue_number": "2", "year_publication": "2024", "quarter_publication" : "", "pages": "193–199", "name_publication": "Оптимальное управление внутривенной лазерной абляцией"}}
+Если поле не найдено, укажи пустую строку.
+"""
+    response = model.invoke([HumanMessage(content=prompt)])
+    try:
+        # Извлекаем JSON из ответа (модель может добавить текст)
+        content = response.content
+        # Ищем блок с JSON
+
+        match = re.search(r"\{.*\}", content, re.DOTALL)
+        if match:
+            result = json.loads(match.group())
+        else:
+            result = json.loads(content)
+    except Exception as e:
+        return JsonResponse(
+            {"error": f"Ошибка парсинга ответа LLM: {str(e)}", "raw": content},
+            status=422,
+        )
+
+    result_func = {}
+
+    for name_param, (_, path, func_param) in next(
+        (
+            citation_route
+            for citation_route in LIST_CITATIONS
+            if citation_route.internal_name == type_option
+        ),
+        None,
+    ).fields.items():
+        val = result[name_param]
+        if val == "":
+            val = None
+
+        result_func[name_param] = {"val": func_param(val) if val else val, "path": path}
+
+    return JsonResponse({"fields": result_func})
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_session_messages(request, session_id) -> JsonResponse:
+    session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+    messages = ChatMessage.objects.filter(session=session).order_by("created_at")
+    data = [{"role": msg.role, "content": msg.content} for msg in messages]
+    return JsonResponse({"messages": data})
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_session(request):
+    session = ChatSession.objects.create(user=request.user)
+    return JsonResponse({"session_id": session.id})
+
+
+@login_required
+@require_http_methods(["POST"])
+def send_message(request, session_id):
+    session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+    data = json.loads(request.body)
+    user_message = data.get("message", "").strip()
+    if not user_message:
+        return JsonResponse({"error": "Empty message"}, status=400)
+
+    # Сохраняем сообщение пользователя
+    ChatMessage.objects.create(session=session, role="user", content=user_message)
+
+    # Берём последние 20 сообщений для контекста (скользящее окно)
+    history = list(
+        ChatMessage.objects.filter(session=session).order_by("-created_at")[:20]
+    )
+    history.reverse()  # в хронологическом порядке
+    messages = [{"role": msg.role, "content": msg.content} for msg in history]
+
+    agent = get_agent()
+    context = Context(user_id=str(request.user.id), session_id=session.id)
+
+    # Вызываем агента синхронно
+    result = agent.invoke({"messages": messages}, context=context)
+
+    # Извлекаем последний ответ ассистента
+    last_message = result["messages"][-1]
+    assistant_content = last_message.content
+
+    # Сохраняем ответ
+    ChatMessage.objects.create(
+        session=session, role="assistant", content=assistant_content
+    )
+
+    # Собираем команды от вызовов open_page
+    # commands = []
+    # for msg in result["messages"]:
+    #     if hasattr(msg, "tool_calls") and msg.tool_calls:
+    #         for tc in msg.tool_calls:
+    #             if tc["name"] == "open_page":
+    #                 commands.append(tc["args"])
+
+    commands = []
+    for idx, msg in enumerate(result["messages"]):
+        if hasattr(msg, "tool_calls") and msg.tool_calls:
+            for tc in msg.tool_calls:
+                if tc["name"] == "open_page":
+                    if hasattr(result["messages"][idx + 1], "content"):
+                        commands.append(json.loads(result["messages"][idx + 1].content))
+                    elif hasattr(result["messages"][idx + 1], "args"):
+                        commands.append(result["messages"][idx + 1].args)
+
+    return JsonResponse({"response": assistant_content, "commands": commands})
 
 
 class ContentTypeAutocomplete(autocomplete.Select2QuerySetView):

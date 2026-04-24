@@ -23,8 +23,28 @@ urlpatterns = [
         name="journal-autocomplete",
     ),
     path(
-        "journal-details/",
+        "journal-details/<int:journal_id>/",
         views.journal_details,
         name="journal-details",
     ),
+    path(
+        "chat/session/",
+        views.create_session,
+        name="create-session",
+    ),
+    path(
+        "chat/session/<int:session_id>/messages/",
+        views.get_session_messages,
+        name="chat-messages"
+    ),
+    path(
+        "chat/session/<int:session_id>/send/",
+        views.send_message,
+        name="send-message",
+    ),
+    path(
+        "chat/parse_citation/<str:type_option>",
+        views.parse_citation,
+        name="parse-citation"
+    )
 ]

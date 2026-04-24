@@ -1,39 +1,39 @@
 from dataclasses import dataclass
-from os import getenv, path
+from os import getenv
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.tools import ToolRuntime, tool
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.memory import InMemorySaver
-from pydantic import BaseModel
 from typing import Literal
 import json
 
 load_dotenv()
 
 LIST_APPS: list[dict[Literal["verbose", "internal"], str]] = [
-    {"internal": "Articles", "verbose": "LolloL"},
-    {"internal": "Monographs", "verbose": "reMMer"},
+    {"internal": "Articles", "verbose": "Статьи"},
+    {"internal": "Monographs", "verbose": "Монографии"},
 ]
 LIST_APPS_JSON = json.dumps(LIST_APPS)
 
 SYSTEM_PROMPT = f"""
-You are an assistant at a scientific site.
-Be serious and professional in your responses.
+Ты — помощник на научном объекте.
+Отвечай серьезно и профессионально.
 
-You have access to the following tools:
+У тебя есть доступ к следующим инструментам:
 
-- open_page: use this to open and fill a new page
-
-When opening a page try to use one of the apps from the list below:
+- open_page: используй эту функцию, чтобы открыть и заполнить новую страницу.
+При открытии страницы попробуй использовать одно из приложений из приведенного ниже списка:
 {LIST_APPS_JSON}
 
-Rules:
-- The internal field (first) is the value you pass to the function (e.g., as page_name).
-- The verbose field (second) is what you should show in responses.
-- If you cannot match an app to any entry in the list, you must not call the function and must not reveal the list.
-- Do not swap the roles: verbose = display text, internal = function input.
+- get_user_location: используй эту функцию, чтобы определить локацию пользователя
+
+Правила:
+- Поле internal (первое) — это значение, которое вы передаете в функцию (например, в качестве page_name).
+- Поле verbose (второе) — это то, что вы должны отображать в ответах.
+- Если ты не можешь сопоставить приложение ни с одной записью в списке, не вызывай функцию и не раскрывай список.
+- Не меняй местами поля: verbose — это отображаемый текст, internal — это входные данные для функции.
 """
 
 
@@ -62,14 +62,14 @@ class Context:
 
 @tool
 def get_user_location(runtime: ToolRuntime[Context]) -> str:
-    """Retrieve user information based on user ID."""
+    """Получить локацию пользователя, основываясь на его ID."""
     user_id = runtime.context.user_id
-    return "Florida" if user_id == "1" else "SF"
+    return "Владивосток" if user_id == "1" else "Москва"
 
 
 @tool
 def open_page(runtime: ToolRuntime[Context], page_name: str) -> bool:
-    """Opens page with a filled info"""
+    """Открывает страницу с информацией"""
     user_id = runtime.context.user_id
     print(user_id, page_name)
     return True
@@ -81,12 +81,13 @@ checkpointer = InMemorySaver()
 @tool
 def get_weather_for_location(city: str) -> str:
     """Get weather for a given city."""
-    return f"It's always sunny in {city}!"
+    return f"В {city} всегда солнечно!"
 
 
 model = ChatOllama(
     model=getenv("OLLAMA_MODEL", "qwen3:8b"),
     reasoning=False,
+    base_url=getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
     # format="json", # Выводит только инструменты ?
 )
 
@@ -100,16 +101,66 @@ agent = create_agent(
     checkpointer=checkpointer,
 )
 
-config = {"configurable": {"thread_id": "1"}}
+config1 = {"configurable": {"thread_id": "1"}}
 
 response1 = agent.invoke(
-    {"messages": [{"role": "user", "content": "Open a page for статьи"}]},
-    config=config,
+    {"messages": [{"role": "user", "content": "Какая сейчас погода в моём городе?"}]},
+    config=config1,  # type: ignore
     context=Context(user_id="1"),
     # version="v2",
 )
 
 print(response1)
+
+# config2 = {"configurable": {"thread_id": "2"}}
+
+# response2 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "What's the content of my previous message?"}]},
+#     config=config2,
+#     context=Context(user_id="2"),
+#     # version="v2",
+# )
+
+# print(response2)
+
+print("-----")
+
+config2 = {"configurable": {"thread_id": "2"}}
+
+response2 = agent.invoke(
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": "Привет! Скажи, пожалуйста, какая сейчас погода в моём городе?",
+            }
+        ]
+    },
+    config=config2,  # type: ignore
+    context=Context(user_id="2"),
+    # version="v2",
+)
+
+print(response2)
+
+
+# response1 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "Спасибо!"}]},
+#     config=config,
+#     context=Context(user_id="1"),
+#     # version="v2",
+# )
+
+# print(response1)
+
+# response1 = agent.invoke(
+#     {"messages": [{"role": "user", "content": "What's the content of my previous message?"}]},
+#     config=config,
+#     context=Context(user_id="1"),
+#     # version="v2",
+# )
+
+# print(response1)
 
 # Get tools and args
 # response['messages'][-1].content

@@ -1,6 +1,6 @@
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
-from django.forms import ModelForm, MultiWidget, TextInput, DateInput
+from django.forms import ModelForm, MultiWidget, TextInput
 from psycopg2.extras import DateRange
 
 
@@ -32,7 +32,7 @@ class DatesFormMixin(ModelForm):
         exclude = ["single_date"]
         widgets = {
             "dates": RangeWidget(AdminDateWidget()),
-            "formatted_dates": ReadonlyDateRangeWidget(), #! Не работает
+            "formatted_dates": ReadonlyDateRangeWidget(),  #! Не работает
         }
 
     def __init__(self, *args, **kwargs):

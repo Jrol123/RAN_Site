@@ -9,10 +9,13 @@ from django.db.models import (
     AutoField,
     BooleanField,
     CharField,
+    DateTimeField,
     Field,
     ForeignKey,
     ManyToManyField,
+    PositiveIntegerField,
     QuerySet,
+    TextField,
 )
 from polymorphic.models import PolymorphicModel
 
@@ -36,8 +39,8 @@ class Department(models.Model):
     )
 
     class Meta:
-        verbose_name = "Отдел"
-        verbose_name_plural = "Отделы"
+        verbose_name = "Подразделение"
+        verbose_name_plural = "Подразделения"
 
     def __str__(self):
         return f"{self.name}"
@@ -61,8 +64,8 @@ class Author(models.Model):
         # to_field="name",
         on_delete=models.CASCADE,
         related_name="author",
-        verbose_name="Отдел",
-        help_text="Отдел, в котором автор был на момент работы",
+        verbose_name="Подразделение",
+        help_text="Подразделение, в котором автор был на момент работы",
     )
     int_affiliation: Uint1Field = Uint1Field(
         default=1, verbose_name="Количество аффиляций"
@@ -93,8 +96,8 @@ class Author(models.Model):
     #         self.idx = (max_idx + 1) if max_idx is not None else 1
     #     super().save(*args, **kwargs)
 
-    # def __str__(self):
-    #     return f"Автор {self.id_object}"
+    def __str__(self):
+        return f"Автор {self.id}"
 
 
 class Grant(models.Model):
@@ -130,6 +133,8 @@ class Grant(models.Model):
 
     def __str__(self):
         return f"Грант {self.id}"
+
+
 # endregion Arbitrary
 
 
@@ -137,7 +142,7 @@ class Grant(models.Model):
 class JournalType(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
-        max_length=50, unique=True, verbose_name="Название типа"
+        max_length=50, unique=True, verbose_name="Название базы"
     )
     # code: CharField = CharField(max_length=20, unique=True, verbose_name="Код")
     priority: Uint1Field = Uint1Field(
@@ -146,8 +151,8 @@ class JournalType(models.Model):
 
     class Meta:
         ordering = ["priority"]
-        verbose_name = "Тип журнала"
-        verbose_name_plural = "типы журналов"
+        verbose_name = "База журнала"
+        verbose_name_plural = "Базы журналов"
 
     def __str__(self):
         return self.name
@@ -156,16 +161,25 @@ class JournalType(models.Model):
 class JournalTypeLevel(models.Model):
     id: AutoField = AutoField(primary_key=True)
     journal_type: ForeignKey = ForeignKey(
-        JournalType, on_delete=models.CASCADE, related_name="levels"
+        JournalType,
+        on_delete=models.CASCADE,
+        related_name="levels",
+        verbose_name="База квартиля",
     )
-    name: CharField = CharField(max_length=15, verbose_name="Название уровня")
-    order: Uint1Field = Uint1Field(verbose_name="Порядковый номер")
+    name: CharField = CharField(
+        max_length=15,
+        verbose_name="Название квартиля",
+    )
+    order: PositiveIntegerField = PositiveIntegerField(
+        verbose_name="Порядковый номер",
+        help_text="меньше = важнее",
+    )
 
     class Meta:
         unique_together = ("journal_type", "name")
         ordering = ["journal_type", "order"]
-        verbose_name = "Уровень типов журналов"
-        verbose_name_plural = "Уровни типов журналов"
+        verbose_name = "Квартиль базы журналов"
+        verbose_name_plural = "Квартили баз журналов"
 
     def __str__(self) -> str:
         return f"{self.name}"
@@ -183,7 +197,7 @@ class Journal(models.Model):
         through="JournalTypeAssignment",
         related_name="journals",
         # on_delete=models.PROTECT,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     levels: ManyToManyField = ManyToManyField(
         JournalTypeLevel,
@@ -191,8 +205,9 @@ class Journal(models.Model):
         through="JournalTypeAssignment",
         # on_delete=models.PROTECT,
         # null=True,
-        verbose_name="Уровень",
+        verbose_name="Квартили",
     )
+    issn: CharField = CharField(verbose_name="ISSN")
 
     # primary_type = models.GeneratedField(
     #     expression=Subquery(
@@ -271,21 +286,23 @@ class JournalTypeAssignment(models.Model):
     journal_type: ForeignKey = ForeignKey(
         JournalType,
         on_delete=models.CASCADE,
-        verbose_name="Тип",
+        verbose_name="База",
     )
     level: ForeignKey = ForeignKey(
         JournalTypeLevel,
         on_delete=models.PROTECT,
-        verbose_name="Уровень",
+        verbose_name="Квартиль",
     )
 
     class Meta:
         unique_together = ("journal", "journal_type")
-        verbose_name = "Назначение типа"
-        verbose_name_plural = "Назначения типов"
+        verbose_name = "Назначение базы"
+        verbose_name_plural = "Назначения баз"
 
     def __str__(self):
         return f"{self.journal.name} – {self.journal_type.name} ({self.level})"
+
+
 # endregion Journal
 
 
@@ -299,24 +316,30 @@ class CPPSRate(models.Model):
         default=current_year,
     )
 
-    def evaluate(self, object: "Model", author) -> float:        
+    def evaluate(self, object: "Model", author) -> float:
         result_rate = 0
-        
-        object_authors = object.author.all()
-        object_author: QuerySet = object_authors.filter(employee=author) # Как учитывать, если занимал несколько ролей????
-        if len(object_author) > 1:
-            # Нет аффилиаций
-            author_affiliation = len(object_author) / len(object_authors)
+
+        object_authors: QuerySet = object.author.all()
+        object_author: QuerySet = object_authors.filter(
+            employee=author
+        )  # Как учитывать, если занимал несколько ролей????
+        if object_author.count() > 1:
+            # Если автор несколько раз присутствует в объекте, то у этого объекта нет аффиляций
+            author_affiliation = object_author.count() / object_authors.count()
         else:
             # Есть аффилиация
-            author_affiliation = 1 / (object_author.first().int_affiliation) / len(object_authors)
-        if hasattr(object, "total_affiliation"):
-            author_affiliation *= object.total_affiliation
-        
-        for criteria in self.criteria.all(): # type: ignore
+            author_affiliation = (
+                1 / object_authors.count()
+            ) / object_author.first().int_affiliation
+        if hasattr(object, "count_foreign_work"):
+            author_affiliation *= object_authors.count() / (
+                object_authors.count() + object.count_foreign_work
+            )
+
+        for criteria in self.criteria.all():  # type: ignore
             result_rate += criteria.check_object(object)
 
-        return result_rate * author_affiliation 
+        return result_rate * author_affiliation
 
     class Meta:
         verbose_name = "Настройка КБПР"
@@ -351,14 +374,14 @@ class JournalLevelCriteria(Criteria):
         JournalType,
         related_name="journal_level_criterias",
         # on_delete=models.PROTECT,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     level: ManyToManyField = ManyToManyField(
         JournalTypeLevel,
         related_name="journal_level_criterias",
         # on_delete=models.PROTECT,
         # null=True,
-        verbose_name="Уровень",
+        verbose_name="Квартили",
     )
 
     def check_object(self, object: "Model") -> "criteria_output":  # type: ignore
@@ -402,7 +425,7 @@ class HasValueCriteria(Criteria):
         ):
             return self.value
         return 0
-    
+
     def save(self, *args, **kwargs):
         model_class = self.content_type.model_class()
         if model_class:
@@ -416,4 +439,43 @@ class HasValueCriteria(Criteria):
     class Meta:
         verbose_name = "Имеет параметр"
         verbose_name_plural = "Имеет параметр"
+
+
 # endregion CPPS
+
+
+# region LLM
+class ChatSession(models.Model):
+    user: ForeignKey = ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_sessions"
+    )
+    title: CharField = CharField(max_length=255, blank=True, default="Новый диалог")
+    created_at: DateTimeField = DateTimeField(auto_now_add=True)
+    updated_at: DateTimeField = DateTimeField(auto_now=True)
+    # Можно хранить системный промпт для этой сессии (если нужна кастомизация)
+    system_prompt: TextField = TextField(
+        default="Ты — помощник на научном объекте. Отвечай серьезно и профессионально."
+    )
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"Session {self.id} for {self.user.username}"
+
+
+class ChatMessage(models.Model):
+    session: ForeignKey = ForeignKey(
+        ChatSession, on_delete=models.CASCADE, related_name="messages"
+    )
+    role: CharField = CharField(
+        max_length=10, choices=[("user", "User"), ("assistant", "Assistant")]
+    )
+    content: TextField = TextField()
+    created_at: DateTimeField = DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+# endregion LLM

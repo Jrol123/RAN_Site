@@ -1,9 +1,6 @@
-from datetime import timedelta
 from math import ceil
 
-from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericRelation
-from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import (
     AutoField,
@@ -12,25 +9,22 @@ from django.db.models import (
     DateField,
     FloatField,
     ForeignKey,
-    IntegerField,
     OneToOneField,
+    PositiveIntegerField,
     QuerySet,
     TextField,
     F,
 )
-from django.utils.html import format_html
-from django.utils import timezone
-from django_jsonform.models.fields import ArrayField  # type:ignore
+from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
     CreatedByMixin,
-    DateMixin,
     GenericReportItemMixin,
     current_year,
     date_for_quartile,
 )
-from core.fields import Uint1Field, Uint2Field
+from core.fields import Uint2Field
 from core.models import (
     Author,
     Grant,
@@ -47,7 +41,6 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         "article": "Статья",
         "monograph": "Монография",
         "collection": "Сборник",
-        "field_research_report": "Отчёт о полевом исследовании",
     }
     PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
@@ -78,6 +71,8 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
 
+    name_publication: CharField = CharField(verbose_name="Название публикации")
+
     total_affiliation: FloatField = FloatField(
         verbose_name="Общая аффиляция",
         db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
@@ -91,7 +86,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         verbose_name="Участники из других институтов",
         db_comment="Участники не из нашего института (с нулевой аффиляцией)",
     )
-    count_foreign_work: IntegerField = IntegerField(
+    count_foreign_work: PositiveIntegerField = PositiveIntegerField(
         default=0,
         verbose_name="Количество участников из других институтов",
         # editable=False,
@@ -105,13 +100,13 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         max_length=100, blank=True, null=True, verbose_name="УДК"
     )
     annotation: TextField = TextField(blank=True, null=True, verbose_name="Аннотация")
-    year_publication = Uint2Field(
+    year_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Год публикации",
         default=current_year,
         blank=True,
         null=True,
     )
-    quarter_publication = Uint1Field(
+    quarter_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Квартал публикации",
         blank=True,
         null=True,
@@ -120,7 +115,7 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
         #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
         # ],
     )
-    volume_printed_sheets = Uint1Field(
+    volume_printed_sheets: PositiveIntegerField = PositiveIntegerField(
         blank=True, null=True, verbose_name="Количество печатных страниц"
     )
     publication_type: CharField = CharField(
@@ -204,8 +199,8 @@ class Article(models.Model):
         on_delete=models.PROTECT,
         verbose_name="Журнал",
     )
-    issue_number = Uint1Field(verbose_name="№ выпуска")
-    pages = Uint2Field(verbose_name="Страницы")
+    issue_number = CharField(verbose_name="№ выпуска")
+    pages = CharField(verbose_name="Страницы")
     doi: CharField = CharField(
         max_length=100,
         blank=True,
@@ -215,18 +210,17 @@ class Article(models.Model):
     journal_types: models.ManyToManyField = models.ManyToManyField(
         "core.JournalType",
         blank=True,
-        verbose_name="Типы журнала",
+        verbose_name="Базы журнала",
     )
     journal_types_levels: models.ManyToManyField = models.ManyToManyField(
         "core.JournalTypeLevel",
         blank=True,
-        verbose_name="Уровни типов журнала",
-        help_text="Как квартили у ВАК-а или уровни у белого списка",
+        verbose_name="Квартили баз журнала",
     )
-    
+
     def __str__(self) -> str:
         return f"Статья в {self.journal} за {ceil(int(self.date.month) / 4) + 1} квартал {self.date.year} года"
-    
+
     @property
     def author(self):
         return self.publication.author
@@ -255,7 +249,7 @@ class Article(models.Model):
             "priority"
         ).first()
         if not best_id_obj:
-            print("None!")
+            # print("None!")
             return None
 
         best_level_obj: JournalTypeLevel = self.journal_types_levels.filter(
@@ -267,11 +261,11 @@ class Article(models.Model):
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-    
+
     @property
     def date(self) -> DateField:
         return self.publication.date
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
@@ -302,14 +296,14 @@ class Article(models.Model):
         self.journal_types.set(journal_types_ids)
         self.journal_types_levels.set(journal_types_levels_ids)
 
-        print(
-            self.journal_types.all(),
-            journal_types_ids,
-            "------",
-            self.journal_types_levels.all(),
-            journal_types_levels_ids,
-            sep="\n",
-        )
+        # print(
+        #     self.journal_types.all(),
+        #     journal_types_ids,
+        #     "------",
+        #     self.journal_types_levels.all(),
+        #     journal_types_levels_ids,
+        #     sep="\n",
+        # )
 
         super().save(*args, **kwargs)
 
@@ -340,18 +334,16 @@ class Monograph(models.Model):
     is_scientific: BooleanField = BooleanField(
         verbose_name="Является научной монографией"
     )
-    has_stamp: BooleanField = BooleanField(
-        verbose_name="Имеет гриф Вашего института"
-    )
-    
+    has_stamp: BooleanField = BooleanField(verbose_name="Имеет гриф Вашего института")
+
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-    
+
     @property
     def author(self):
         return self.publication.author
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation
@@ -359,58 +351,10 @@ class Monograph(models.Model):
     @property
     def date(self) -> DateField:
         return self.publication.date
-    
+
     class Meta:
         verbose_name = "Монография"
         verbose_name_plural = "Монографии"
-
-
-class FieldResearchReport(DateMixin, models.Model):
-    # objects = AbstractManager()
-
-    publication: OneToOneField = OneToOneField(
-        Publication,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="field_research_report",
-    )
-    place: CharField = CharField(max_length=20, verbose_name="Место")
-    dates = DateRangeField(verbose_name="Даты")
-    place_with_report: CharField = CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        verbose_name="Где хранится отчёт",
-        help_text="URL / архив",
-    )
-    
-    @property
-    def count_foreign_work(self):
-        return self.publication.count_foreign_work
-    
-    @property
-    def author(self):
-        return self.publication.author
-    
-    @property
-    def total_affiliation(self):
-        return self.publication.total_affiliation
-
-    @property
-    def date(self) -> DateField:
-        return self.publication.date
-
-    def save(self, *args, **kwargs):
-        if self.dates and self.dates.upper is not None:
-            if self.dates.upper_inc:
-                self.publication.date = self.dates.upper
-            else:
-                self.publication.date = self.dates.upper - timedelta(days=1)
-        super().save(*args, **kwargs)
-
-    class Meta:
-        verbose_name = "Отчёт о полевом исследовании"
-        verbose_name_plural = "Отчёты о полевых исследованиях"
 
 
 class Collection(models.Model):
@@ -427,20 +371,20 @@ class Collection(models.Model):
     #     max_length=100, verbose_name="Название конференции"
     # )
     # count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
-    count_pages = Uint2Field(verbose_name="Страницы доклада в сборнике")
+    pages: CharField = CharField(verbose_name="Страницы доклада в сборнике")
 
     class Meta:
         verbose_name = "Сборник"
         verbose_name_plural = "Сборники"
-        
+
     @property
     def count_foreign_work(self):
         return self.publication.count_foreign_work
-        
+
     @property
     def author(self):
         return self.publication.author
-    
+
     @property
     def total_affiliation(self):
         return self.publication.total_affiliation

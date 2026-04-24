@@ -27,10 +27,6 @@
   {% endfor %}
 {% endblock %}
 
-{% block after_field_sets %}
-
-{% endblock %}
-
 {% block inline_field_sets %}
   {# Рендерим остальные инлайны (другие авторы и специфичные инлайны) #}
   <div class="module other-inlines-section">
@@ -41,4 +37,165 @@
       {% endif %}
     {% endfor %}
   </div>
+{% endblock %}
+
+{% block after_field_sets %}
+  {{ block.super }}
+  <button type="button" id="btnParseCitation" class="button" style="margin-bottom: 10px;">📄 Заполнить из цитирования</button>
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <!-- Подключаем CSS для модального окна (можно использовать Bootstrap или простой CSS) -->
+  <style>
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 10% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 50%;
+      border-radius: 8px;
+    }
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .close:hover {
+      color: black;
+    }
+  </style>
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+  {{ block.super }}
+  <script>
+    ;(function ($) {
+      // Создаём модальное окно
+      var modal = document.createElement('div')
+      modal.id = 'citationModal'
+      modal.className = 'modal'
+      modal.innerHTML = `
+                                                                                <div class="modal-content">
+                                                                                  <span class="close">&times;</span>
+                                                                                  <h3>Вставьте цитирование</h3>
+                                                                                  <textarea id="citationText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="Пример:&#10;Дальневост. матем. журн., 24:2 (2024), 193–199&#10;Оптимальное управление внутривенной лазерной абляцией"></textarea>
+                                                                                  <button id="parseBtn" class="button" style="margin-right:10px;">Извлечь и заполнить</button>
+                                                                                  <button id="cancelBtn" class="button">Отмена</button>
+                                                                                </div>
+                                                                              `
+      document.body.appendChild(modal)
+
+      var modalElem = document.getElementById('citationModal')
+      var spanClose = modalElem.querySelector('.close')
+      var cancelBtn = modalElem.querySelector('#cancelBtn')
+      var parseBtn = modalElem.querySelector('#parseBtn')
+      var citationTextarea = modalElem.querySelector('#citationText')
+
+      function openModal() {
+        modalElem.style.display = 'block'
+        citationTextarea.value = ''
+      }
+      function closeModal() {
+        modalElem.style.display = 'none'
+      }
+      spanClose.onclick = closeModal
+      cancelBtn.onclick = closeModal
+      window.onclick = function (event) {
+        if (event.target == modalElem) closeModal()
+      }
+
+      // Обработчик кнопки "Заполнить из цитирования"
+      $('#btnParseCitation').click(function () {
+        if (($('#id_publication_type').val() === '') | ($('#id_publication_type').val() === '---------')) {
+          alert('Выберите вид публикации')
+          return
+        }
+        openModal()
+      })
+
+      // Обработчик извлечения
+      parseBtn.onclick = async function () {
+        var citation = citationTextarea.value.trim()
+        if (!citation) {
+          alert('Введите цитирование')
+          return
+        }
+        parseBtn.disabled = true
+        parseBtn.textContent = 'Извлечение...'
+        try {
+          const response = await fetch("{% url 'parse-citation' type_option='-1' %}".replace('-1', $('#id_publication_type').val()), {
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': getCookie('csrftoken'),
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ citation: citation })
+          })
+          const data = await response.json()
+          console.log(data)
+          if (data.error) {
+            alert('Ошибка: ' + data.error)
+          } else {
+            dict_fields = data.fields
+            for (const [field, value_path] of Object.entries(dict_fields)) {
+              if (!value_path.val) continue
+
+              var obj = $('#id_' + value_path.path)
+
+              if (field != 'journal') {
+                obj.val(value_path.val)
+                obj.trigger('change')
+              } else {
+                const newTextValue = value_path.val.split('_')[0]
+                const newValue = value_path.val.split('_')[1]
+                // Пытаемся установить значение; Select2 сам обновит контейнер
+                obj.val(newTextValue).trigger('change')
+                // Если значение не найдено, можно добавить опцию на лету (при необходимости):
+                if (obj.val() !== newTextValue) {
+                  const newOption = new Option(newTextValue, newValue, true, true)
+                  obj.append(newOption).trigger('change')
+                }
+              }
+            }
+
+            closeModal()
+          }
+        } catch (err) {
+          alert('Ошибка соединения: ' + err.message)
+        } finally {
+          parseBtn.disabled = false
+          parseBtn.textContent = 'Извлечь и заполнить'
+        }
+      }
+
+      function getCookie(name) {
+        let cookieValue = null
+        if (document.cookie && document.cookie !== '') {
+          const cookies = document.cookie.split(';')
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim()
+            if (cookie.substring(0, name.length + 1) === name + '=') {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1))
+              break
+            }
+          }
+        }
+        return cookieValue
+      }
+    })(django.jQuery)
+  </script>
 {% endblock %}

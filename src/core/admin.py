@@ -1,14 +1,13 @@
-from typing import Any, MutableMapping
-
 from dal import autocomplete, widgets
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.widgets import AdminDateWidget
 from django.contrib.postgres.forms import RangeWidget
-from django.forms import ModelForm
+from django.forms import ModelForm, ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 
 from core.abstraction.abstractForms import DatesFormMixin
+from core.abstraction.abstractModels import current_year
 
 widgets.forms.TextInput
 
@@ -127,12 +126,37 @@ class HasValueCriteriaForm(forms.ModelForm):
                 attrs={"data-allow-clear": "false"},
             ),
         }
-        
+
     class Media:
         js = (
             "admin/js/jquery.init.js",
             "js/HasValueCriteriaInline_admin.js",
         )
+
+
+class CPPSRateForm(forms.ModelForm):
+    request = None
+
+    class Meta:
+        model = CPPSRate
+        fields = "__all__"
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        c_year = current_year()
+        # user = self.request.user
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = CPPSRate.objects.filter(year=c_year)
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise ValidationError(f"Параметры КБПР за {c_year} уже существуют.")
+        return cleaned_data
 
 
 CRITERIA_COMMON_FIELDS: list[str] = []
@@ -169,10 +193,14 @@ class JournalTypeLevelAdmin(admin.ModelAdmin):
 class JournalAdmin(admin.ModelAdmin):
     list_display = [
         "name",
+        "issn",
         # "journal_type",
         # "level",
     ]
-    search_fields = ["name"]
+    search_fields = [
+        "name",
+        "issn",
+    ]
     inlines = [JournalTypeAssignmentInline]
 
 
@@ -181,7 +209,14 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
     exclude = ["year", "attribute_name"]
     list_display = ["year"]
     inlines = [CriteriaInline]
-    
+
+    form = CPPSRateForm
+
+    def get_form(self, request, obj=..., change=..., **kwargs):
+        form = super().get_form(request, obj, change, **kwargs)
+        form.request = request
+        return form
+
     def render_change_form(self, request, context, *args, **kwargs):
         # Добавляем mapping типов в контекст для JavaScript
 
@@ -202,8 +237,4 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
 
         return super().render_change_form(request, context, *args, **kwargs)
 
-    change_form_template = (
-        "admin/core/CPPSRate/change_form.html"
-    )
-
-admin.site.register(HasValueCriteria)
+    change_form_template = "admin/core/CPPSRate/change_form.html"
