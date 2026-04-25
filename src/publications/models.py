@@ -13,7 +13,6 @@ from django.db.models import (
     PositiveIntegerField,
     QuerySet,
     TextField,
-    F,
 )
 from django_jsonform.models.fields import ArrayField
 
@@ -32,8 +31,8 @@ from core.models import (
     JournalType,
     JournalTypeAssignment,
     JournalTypeLevel,
+    StateAssignment,
 )
-from django.db.models import Subquery, OuterRef
 
 
 class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
@@ -94,7 +93,18 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     )
 
     grant: ForeignKey = ForeignKey(
-        Grant, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Грант"
+        Grant,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="Грант",
+    )
+    state_assignment: ForeignKey = ForeignKey(
+        StateAssignment,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="Гос. задание",
     )
     udc: CharField = CharField(
         max_length=100, blank=True, null=True, verbose_name="УДК"
@@ -103,13 +113,9 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     year_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Год публикации",
         default=current_year,
-        blank=True,
-        null=True,
     )
     quarter_publication: PositiveIntegerField = PositiveIntegerField(
         verbose_name="Квартал публикации",
-        blank=True,
-        null=True,
         # validators=[
         #     MinValueValidator(1, message="Квартал не может быть меньше 1"),
         #     MaxValueValidator(4, message="Квартал не может быть больше 4"),
@@ -145,41 +151,39 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
                         "article",
                         "monograph",
                         "collection",
-                        "field_research_report",
                     ]
                 ),
                 name="PublicationTypeCheck",
             ),
             models.CheckConstraint(
                 name="QuartileCheck",
-                condition=models.Q(publication_type__in=["field_research_report"])
-                | (
-                    ~models.Q(quarter_publication=None)
-                    & models.Q(quarter_publication__gte=1)
+                condition=models.Q(
+                    models.Q(quarter_publication__gte=1)
                     & models.Q(quarter_publication__lte=4)
                 ),
-                violation_error_message="Квартал публикации должен быть между 1 и 4",
+                violation_error_message="Введён неправильный квартал публикации",
             ),
             models.CheckConstraint(
-                name="YearCheck",
-                condition=models.Q(publication_type__in=["field_research_report"])
-                | ~models.Q(year_publication=None),
-                violation_error_message="Укажите год публикации",
+                name="PublicationValueCheck",
+                condition=models.Q(
+                    ~models.Q(state_assignment=None) | ~models.Q(grant=None)
+                ),
+                violation_error_message="Публикация должна быть либо по гос. заданию либо по гранту",
             ),
         ]
 
 
-class AbstractManager(models.Manager):
-    # 60
-    def get_queryset(self):
-        subq = Author.objects.filter(
-            content_type__model=self.model, object_id=OuterRef("publication_id")
-        ).values("employee")
-        return (
-            super()
-            .get_queryset()
-            .annotate(date=F("publication__date"), author__employee=Subquery(subq))
-        )
+# class AbstractManager(models.Manager):
+#     # 60
+#     def get_queryset(self):
+#         subq = Author.objects.filter(
+#             content_type__model=self.model, object_id=OuterRef("publication_id")
+#         ).values("employee")
+#         return (
+#             super()
+#             .get_queryset()
+#             .annotate(date=F("publication__date"), author__employee=Subquery(subq))
+#         )
 
 
 class Article(models.Model):
@@ -206,6 +210,12 @@ class Article(models.Model):
         blank=True,
         null=True,
         verbose_name="ДОИ",
+    )
+    edn: CharField = CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="EDN",
     )
     journal_types: models.ManyToManyField = models.ManyToManyField(
         "core.JournalType",
