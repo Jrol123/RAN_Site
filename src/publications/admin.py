@@ -46,6 +46,7 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
         "issue_number",
         "pages",
         "doi",
+        "edn"
     )
     readonly_fields = ["journal_types", "journal_types_levels"]
     autocomplete_fields = ["journal"]
