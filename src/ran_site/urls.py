@@ -25,6 +25,8 @@ admin.site.site_header = "Внутренний сайт ИИАЭ ДВО РАН"
 admin.site.site_title = "Внутренний сайт ИИАЭ ДВО РАН"
 admin.site.index_title = "Добро пожаловать на сайт"
 
+admin.site.site_url = None
+
 urlpatterns = [
     path('', RedirectView.as_view(url='/admin/', permanent=False)),
     path("admin/statistics/", statistics_view, name="statistics"),
