@@ -5,7 +5,7 @@ from core.models import Department
 
 
 class Command(BaseCommand):
-    help = "Creates a user non-interactively"
+    help = "Неинтерактивное создание пользователя"
 
     def handle(self, *args, **options):
         User = get_user_model()
@@ -51,18 +51,18 @@ class Command(BaseCommand):
                             )
                 self.stdout.write(
                     self.style.SUCCESS(
-                        f"User {options['username']} created successfully."
+                        f"Пользователь {options['username']} успешно создан."
                     )
                 )
             else:
                 self.stdout.write(
                     self.style.ERROR(
-                        f"Department {options['department']} doesn't exist!"
+                        f"Подразделение {options['department']} не существует!"
                     )
                 )
         else:
             self.stdout.write(
-                self.style.WARNING(f"User {options['username']} already exists")
+                self.style.WARNING(f"Пользователь {options['username']} уже существует")
             )
 
     def add_arguments(self, parser: CommandParser) -> None:
