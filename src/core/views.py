@@ -1,12 +1,13 @@
 import json
 import re
 from dataclasses import dataclass
-from typing import Callable, Dict
+from typing import Callable, Dict, Type
 
 from dal import autocomplete
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q
+from django.db.models import Q, Model
 from django.db.models.query import QuerySet
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -30,6 +31,25 @@ from scientific_guidance.models import ScientificGuidance
 
 from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
 from .services.llm import Context, get_agent, get_model
+
+LIST_MODELS: list[Type[Model]] = [
+    Expertise,
+    FieldStudy,
+    OrganizationalWork,
+    ScientificWork,
+    ScientificGuidance,
+    DegreeWork,
+    MastersWork,
+    Conference,
+    MediaPresentation,
+    EducationalScientificPresentation,
+    ScientificPresentation,
+    PopScientificPresentation,
+    Article,
+    Monograph,
+    FieldResearchReport,
+    Collection,
+]
 
 
 @dataclass
@@ -394,3 +414,19 @@ def journal_details(request, journal_id) -> JsonResponse:
                 "level": "",
             }
         )
+
+
+def get_user_unread_works(request) -> JsonResponse:
+    user_id = request.GET.get("user_id")
+    if not user_id:
+        return JsonResponse("")
+
+    try:
+        user = get_user_model().objects.get(pk=user_id)
+    except get_user_model().DoesNotExist:
+        return JsonResponse("")
+
+    filtered_objects = []
+
+    for model_type in LIST_MODELS:
+        filtered_objects.extend(model_type.objects.filter(author=user, has_read=False))

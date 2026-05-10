@@ -46,5 +46,10 @@ urlpatterns = [
         "chat/parse_citation/<str:type_option>",
         views.parse_citation,
         name="parse-citation"
+    ),
+    path(
+        "user_unread_works/",
+        views.get_user_unread_works,
+        name="user-unread-works"
     )
 ]

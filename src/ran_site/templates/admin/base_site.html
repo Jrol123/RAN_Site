@@ -138,7 +138,7 @@
       line-height: 1;
     }
   </style>
-  <script type="text/javascript">
+  {% comment %} <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function () {
       // Находим заголовок <h1> и меняем его текст
       let header = document.querySelector('#content h1')
@@ -148,7 +148,7 @@
         header.innerHTML = header.innerHTML.replace('Администрирование приложения «', 'Управление разделом «')
       }
     })
-  </script>
+  </script> {% endcomment %}
 {% endblock %}
 
 {% block footer %}
@@ -166,7 +166,7 @@
         <button class="close-btn" id="aiChatClose">×</button>
       </div>
       <div class="ai-chat-messages" id="aiChatMessages">
-        <div class="message assistant">Здравствуйте! Я ваш ИИ-помощник. Задайте вопрос по научному объекту, или попросите открыть раздел «Статьи» / «Монографии».</div>
+        <div class="message assistant">Здравствуйте! Я ваш ИИ-помощник. На данный момент я могу помочь вас найти нужный раздел сайта.Для этого просто попросите открыть нужный раздел, например,  «Статьи».</div>
       </div>
       <div class="typing-indicator" id="typingIndicator" style="display: none;">Ассистент печатает...</div>
       <div class="ai-chat-input">
