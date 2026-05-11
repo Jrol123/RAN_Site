@@ -155,6 +155,14 @@ class StateAssignment(models.Model):
         verbose_name_plural = "Гос. задания"
 
 
+class TaskExecution(models.Model):
+    task_name = models.CharField(max_length=100, unique=True)
+    last_run = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.task_name
+
+
 # endregion Arbitrary
 
 
@@ -209,7 +217,6 @@ class Journal(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
         max_length=255,
-        unique=True,
         verbose_name="Название журнала",
     )
     types: ManyToManyField = ManyToManyField(
@@ -227,7 +234,7 @@ class Journal(models.Model):
         # null=True,
         verbose_name="Квартили",
     )
-    issn: CharField = CharField(verbose_name="ISSN")
+    issn: CharField = CharField(verbose_name="ISSN", unique=True)
 
     # primary_type = models.GeneratedField(
     #     expression=Subquery(

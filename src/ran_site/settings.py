@@ -36,6 +36,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 # 'DJANGO_ALLOWED_HOSTS' should be a single string of hosts with a , between each.
 # For example: 'DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1,[::1]'
 ALLOWED_HOSTS = getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1").split(",")
+IMPORT_JOURNALS_DATES = ["11.05"]
 
 # Application definition
 

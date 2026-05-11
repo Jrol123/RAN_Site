@@ -205,9 +205,11 @@ class CriteriaInline(StackedPolymorphicInline):
 
 @admin.register(JournalTypeLevel)
 class JournalTypeLevelAdmin(admin.ModelAdmin):
+    list_display = ["name", "journal_type"]
     search_fields = [
-        "name",
+        "name"
     ]
+    list_filter = ["journal_type"]
 
 
 @admin.register(Journal)
@@ -259,3 +261,5 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
         return super().render_change_form(request, context, *args, **kwargs)
 
     change_form_template = "admin/core/CPPSRate/change_form.html"
+
+# admin.site.register(JournalTypeLevel)
