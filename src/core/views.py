@@ -1,13 +1,13 @@
 import json
 import re
 from dataclasses import dataclass
-from typing import Callable, Dict, Type
+from typing import Callable, Dict
 
 from dal import autocomplete
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q, Model
+from django.db.models import Q
 from django.db.models.query import QuerySet
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -33,24 +33,24 @@ from scientific_guidance.models import ScientificGuidance
 from .models import Author, ChatMessage, ChatSession, Journal, JournalTypeLevel
 from .services.llm import Context, get_agent, get_model
 
-LIST_MODELS: list[Type[Model]] = [
-    Expertise,
-    FieldStudy,
-    OrganizationalWork,
-    ScientificWork,
-    ScientificGuidance,
-    DegreeWork,
-    MastersWork,
-    Conference,
-    MediaPresentation,
-    EducationalScientificPresentation,
-    ScientificPresentation,
-    PopScientificPresentation,
-    Article,
-    Monograph,
-    FieldResearchReport,
-    Collection,
-]
+# LIST_MODELS: list[Type[Model]] = [
+#     Expertise,
+#     FieldStudy,
+#     OrganizationalWork,
+#     ScientificWork,
+#     ScientificGuidance,
+#     DegreeWork,
+#     MastersWork,
+#     Conference,
+#     MediaPresentation,
+#     EducationalScientificPresentation,
+#     ScientificPresentation,
+#     PopScientificPresentation,
+#     Article,
+#     Monograph,
+#     FieldResearchReport,
+#     Collection,
+# ]
 
 
 @dataclass
