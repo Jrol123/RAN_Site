@@ -1,0 +1,12 @@
+{% load report_extras %}
+<h2>Работы, где Вас указали как соавтора</h2>
+<p>Здесь находятся работы, где вас указали как соавтора и которые вы ещё не просмотрели</p>
+{%if filtered_objects%}
+<ul>
+    {%for obj, url in filtered_objects %}
+    <li><a href="{{ url }}">{{ obj|get_verbose_model_name }}</a></li>
+    {%endfor%}
+</ul>
+{%else%}
+<p>Все работы, в которых Вы соавтор, уже просмотрены</p>
+{% endif %}
