@@ -5,13 +5,14 @@
   <script type="text/javascript" src="/static/admin/js/vendor/jquery/jquery.js"></script>
   <script type="text/javascript" src="/static/admin/js/jquery.init.js"></script>
   <script type="text/javascript">
-    // Получать список через jQuery, после чего работать с ним в coauthors_list
     document.addEventListener('DOMContentLoaded', function () {
       const related = document.getElementById('content-related')
       if (!related) return
 
       const customBlock = document.createElement('div')
       customBlock.className = 'module'
+      customBlock.innerHTML = `<h2>Работы, где Вас указали как соавтора</h2>
+                                <p>Здесь находятся работы, где вас указали как соавтора и которые вы ещё не просмотрели</p>`
 
       django.jQuery(document).ready(function ($) {
         $.ajax({
@@ -21,9 +22,7 @@
             customBlock.innerHTML = html
           },
           error: function () {
-            customBlock.innerHTML = `<h2>Работы, где Вас указали как соавтора</h2>
-                                <p>Здесь находятся работы, где вас указали как соавтора и которые вы ещё не просмотрели</p>
-                                ` + '<p class="errornote">Ошибка загрузки данных.</p>'
+            customBlock.innerHTML = customBlock.innerHTML + '<p class="errornote">Ошибка загрузки данных.</p>'
           }
         })
       })

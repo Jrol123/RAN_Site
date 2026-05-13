@@ -152,8 +152,26 @@ class StatisticsForm(forms.Form):
         queryset=Department.objects.all(), required=False, label="Подразделение"
     )
     user = forms.ModelChoiceField(
-        queryset=User.objects.all(), required=False, label="Пользователь"
+        queryset=User.objects.all(),
+        required=False,
+        label="Пользователь",
     )
+
+    def __init__(self, c_user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        def get_users_queryset(c_user):
+            groups = c_user.groups.all()
+            if (
+                c_user.is_superuser
+                or groups.filter(name="Секретарь института").exists()
+            ):
+                return CustomUser.objects.all()
+            elif groups.filter(name="Руководитель подразделения").exists():
+                return CustomUser.objects.filter(department=c_user.department)
+            return User.objects.filter(id=c_user.id)
+
+        self.fields["user"].queryset = get_users_queryset(c_user)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -166,6 +184,14 @@ class StatisticsForm(forms.Form):
         if stat_type == "user" and not user:
             raise forms.ValidationError("Необходимо выбрать пользователя!")
         return cleaned_data
+
+    class Meta:
+        widgets = {
+            "user": autocomplete.Select2(
+                url="get_users_for_editing-autocomplete",
+                attrs={"data-allow-clear": "false"},
+            )
+        }
 
 
 def get_filtered_objects(filters: list[Q]) -> list[Model]:
@@ -256,7 +282,7 @@ def get_user_cppsRates(request):
 
 @staff_member_required
 def statistics_view(request) -> HttpResponse:
-    form = StatisticsForm(request.POST or None)
+    form = StatisticsForm(c_user=request.user)
     statistics_data = None
 
     if request.method == "POST" and form.is_valid():
