@@ -19,10 +19,9 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 python src/manage.py create_journal_type_level --journal_type "Белый список" -n "3" -o 3
 python src/manage.py create_journal_type_level --journal_type "Белый список" -n "4" -o 4
 python src/manage.py create_journal_type --name "ВАК"
-python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q1" -o 1
-python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q2" -o 2
-python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q3" -o 3
-python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Q4" -o 4
+python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Входит в ВАК" -o 1
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
+python src/manage.py get_journals_whitelist
+# python src/manage.py crontab add
 python -u src/manage.py runserver 0.0.0.0:8000

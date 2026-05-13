@@ -1,11 +1,5 @@
-# import time
 
-# import sys
-# import threading
-# from datetime import date
 from django.apps import AppConfig
-# from django.conf import settings
-# from django.utils import timezone
 import logging
 
 logger = logging.getLogger(__name__)

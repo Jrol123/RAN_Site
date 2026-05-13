@@ -1,0 +1,1 @@
+39 22 * * * /usr/local/bin/python /app/src/manage.py get_journals_whitelist >> /var/log/cron.log 2>&1

@@ -36,7 +36,20 @@ ROOT_DIR = Path(__file__).resolve().parent
 # 'DJANGO_ALLOWED_HOSTS' should be a single string of hosts with a , between each.
 # For example: 'DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1,[::1]'
 ALLOWED_HOSTS = getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1").split(",")
-IMPORT_JOURNALS_DATES = ["11.05"]
+# IMPORT_JOURNALS_DATES = ["12.05"]
+# https://pypi.org/project/django-crontab/
+# CRONJOBS = [
+#     (
+#         "10 * * * *",
+#         "django.core.management.call_command",
+#         ["get_journals_whitelist"],
+#         {},  # kwargs
+#         ">> /var/log/journals_import.log 2>&1",
+#     ),
+#     # Или с дополнительными параметрами:
+#     # ('0 3 1 * *', 'django.core.management.call_command',
+#     #  ['get_journals_whitelist', '--url=https://...', '--log=/var/log/journals.log']),
+# ]  # type: ignore
 
 # Application definition
 
@@ -63,6 +76,7 @@ INSTALLED_APPS = [
     "reports",
     # "admin_autoregister",
     "django_jsonform",
+    # "django_crontab",
 ]
 
 # ADMIN_AUTOREGISTER_EXCLUDE_INLINES = True

@@ -1,6 +1,5 @@
 from django.core.management.base import BaseCommand, CommandParser
 from core.models import JournalType, JournalTypeLevel
-import os
 
 
 class Command(BaseCommand):

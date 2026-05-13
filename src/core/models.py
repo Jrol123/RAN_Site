@@ -154,15 +154,6 @@ class StateAssignment(models.Model):
         verbose_name = "Гос. задание"
         verbose_name_plural = "Гос. задания"
 
-
-class TaskExecution(models.Model):
-    task_name = models.CharField(max_length=100, unique=True)
-    last_run = models.DateTimeField(null=True, blank=True)
-
-    def __str__(self):
-        return self.task_name
-
-
 # endregion Arbitrary
 
 
