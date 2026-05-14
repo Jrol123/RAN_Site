@@ -247,6 +247,10 @@ def send_message(request, session_id):
         session=session, role="assistant", content=assistant_content
     )
 
+    # print(result["messages"])
+    # print("---")
+    # print(result)
+
     # Собираем команды от вызовов open_page
     # commands = []
     # for msg in result["messages"]:
