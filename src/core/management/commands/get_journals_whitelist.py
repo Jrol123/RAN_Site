@@ -6,6 +6,8 @@ from django.db import transaction
 
 from core.models import Journal, JournalType, JournalTypeLevel, JournalTypeAssignment
 
+WRITE_IDX = 1000
+"""Писать статус `WRITE_IDX` раз"""
 
 # =============================================================================
 # Конфигурация источников
@@ -22,8 +24,8 @@ from core.models import Journal, JournalType, JournalTypeLevel, JournalTypeAssig
 # =============================================================================
 BASE_CONFIG = {
     "Белый список": {
-        "type": "year_level",                # особый тип обработки
-        "level_field_prefix": "level_",      # ищем поля level_*
+        "type": "year_level",  # особый тип обработки
+        "level_field_prefix": "level_",  # ищем поля level_*
         "level_map": {1: "1", 2: "2", 3: "3", 4: "4"},  # значение -> имя уровня
     },
     "РИНЦ": {
@@ -60,10 +62,16 @@ class Command(BaseCommand):
             action="store_true",
             help="Только проверка, без сохранения в БД",
         )
+        parser.add_argument(
+            "--silent-run",
+            action="store_true",
+            help="Без оповещений о статусе во время обработки",
+        )
 
     def handle(self, *args, **options):
         url = options["url"]
         dry_run = options["dry_run"]
+        silent_run = options["silent_run"]
 
         self.stdout.write(f"Загружаем данные с {url} ...")
         try:
@@ -84,14 +92,22 @@ class Command(BaseCommand):
         self.journal_type_cache = {}
         self.level_cache = {}  # (type_name, level_name) -> JournalTypeLevel
 
-        stats = {"created": 0, "updated": 0, "skipped": 0, "assignments_added": 0, "assignments_removed": 0}
+        stats = {
+            "created": 0,
+            "updated": 0,
+            "skipped": 0,
+            "assignments_added": 0,
+            "assignments_removed": 0,
+        }
 
-        for item in data:
+        for idx, item in enumerate(data):
             with transaction.atomic():
                 try:
                     journal = self._get_or_create_journal(item)
                 except ValueError:
-                    self.stderr.write(f"Пропущена запись без ISSN: {item.get('title', '')}")
+                    self.stderr.write(
+                        f"Пропущена запись без ISSN: {item.get('title', '')}"
+                    )
                     stats["skipped"] += 1
                     continue
 
@@ -106,7 +122,9 @@ class Command(BaseCommand):
 
                 for type_name, config in BASE_CONFIG.items():
                     try:
-                        added, removed = self._process_base(journal, item, type_name, config, dry_run)
+                        added, removed = self._process_base(
+                            journal, item, type_name, config, dry_run
+                        )
                         stats["assignments_added"] += added
                         stats["assignments_removed"] += removed
                     except Exception as e:
@@ -117,7 +135,8 @@ class Command(BaseCommand):
 
                 if dry_run:
                     transaction.set_rollback(True)  # откат для предпросмотра
-
+            if not silent_run and (idx + 1) % WRITE_IDX == 0:
+                self.stdout.write(f"Обработана запись {idx + 1} из {len(data)} ...")
         self.stdout.write(
             f"Готово. Журналов создано: {stats['created']}, обновлено: {stats['updated']}, "
             f"пропущено: {stats['skipped']}. "
@@ -161,7 +180,9 @@ class Command(BaseCommand):
             try:
                 jt = JournalType.objects.get(name=type_name)
             except JournalType.DoesNotExist:
-                raise ValueError(f"JournalType с именем '{type_name}' не найден. Создайте его в админке.")
+                raise ValueError(
+                    f"JournalType с именем '{type_name}' не найден. Создайте его в админке."
+                )
             self.journal_type_cache[type_name] = jt
         return self.journal_type_cache[type_name]
 
@@ -191,7 +212,9 @@ class Command(BaseCommand):
         # --- Определяем уровень согласно типу правила ---
         if config["type"] == "year_level":
             # Белый список: ищем все поля level_ГГГГ, берём максимальный год
-            level_value = self._get_latest_year_level(item, config["level_field_prefix"])
+            level_value = self._get_latest_year_level(
+                item, config["level_field_prefix"]
+            )
             if level_value is not None:
                 level_map = config.get("level_map", {})
                 level_name = level_map.get(level_value, str(level_value))
