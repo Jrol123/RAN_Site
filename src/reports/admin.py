@@ -86,41 +86,7 @@ def _get_content_type_map() -> dict[Type[Model], int]:
     return mapping
 
 
-class CPPSReportForm(ModelForm):
-    request = None
-
-    class Meta:
-        model = CPPSReport
-        fields = "__all__"  # type: ignore
-        widgets = {
-            "created_by": autocomplete.ModelSelect2(
-                url="get_users_for_editing-autocomplete",
-                attrs={"data-allow-clear": "false"},
-            )
-        }
-
-    def clean(self):
-        cleaned_data = super().clean()
-        if self.instance.pk:
-            # Объект уже создан. Не нужна проверка на уникальность
-            return cleaned_data
-        start_date, end_date = dates_for_year(current_year())
-        user = self.request.user
-
-        # Ищем существующий отчёт с такими же параметрами
-        qs = CPPSReport.objects.filter(
-            created_by=user, start_date=start_date, end_date=end_date
-        )
-        # При редактировании исключаем текущий объект
-        qs = qs.exclude(pk=self.instance.pk)
-
-        if qs.exists():
-            raise ValidationError(
-                f"КБПР для пользователя «{user}» за период с {start_date} по {end_date} уже существует."
-            )
-        return cleaned_data
-
-
+# region Individual
 class IndividualReportForm(ModelForm):
     request = None
 
@@ -149,39 +115,6 @@ class IndividualReportForm(ModelForm):
         if qs.exists():
             raise ValidationError(
                 f"Отчёт для пользователя «{user}» за период с {start_date} по {end_date} уже существует."
-            )
-        return cleaned_data
-
-
-class DepartmentReportForm(ModelForm):
-    request = None
-
-    def __init__(self, *args, **kwargs):
-        # self.request = kwargs.pop("request", None)
-        super().__init__(*args, **kwargs)
-
-    class Meta:
-        model = DepartmentReport
-        fields = "__all__"
-
-    def clean(self):
-        cleaned_data = super().clean()
-        if self.instance.pk:
-            # Объект уже создан. Не нужна проверка на уникальность
-            return cleaned_data
-        start_date, end_date = dates_for_year(current_year())
-        department = self.request.user.department
-
-        # Ищем существующий отчёт с такими же параметрами
-        qs = DepartmentReport.objects.filter(
-            department=department, start_date=start_date, end_date=end_date
-        )
-        # При редактировании исключаем текущий объект
-        qs = qs.exclude(pk=self.instance.pk)
-
-        if qs.exists():
-            raise ValidationError(
-                f"Отчёт для подразделения «{department}» за период с {start_date} по {end_date} уже существует."
             )
         return cleaned_data
 
@@ -361,6 +294,43 @@ class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
         )
 
     change_form_template = "admin/reports/IndividualReport/change_form.html"
+
+
+# endregion Individual
+
+
+# region Department
+class DepartmentReportForm(ModelForm):
+    request = None
+
+    def __init__(self, *args, **kwargs):
+        # self.request = kwargs.pop("request", None)
+        super().__init__(*args, **kwargs)
+
+    class Meta:
+        model = DepartmentReport
+        fields = "__all__"
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        start_date, end_date = dates_for_year(current_year())
+        department = self.request.user.department
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = DepartmentReport.objects.filter(
+            department=department, start_date=start_date, end_date=end_date
+        )
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise ValidationError(
+                f"Отчёт для подразделения «{department}» за период с {start_date} по {end_date} уже существует."
+            )
+        return cleaned_data
 
 
 def _get_users_for_department(
@@ -550,6 +520,46 @@ class DepartmentReportAdmin(AbstractAdmin):
     change_form_template = "admin/reports/DepartmentReport/change_form.html"
 
 
+# endregion Department
+
+# region CPPS
+
+
+class CPPSReportForm(ModelForm):
+    request = None
+
+    class Meta:
+        model = CPPSReport
+        fields = "__all__"  # type: ignore
+        widgets = {
+            "created_by": autocomplete.ModelSelect2(
+                url="get_users_for_editing-autocomplete",
+                attrs={"data-allow-clear": "false"},
+            )
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance.pk:
+            # Объект уже создан. Не нужна проверка на уникальность
+            return cleaned_data
+        start_date, end_date = dates_for_year(current_year())
+        user = self.request.user
+
+        # Ищем существующий отчёт с такими же параметрами
+        qs = CPPSReport.objects.filter(
+            created_by=user, start_date=start_date, end_date=end_date
+        )
+        # При редактировании исключаем текущий объект
+        qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise ValidationError(
+                f"КБПР для пользователя «{user}» за период с {start_date} по {end_date} уже существует."
+            )
+        return cleaned_data
+
+
 class CPPSArbitraryInline(TabularInline):
     model = CPPSArbitrary
     extra = 0
@@ -648,3 +658,6 @@ class CPPSReportAdmin(EditedByAdminMixin, CleanAbstractAdmin):
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     change_form_template = "admin/reports/CPPS/change_form.html"
+
+
+# endregion CPPS

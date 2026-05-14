@@ -194,9 +194,9 @@ class StatisticsForm(forms.Form):
         user = cleaned_data.get("user")
 
         if stat_type == "department" and not department:
-            raise forms.ValidationError("Необходимо выбрать подразделение!")
+            raise forms.ValidationError("Необходимо выбрать подразделение")
         if stat_type == "user" and not user:
-            raise forms.ValidationError("Необходимо выбрать пользователя!")
+            raise forms.ValidationError("Необходимо выбрать пользователя")
         return cleaned_data
 
     # class Meta:
