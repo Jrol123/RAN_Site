@@ -219,14 +219,12 @@ class IndividualReportAdmin(EditedByAdminMixin, AbstractAdmin):
         form_url="",
         obj=None,
     ):
-        # region Get data
         if obj:
             user = obj.created_by
             input_dates = obj.dates
         else:
             user = request.user
             input_dates = dates_for_year(current_year())
-        # endregion
 
         filtered_objects: list[Model]
         """Объекты пользователя"""
