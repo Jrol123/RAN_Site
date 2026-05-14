@@ -7,6 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q
+from django.db.models.query import QuerySet
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -140,7 +141,7 @@ class StatisticsForm(forms.Form):
         ("user", "По пользователю"),
     ]
     statistic_type = forms.ChoiceField(
-        choices=STATISTIC_TYPES, label="Тип статистики", initial="dep"
+        choices=STATISTIC_TYPES, label="Тип статистики", initial="user"
     )
     start_date = forms.DateField(
         label="Начальная дата", widget=forms.DateInput(attrs={"type": "date"})
@@ -160,7 +161,7 @@ class StatisticsForm(forms.Form):
     def __init__(self, c_user, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        def get_users_queryset(c_user):
+        def get_users_queryset(c_user) -> QuerySet[CustomUser, CustomUser]:
             groups = c_user.groups.all()
             if (
                 c_user.is_superuser
@@ -171,7 +172,19 @@ class StatisticsForm(forms.Form):
                 return CustomUser.objects.filter(department=c_user.department)
             return User.objects.filter(id=c_user.id)
 
+        def get_departments_queryset(c_user) -> QuerySet[Department, Department]:
+            groups = c_user.groups.all()
+            if (
+                c_user.is_superuser
+                or groups.filter(name="Секретарь института").exists()
+            ):
+                return Department.objects.all()
+            elif groups.filter(name="Руководитель подразделения").exists():
+                return Department.objects.filter(pk=c_user.department.id)
+            return Department.objects.filter(name="NONEXISTENT")
+
         self.fields["user"].queryset = get_users_queryset(c_user)
+        self.fields["department"].queryset = get_departments_queryset(c_user)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -185,13 +198,13 @@ class StatisticsForm(forms.Form):
             raise forms.ValidationError("Необходимо выбрать пользователя!")
         return cleaned_data
 
-    class Meta:
-        widgets = {
-            "user": autocomplete.Select2(
-                url="get_users_for_editing-autocomplete",
-                attrs={"data-allow-clear": "false"},
-            )
-        }
+    # class Meta:
+    #     widgets = {
+    #         "user": autocomplete.Select2(
+    #             url="get_users_for_editing-autocomplete",
+    #             attrs={"data-allow-clear": "false"},
+    #         )
+    #     }
 
 
 def get_filtered_objects(filters: list[Q]) -> list[Model]:
@@ -282,7 +295,7 @@ def get_user_cppsRates(request):
 
 @staff_member_required
 def statistics_view(request) -> HttpResponse:
-    form = StatisticsForm(c_user=request.user)
+    form = StatisticsForm(data=request.POST or None, c_user=request.user)
     statistics_data = None
 
     if request.method == "POST" and form.is_valid():
@@ -297,11 +310,19 @@ def statistics_view(request) -> HttpResponse:
             department = form.cleaned_data["department"]
             filters.append(department_filter(department))
             objs = get_filtered_objects(filters)
+            objects_urls = []
+            for obj in objs:
+                obj_type = ContentType.objects.get_for_model(obj)
+                real_type = _get_parent_content_type(obj_type)
+                app_label = real_type.app_label
+                model_name = real_type.model
+                url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
+                objects_urls.append((obj, url))
             statistics_data = {
                 "type": "dep",
                 "department": department,
                 "total_objects": len(objs),
-                "objects": objs,
+                "objects": objects_urls,
             }
         elif stat_type == "user":
             user = form.cleaned_data["user"]

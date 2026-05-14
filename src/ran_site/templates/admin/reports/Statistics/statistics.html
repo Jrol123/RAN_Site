@@ -1,5 +1,5 @@
 {% extends 'admin/base_site.html' %}
-{% load i18n static %}
+{% load i18n static qol %}
 {% block title %}
   Статистика {{ block.super }}
 {% endblock %}
@@ -51,12 +51,8 @@
       {% if statistics_data.objects %}
         <h3>Список объектов:</h3>
         <ul>
-          {% for object in statistics_data.objects %}
-            <li>
-              {% for author_obj in object.author.all %}
-                {{ author_obj.employee.full_name }},
-              {% endfor %}— {{ object }} ({{ object.date }})
-            </li>
+          {% for object, url in statistics_data.objects %}
+            <li>{% join_by_attr object.author.all "employee.full_name" ", " %} — <a href="{{url}}">{{ object }} ({{ object.date }})</a></li>
           {% endfor %}
         </ul>
       {% else %}
