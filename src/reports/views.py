@@ -135,9 +135,10 @@ class GetUsersForEditingAutocomplete(autocomplete.Select2QuerySetView):
         return [c_user]
 
 
+# region statistics
 class StatisticsForm(forms.Form):
     STATISTIC_TYPES = [
-        ("dep", "По подразделению"),
+        ("department", "По подразделению"),
         ("user", "По пользователю"),
     ]
     statistic_type = forms.ChoiceField(
@@ -192,7 +193,7 @@ class StatisticsForm(forms.Form):
         department = cleaned_data.get("department")
         user = cleaned_data.get("user")
 
-        if stat_type == "dep" and not department:
+        if stat_type == "department" and not department:
             raise forms.ValidationError("Необходимо выбрать подразделение!")
         if stat_type == "user" and not user:
             raise forms.ValidationError("Необходимо выбрать пользователя!")
@@ -205,6 +206,58 @@ class StatisticsForm(forms.Form):
     #             attrs={"data-allow-clear": "false"},
     #         )
     #     }
+
+
+
+@staff_member_required
+def statistics_view(request) -> HttpResponse:
+    form = StatisticsForm(data=request.POST or None, c_user=request.user)
+    statistics_data = None
+
+    def get_objects_urls(filters: list[Q]) -> list[tuple[Model, str]]:
+        objs = get_filtered_objects(filters)
+        objects_urls = []
+        for obj in objs:
+            obj_type = ContentType.objects.get_for_model(obj)
+            real_type = _get_parent_content_type(obj_type)
+            app_label = real_type.app_label
+            model_name = real_type.model
+            url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
+            objects_urls.append((obj, url))
+        return objects_urls
+
+    if request.method == "POST" and form.is_valid():
+        stat_type = form.cleaned_data["statistic_type"]
+        start_date = form.cleaned_data["start_date"]
+        end_date = form.cleaned_data["end_date"]
+        dates = (start_date, end_date)
+
+        filters = [date_filter(dates)]
+
+        subarg = form.cleaned_data[stat_type]
+        filters.append(
+            user_filter(subarg) if stat_type == "user" else department_filter(subarg)
+        )
+
+        objects_urls = get_objects_urls(filters)
+        statistics_data = {
+            "type": stat_type,
+            f"{stat_type}": subarg,
+            "total_objects": len(objects_urls),
+            "objects": objects_urls,
+            "dates": dates,
+        }
+
+    context = {
+        "form": form,
+        "statistics_data": statistics_data,
+    }
+    return render(request, "admin/reports/Statistics/statistics.html", context)
+
+
+# endregion statistics
+
+# region get objects
 
 
 def get_filtered_objects(filters: list[Q]) -> list[Model]:
@@ -251,6 +304,9 @@ def department_filter(department: Department) -> Q:
     return Q(author__department_at_moment=department)
 
 
+# endregion get objects
+
+
 @staff_member_required
 def get_user_cppsRates(request):
     """Возвращает HTML таблицы с баллами для выбранного пользователя."""
@@ -291,55 +347,6 @@ def get_user_cppsRates(request):
         "admin/reports/CPPS/user_cpps_rates.html", context, request=request
     )
     return HttpResponse(html)
-
-
-@staff_member_required
-def statistics_view(request) -> HttpResponse:
-    form = StatisticsForm(data=request.POST or None, c_user=request.user)
-    statistics_data = None
-
-    if request.method == "POST" and form.is_valid():
-        stat_type = form.cleaned_data["statistic_type"]
-        start_date = form.cleaned_data["start_date"]
-        end_date = form.cleaned_data["end_date"]
-        dates = (start_date, end_date)
-
-        filters = [date_filter(dates)]
-
-        if stat_type == "dep":
-            department = form.cleaned_data["department"]
-            filters.append(department_filter(department))
-            objs = get_filtered_objects(filters)
-            objects_urls = []
-            for obj in objs:
-                obj_type = ContentType.objects.get_for_model(obj)
-                real_type = _get_parent_content_type(obj_type)
-                app_label = real_type.app_label
-                model_name = real_type.model
-                url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
-                objects_urls.append((obj, url))
-            statistics_data = {
-                "type": "dep",
-                "department": department,
-                "total_objects": len(objs),
-                "objects": objects_urls,
-            }
-        elif stat_type == "user":
-            user = form.cleaned_data["user"]
-            filters.append(user_filter(user))
-            objs = get_filtered_objects(filters)
-            statistics_data = {
-                "type": "user",
-                "user": user,
-                "total_objects": len(objs),
-                "objects": objs,
-            }
-
-    context = {
-        "form": form,
-        "statistics_data": statistics_data,
-    }
-    return render(request, "admin/reports/Statistics/statistics.html", context)
 
 
 @staff_member_required
@@ -396,6 +403,9 @@ def create_individual_report(request):
             )
 
     return JsonResponse({"success": True, "report_id": report.pk, "created": created})
+
+
+# region generate report
 
 
 @staff_member_required
@@ -582,3 +592,6 @@ def generate_cpps_report(request, object_id) -> HttpResponse | HttpResponseRedir
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_cppsreport_change", args=[object_id]))
+
+
+# endregion generate report

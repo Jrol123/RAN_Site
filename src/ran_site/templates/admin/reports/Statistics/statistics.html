@@ -35,7 +35,7 @@
 
     {% if statistics_data %}
       <h2>Результаты</h2>
-      {% if statistics_data.type == 'dep' %}
+      {% if statistics_data.type == 'department' %}
         <p>
           <strong>Подразделение:</strong> {{ statistics_data.department.name }}
         </p>
@@ -45,7 +45,7 @@
         </p>
       {% endif %}
       <p>
-        <strong>Всего объектов за период:</strong> {{ statistics_data.total_objects }}
+        <strong>Всего объектов за период с {{statistics_data.dates.0}} по {{statistics_data.dates.1}}:</strong> {{ statistics_data.total_objects }}
       </p>
 
       {% if statistics_data.objects %}
@@ -56,7 +56,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p>За выбранный период объектов нет.</p>
+        <p>За выбранный период с {{statistics_data.dates.0}} по {{statistics_data.dates.1.}} объектов нет.</p>
       {% endif %}
     {% endif %}
 
@@ -67,7 +67,7 @@
         const userField = document.getElementById('id_user').closest('p')
 
         function toggleFields() {
-          if (typeSelect.value === 'dep') {
+          if (typeSelect.value === 'department') {
             deptField.style.display = 'block'
             userField.style.display = 'none'
           } else {
