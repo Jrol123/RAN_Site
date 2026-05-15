@@ -208,7 +208,6 @@ class StatisticsForm(forms.Form):
     #     }
 
 
-
 @staff_member_required
 def statistics_view(request) -> HttpResponse:
     form = StatisticsForm(data=request.POST or None, c_user=request.user)

@@ -1,18 +1,22 @@
 import json
 import os
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Dict, Optional
-
+from django.db.models import Q, QuerySet
 from django.contrib.auth import get_user_model
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.tools import ToolRuntime, tool
 from langchain_ollama import ChatOllama
 
+from core.abstraction.abstractFunctions import get_object_or_none
 from core.abstraction.abstractModels import current_date
 from core.models import Department
 from publications.models import Publication
+from reports.services import StatisticsService
 from teaching_activities.models import TeachingActivities
+from users.models import CustomUser
 
 User = get_user_model()
 
@@ -158,7 +162,7 @@ def generate_statistics_description():
             ]
         )
         desc.append(
-            f"- {statvar.verbose_name} (interal='{statvar.internal_name}'): фильтры: {filter_desc}"
+            f"- {statvar.verbose_name} (internal='{statvar.internal_name}'): фильтры: {filter_desc}"
         )
     return "\n".join(desc)
 
@@ -187,13 +191,19 @@ SYSTEM_PROMPT_TEMPLATE = """
 Правила использования statistics:
 - В качестве date_start бери минимальную дату из запроса
 - В качестве date_end бери максимальную дату из запроса
-- Если пользователь просит показать статистику по своему подразделению вызывай с  department=None
-- Если пользователь просит показать статистику по себе вызывай с user=None
+- Если пользователь просит показать статистику по своему подразделению не вызывай get_department. Вызывай сразу statistics вызывай с department_name=''
+- Если пользователь просит показать статистику по самому себе не вызывай get_user. Вызывай сразу statistics вызывай с user_pk=''
+- Обязательно пиши тип статистики (statistic_type) беря название из internal
+- Если пользователь не указывает дату в сообщении, используй дату за всё время.
+- Если требуется взять дату за всё время, бери в качестве date_start='01.01.2026', date_end=<КОНЕЦ ТЕКУЩЕГО ГОДА>
+- В качестве выхода этой функции будет набор объектов и их краткое описание. Набор объектов может быть пустым. Бери статистику ТОЛЬКО ПО ЭТИМ ОБЪЕКТАМ.
+- Все аргументы передавай как строки
 Примеры использования statistics:
-- Если пользователь просит показать статистику по подразделению "Философы" за год, сначала получи его департамент с помощью инструмента get_department, затем вызови statistics с аргументами: statistic_type='department', filters={{'date_start': <ДАТА ГОД НАЗАД>, 'date_end': <ТЕКУЩАЯ ДАТА>, 'department': <ПОЛУЧЕННОЕ НАЗВАНИЕ ПОДРАЗДЕЛЕНИЯ>}}.
-
+- Если пользователь просит показать статистику по подразделению "Философы" за прошлый год, сначала получи подразделение с помощью инструмента get_department, затем вызови statistics с аргументами: statistic_type='department', filters={{'date_start': <ПЕРВОЕ ЯНВАРЯ ПРОШЛОГО ГОДА>, 'date_end': <ТРИДЦАТЬ ПЕРВОЕ ДЕКАБРЯ ПРОШЛОГО ГОДА>, 'department_name': <ПОЛУЧЕННОЕ НАЗВАНИЕ ПОДРАЗДЕЛЕНИЯ>}}.
+- Если пользователь просит показать статистику по человеку "Андрей Владимирович" из подразделения "Философы" за этот месяц, сначала получи человека с помощью инструмента get_user(user_firstname='Андрей', user_lastname='Владимирович', user_department='Философы'), затем вызови statistics с аргументами: statistic_type='user', filters={{'date_start': <НАЧАЛО ТЕКУЩЕГО МЕСЯЦА>, 'date_end': <КОНЕЦ ЭТОГО МЕСЯЦА>, 'user_pk': <ПОЛУЧЕННОЕ ЗНАЧЕНИЕ ПОЛЬЗОВАТЕЛЯ ИЗ get_user>}}.
+- Если пользователь просит показать статистику по себе, вызови statistic_type='user', filters={{'date_start': '01.01.2026', 'date_end': <КОНЕЦ ТЕКУЩЕГО ГОДА>, 'user_pk': ''}}
 Правила использования get_date:
-- При когда требуется получить текущую дату, всегда используй эту функцию.
+- Когда требуется получить текущую дату, всегда используй эту функцию.
 
 """
 
@@ -279,9 +289,27 @@ def get_department(runtime: ToolRuntime[Context], department_name: str) -> str:
 
 
 @tool
-def get_user(runtime: ToolRuntime[Context], user_full_name: str) -> str:
+def get_user(
+    runtime: ToolRuntime[Context],
+    user_firstname: Optional[str] = None,
+    user_lastname: Optional[str] = None,
+    user_patronymic: Optional[str] = None,
+    user_department: Optional[str] = None,
+) -> str:
     """Получить пользователя по наименованию"""
-    obj = User.objects.filter(full_name=user_full_name)
+    filters: list[Q] = []
+    if user_department:
+        dep = Department.objects.filter(name__icontains=user_department)
+        if len(dep) == 1:
+            filters.append(Q(department=dep[0]))
+    if user_firstname:
+        filters.append(Q(first_name__icontains=user_firstname))
+    if user_lastname:
+        filters.append(Q(last_name__icontains=user_lastname))
+    if user_patronymic:
+        filters.append(Q(patronymic__icontains=user_patronymic))
+
+    obj = User.objects.filter(*filters)
     if len(obj) == 0:
         return "По данному запросу не нашлось пользователей"
     if len(obj) != 1:
@@ -295,16 +323,97 @@ def get_date(runtime: ToolRuntime[Context]):
     return current_date().strftime("%d.%m.%Y")
 
 
+def get_users_queryset(c_user: User) -> QuerySet[CustomUser, CustomUser]:
+    groups = c_user.groups.all()
+    if c_user.is_superuser or groups.filter(name="Секретарь института").exists():
+        return CustomUser.objects.all()
+    elif groups.filter(name="Руководитель подразделения").exists():
+        return CustomUser.objects.filter(department=c_user.department)
+    return User.objects.filter(id=c_user.id)
+
+
+def get_departments_queryset(c_user: User) -> QuerySet[Department, Department]:
+    groups = c_user.groups.all()
+    if c_user.is_superuser or groups.filter(name="Секретарь института").exists():
+        return Department.objects.all()
+    elif groups.filter(name="Руководитель подразделения").exists():
+        return Department.objects.filter(name=c_user.department.name)
+    return Department.objects.filter(name="NONEXISTENT")
+
+
 @tool
 def statistics(
     runtime: ToolRuntime[Context],
     statistic_type: str,
-    filters: Optional[dict[str, str | None]] = None,
+    filters: dict[str, str | None],
 ):
     """
     Получает статистику.
     """
-    return f"Функция в разработке. Для проверки, statistic_type: {statistic_type}, filters: {filters}"
+
+    def check_department_privilegies(
+        c_user: CustomUser, department: Department | None
+    ) -> bool:
+        avaiable_departments = get_departments_queryset(c_user)
+        return department in avaiable_departments
+
+    def check_user_privilegies(c_user: User, user: User | None) -> bool:
+        avaiable_users = get_users_queryset(c_user)
+        return user in avaiable_users
+
+    def check_global_privilegies(c_user: User) -> bool:
+        groups = c_user.groups.all()
+        return c_user.is_superuser or groups.filter(name="Секретарь института").exists()
+
+    current_user = CustomUser.objects.get(id=runtime.context.user_id)
+
+    if "date_start" not in filters:
+        return "Не указана начальная дата!"
+    if "date_end" not in filters:
+        return "Не указана конечная дата!"
+    dates = (
+        datetime.strptime(filters["date_start"], "%d.%m.%Y").date(),
+        datetime.strptime(filters["date_end"], "%d.%m.%Y").date(),
+    )
+
+    if statistic_type == "global":
+        if not check_global_privilegies(current_user):
+            return "У пользователя недостаточно прав для выполнения общей статистики"
+
+        filtered_objects = StatisticsService.get_filtered_objects(dates, is_global=True)
+
+    if statistic_type == "user":
+        if "user_pk" not in filters:
+            return "Не указан пользователь!"
+        if filters["user_pk"] == '':
+            user = current_user
+        else:
+            user = get_object_or_none(User, pk=filters["user_pk"])
+        if not check_user_privilegies(current_user, user):
+            return "У текущего пользователя нет прав получать статистику по этому пользователю"
+
+        filtered_objects = StatisticsService.get_filtered_objects(dates, user=user)
+
+    if statistic_type == "department":
+        if "department_name" not in filters:
+            return "Не указано подразделение!"
+        if filters["department_name"] == '':
+            department = current_user.department
+        else:
+            department = get_object_or_none(
+                Department, name__icontains=filters["department_name"]
+            )
+        if not check_department_privilegies(current_user, department):
+            return "У текущего пользователя нет прав получать статистику по этому подразделению"
+
+        filtered_objects = StatisticsService.get_filtered_objects(
+            dates, department=department
+        )
+
+    if len(filtered_objects) == 0:
+        return "Нет объектов за этот промежуток времени"
+
+    return filtered_objects
 
 
 _agent = None
