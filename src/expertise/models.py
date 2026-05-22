@@ -1,4 +1,4 @@
-from datetime import date as date_type
+# from datetime import date as date_type
 
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db.models import (
