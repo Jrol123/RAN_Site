@@ -19,7 +19,7 @@ from django.db.models import (
 )
 from polymorphic.models import PolymorphicModel
 
-from core.abstraction.abstractModels import current_year
+from core.abstraction.abstractModels import DateMixin, current_year
 from core.fields import Uint1Field, Uint2Field
 
 if TYPE_CHECKING:
@@ -100,24 +100,28 @@ class Author(models.Model):
         return f"Автор {self.id}"
 
 
-class Grant(models.Model):
+class Grant(DateMixin, models.Model):
     ROLE_CHOICES = [
         ("Исполнитель", "Исполнитель"),
         ("Руководитель", "Руководитель"),
     ]
 
     id: AutoField = AutoField(primary_key=True)
+    name: CharField = CharField(max_length=100, verbose_name="Название гранта")
     organization_exec: CharField = CharField(
         max_length=100, verbose_name="Организация-исполнитель"
     )
     organization_giver: CharField = CharField(
         max_length=100, verbose_name="Организация-грантодатель"
     )
-    index_grant: Uint2Field = Uint2Field(verbose_name="Индекс гранта")
-    grant_term: DateRangeField = DateRangeField(verbose_name="Сроки гранта")
+    index_grant: PositiveIntegerField = PositiveIntegerField(
+        verbose_name="Индекс гранта"
+    )
+    dates: DateRangeField = DateRangeField(verbose_name="Сроки гранта")
     role: CharField = CharField(
         max_length=20, choices=ROLE_CHOICES, verbose_name="Роль"
     )
+
     url: models.URLField = models.URLField(max_length=255, blank=True, null=True)
 
     class Meta:
@@ -134,6 +138,21 @@ class Grant(models.Model):
     def __str__(self):
         return f"Грант {self.id}"
 
+
+class StateAssignment(models.Model):
+    name: CharField = CharField(max_length=100, verbose_name="Тема задания")
+    index: PositiveIntegerField = PositiveIntegerField(verbose_name="Номер задания")
+    subindex: PositiveIntegerField = PositiveIntegerField(
+        verbose_name="Номер подзадания"
+    )
+    url: models.URLField = models.URLField(max_length=255, blank=True, null=True)
+
+    def __str__(self) -> str:
+        return f"Гос. задание {self.pk}"
+
+    class Meta:
+        verbose_name = "Гос. задание"
+        verbose_name_plural = "Гос. задания"
 
 # endregion Arbitrary
 
@@ -189,7 +208,6 @@ class Journal(models.Model):
     id: AutoField = AutoField(primary_key=True)
     name: CharField = CharField(
         max_length=255,
-        unique=True,
         verbose_name="Название журнала",
     )
     types: ManyToManyField = ManyToManyField(
@@ -207,7 +225,7 @@ class Journal(models.Model):
         # null=True,
         verbose_name="Квартили",
     )
-    issn: CharField = CharField(verbose_name="ISSN")
+    issn: CharField = CharField(verbose_name="ISSN", unique=True)
 
     # primary_type = models.GeneratedField(
     #     expression=Subquery(

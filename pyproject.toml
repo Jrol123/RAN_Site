@@ -32,6 +32,7 @@ django-stubs = "^5.2.7"
 pre-commit = "^4.6.0"
 flake8-print = "^5.0.0"
 flake8-pyproject = "^1.2.4"
+types-requests = "^2.33.0.20260508"
 
 [tool.poetry.extras]
 postgres = ["psycopg2"]

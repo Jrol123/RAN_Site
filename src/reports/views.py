@@ -7,6 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Model, Q
+from django.db.models.query import QuerySet
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -134,13 +135,14 @@ class GetUsersForEditingAutocomplete(autocomplete.Select2QuerySetView):
         return [c_user]
 
 
+# region statistics
 class StatisticsForm(forms.Form):
     STATISTIC_TYPES = [
-        ("dep", "По подразделению"),
+        ("department", "По подразделению"),
         ("user", "По пользователю"),
     ]
     statistic_type = forms.ChoiceField(
-        choices=STATISTIC_TYPES, label="Тип статистики", initial="dep"
+        choices=STATISTIC_TYPES, label="Тип статистики", initial="user"
     )
     start_date = forms.DateField(
         label="Начальная дата", widget=forms.DateInput(attrs={"type": "date"})
@@ -152,8 +154,38 @@ class StatisticsForm(forms.Form):
         queryset=Department.objects.all(), required=False, label="Подразделение"
     )
     user = forms.ModelChoiceField(
-        queryset=User.objects.all(), required=False, label="Пользователь"
+        queryset=User.objects.all(),
+        required=False,
+        label="Пользователь",
     )
+
+    def __init__(self, c_user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        def get_users_queryset(c_user) -> QuerySet[CustomUser, CustomUser]:
+            groups = c_user.groups.all()
+            if (
+                c_user.is_superuser
+                or groups.filter(name="Секретарь института").exists()
+            ):
+                return CustomUser.objects.all()
+            elif groups.filter(name="Руководитель подразделения").exists():
+                return CustomUser.objects.filter(department=c_user.department)
+            return User.objects.filter(id=c_user.id)
+
+        def get_departments_queryset(c_user) -> QuerySet[Department, Department]:
+            groups = c_user.groups.all()
+            if (
+                c_user.is_superuser
+                or groups.filter(name="Секретарь института").exists()
+            ):
+                return Department.objects.all()
+            elif groups.filter(name="Руководитель подразделения").exists():
+                return Department.objects.filter(pk=c_user.department.id)
+            return Department.objects.filter(name="NONEXISTENT")
+
+        self.fields["user"].queryset = get_users_queryset(c_user)
+        self.fields["department"].queryset = get_departments_queryset(c_user)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -161,11 +193,70 @@ class StatisticsForm(forms.Form):
         department = cleaned_data.get("department")
         user = cleaned_data.get("user")
 
-        if stat_type == "dep" and not department:
-            raise forms.ValidationError("Необходимо выбрать подразделение!")
+        if stat_type == "department" and not department:
+            raise forms.ValidationError("Необходимо выбрать подразделение")
         if stat_type == "user" and not user:
-            raise forms.ValidationError("Необходимо выбрать пользователя!")
+            raise forms.ValidationError("Необходимо выбрать пользователя")
         return cleaned_data
+
+    # class Meta:
+    #     widgets = {
+    #         "user": autocomplete.Select2(
+    #             url="get_users_for_editing-autocomplete",
+    #             attrs={"data-allow-clear": "false"},
+    #         )
+    #     }
+
+
+@staff_member_required
+def statistics_view(request) -> HttpResponse:
+    form = StatisticsForm(data=request.POST or None, c_user=request.user)
+    statistics_data = None
+
+    def get_objects_urls(filters: list[Q]) -> list[tuple[Model, str]]:
+        objs = get_filtered_objects(filters)
+        objects_urls = []
+        for obj in objs:
+            obj_type = ContentType.objects.get_for_model(obj)
+            real_type = _get_parent_content_type(obj_type)
+            app_label = real_type.app_label
+            model_name = real_type.model
+            url = reverse(f"admin:{app_label}_{model_name}_change", args=[obj.pk])
+            objects_urls.append((obj, url))
+        return objects_urls
+
+    if request.method == "POST" and form.is_valid():
+        stat_type = form.cleaned_data["statistic_type"]
+        start_date = form.cleaned_data["start_date"]
+        end_date = form.cleaned_data["end_date"]
+        dates = (start_date, end_date)
+
+        filters = [date_filter(dates)]
+
+        subarg = form.cleaned_data[stat_type]
+        filters.append(
+            user_filter(subarg) if stat_type == "user" else department_filter(subarg)
+        )
+
+        objects_urls = get_objects_urls(filters)
+        statistics_data = {
+            "type": stat_type,
+            f"{stat_type}": subarg,
+            "total_objects": len(objects_urls),
+            "objects": objects_urls,
+            "dates": dates,
+        }
+
+    context = {
+        "form": form,
+        "statistics_data": statistics_data,
+    }
+    return render(request, "admin/reports/Statistics/statistics.html", context)
+
+
+# endregion statistics
+
+# region get objects
 
 
 def get_filtered_objects(filters: list[Q]) -> list[Model]:
@@ -212,6 +303,9 @@ def department_filter(department: Department) -> Q:
     return Q(author__department_at_moment=department)
 
 
+# endregion get objects
+
+
 @staff_member_required
 def get_user_cppsRates(request):
     """Возвращает HTML таблицы с баллами для выбранного пользователя."""
@@ -252,47 +346,6 @@ def get_user_cppsRates(request):
         "admin/reports/CPPS/user_cpps_rates.html", context, request=request
     )
     return HttpResponse(html)
-
-
-@staff_member_required
-def statistics_view(request) -> HttpResponse:
-    form = StatisticsForm(request.POST or None)
-    statistics_data = None
-
-    if request.method == "POST" and form.is_valid():
-        stat_type = form.cleaned_data["statistic_type"]
-        start_date = form.cleaned_data["start_date"]
-        end_date = form.cleaned_data["end_date"]
-        dates = (start_date, end_date)
-
-        filters = [date_filter(dates)]
-
-        if stat_type == "dep":
-            department = form.cleaned_data["department"]
-            filters.append(department_filter(department))
-            objs = get_filtered_objects(filters)
-            statistics_data = {
-                "type": "dep",
-                "department": department,
-                "total_objects": len(objs),
-                "objects": objs,
-            }
-        elif stat_type == "user":
-            user = form.cleaned_data["user"]
-            filters.append(user_filter(user))
-            objs = get_filtered_objects(filters)
-            statistics_data = {
-                "type": "user",
-                "user": user,
-                "total_objects": len(objs),
-                "objects": objs,
-            }
-
-    context = {
-        "form": form,
-        "statistics_data": statistics_data,
-    }
-    return render(request, "admin/reports/Statistics/statistics.html", context)
 
 
 @staff_member_required
@@ -349,6 +402,9 @@ def create_individual_report(request):
             )
 
     return JsonResponse({"success": True, "report_id": report.pk, "created": created})
+
+
+# region generate report
 
 
 @staff_member_required
@@ -535,3 +591,6 @@ def generate_cpps_report(request, object_id) -> HttpResponse | HttpResponseRedir
 
     # Если GET-запрос – возможно, просто редирект на страницу редактирования
     return redirect(reverse("admin:reports_cppsreport_change", args=[object_id]))
+
+
+# endregion generate report

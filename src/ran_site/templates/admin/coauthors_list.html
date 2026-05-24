@@ -1,0 +1,10 @@
+{% load report_extras %}
+{%if filtered_objects%}
+<ul>
+    {%for obj, url in filtered_objects %}
+    <li><a href="{{ url }}">{{ obj|get_verbose_model_name }}</a></li>
+    {%endfor%}
+</ul>
+{%else%}
+<p>Все работы, в которых Вы соавтор, уже просмотрены</p>
+{% endif %}

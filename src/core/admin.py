@@ -23,16 +23,26 @@ from .models import (
     JournalType,
     JournalTypeAssignment,
     JournalTypeLevel,
+    StateAssignment,
 )
 
 
 class GrantForm(DatesFormMixin, ModelForm):
     class Meta:
         model = Grant
-        fields = "__all__"
+        exclude = ["single_date"]
         widgets = {
-            "grant_term": RangeWidget(AdminDateWidget()),
+            "dates": RangeWidget(AdminDateWidget()),
         }
+
+
+class StateAssignmentForm(ModelForm):
+    class Meta:
+        model = StateAssignment
+        fields = "__all__"
+        # widgets = {
+        #     "assignment_term": RangeWidget(AdminDateWidget()),
+        # }
 
 
 @admin.register(Department)
@@ -46,13 +56,24 @@ class AuthorAdmin(admin.ModelAdmin):
     autocomplete_fields = [
         "department_at_moment",
         "employee",
-    ]  # Включение автодополнения
+    ]
+
+
+@admin.register(StateAssignment)
+class StateAssignmentAdmin(admin.ModelAdmin):
+    form = StateAssignmentForm
+    search_fields = [
+        "name",
+        "index",
+        "subindex"
+    ]
 
 
 @admin.register(Grant)
 class GrantAdmin(admin.ModelAdmin):
     form = GrantForm
     search_fields = [
+        "name",
         "index_grant",
     ]
 
@@ -184,9 +205,11 @@ class CriteriaInline(StackedPolymorphicInline):
 
 @admin.register(JournalTypeLevel)
 class JournalTypeLevelAdmin(admin.ModelAdmin):
+    list_display = ["name", "journal_type"]
     search_fields = [
-        "name",
+        "name"
     ]
+    list_filter = ["journal_type"]
 
 
 @admin.register(Journal)
@@ -238,3 +261,5 @@ class CPPSRateAdmin(PolymorphicInlineSupportMixin, admin.ModelAdmin):
         return super().render_change_form(request, context, *args, **kwargs)
 
     change_form_template = "admin/core/CPPSRate/change_form.html"
+
+# admin.site.register(JournalTypeLevel)

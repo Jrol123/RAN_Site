@@ -1,28 +1,33 @@
-{% extends "admin/index.html" %}
+{% extends 'admin/index.html' %}
 
-{% comment %} {% block content %}
-    {{ block.super }}
-    <script>
-        (function() {
-            document.addEventListener('DOMContentLoaded', function() {
-                const related = document.getElementById('content-related');
-                if (!related) return;
+{% block extrahead %}
+  {{ block.super }}
+  <script type="text/javascript" src="/static/admin/js/vendor/jquery/jquery.js"></script>
+  <script type="text/javascript" src="/static/admin/js/jquery.init.js"></script>
+  <script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+      const related = document.getElementById('content-related')
+      if (!related) return
 
-                // Создаём новый блок
-                const customBlock = document.createElement('div');
-                customBlock.className = 'module';  // стиль как у стандартных модулей
-                customBlock.innerHTML = `
-                    <h2>📌 Дополнительная панель</h2>
-                    <p>Здесь может быть ваша информация, ссылки или отчёты.</p>
-                    <ul>
-                        <li><a href="#">📊 Аналитика</a></li>
-                        <li><a href="#">⚙️ Настройки</a></li>
-                    </ul>
-                `;
+      const customBlock = document.createElement('div')
+      customBlock.className = 'module'
+      customBlock.innerHTML = `<h2>Работы, где Вас указали как соавтора</h2>
+                                <p>Здесь находятся работы, где вас указали как соавтора и которые вы ещё не просмотрели</p>`
 
-                // Вставляем сразу после #content-related
-                related.insertAdjacentElement('afterend', customBlock);
-            });
-        })();
-    </script>
-{% endblock %} {% endcomment %}
+      django.jQuery(document).ready(function ($) {
+        $.ajax({
+          url: "{% url 'user-unread-works' %}",
+          data: { user_id: '{{ request.user.id }}' },
+          success: function (html) {
+            customBlock.innerHTML = html
+          },
+          error: function () {
+            customBlock.innerHTML = customBlock.innerHTML + '<p class="errornote">Ошибка загрузки данных.</p>'
+          }
+        })
+      })
+
+      related.appendChild(customBlock)
+    })
+  </script>
+{% endblock %}

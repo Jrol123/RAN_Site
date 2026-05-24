@@ -1,0 +1,11 @@
+FROM ran_site-web
+
+RUN apt-get install cron
+
+COPY ./scripts/crontab /etc/cron.d/ran_cron
+
+RUN chmod +x /etc/cron.d/ran_cron && chmod +x /etc/cron.d/ran_cron/* && crontab /etc/cron.d/ran_cron
+# Создаём файл для логов cron
+RUN touch /var/log/cron.log
+
+CMD ["./scripts/start-cron.sh"]

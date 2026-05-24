@@ -175,6 +175,16 @@
       "problemMatcher": []
     },
     {
+      "label": "Docker: Restart cron",
+      "type": "shell",
+      "command": "docker-compose restart cron",
+      "presentation": {
+        "reveal": "never",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Docker: Full Restart",
       "type": "shell",
       "command": "",

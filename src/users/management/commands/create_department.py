@@ -4,7 +4,7 @@ import os
 
 
 class Command(BaseCommand):
-    help = "Creates a department non-interactively"
+    help = "Неинтерактивно создаёт подразделение"
 
     def handle(self, *args, **options):
         if not Department.objects.filter(name=options["name"]).exists():
@@ -12,11 +12,11 @@ class Command(BaseCommand):
                 name=options["name"],
             )
             self.stdout.write(
-                self.style.SUCCESS(f"Department {options['name']} created successfully")
+                self.style.SUCCESS(f"Подразделение {options['name']} успешно создано")
             )
         else:
             self.stdout.write(
-                self.style.WARNING(f"Department {options['name']} already exists")
+                self.style.WARNING(f"Подразделение {options['name']} уже существует")
             )
 
     def add_arguments(self, parser: CommandParser) -> None:

@@ -46,6 +46,7 @@ class ArticleInline(RLSInlineMixin, admin.StackedInline):
         "issue_number",
         "pages",
         "doi",
+        "edn"
     )
     readonly_fields = ["journal_types", "journal_types_levels"]
     autocomplete_fields = ["journal"]
@@ -79,7 +80,7 @@ class PublicationAdmin(AbstractAdmin):
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
     list_filter = ["publication_type"]
 
-    autocomplete_fields = ["grant"]
+    autocomplete_fields = ["grant", "state_assignment"]
 
     inlines = [
         AuthorWithoutRoleInline,
@@ -113,6 +114,7 @@ class PublicationAdmin(AbstractAdmin):
                     "fields": (
                         "publication_type",
                         "grant",
+                        "state_assignment"
                     ),
                     # "description": "Заполните основную информацию о публикации",
                 },

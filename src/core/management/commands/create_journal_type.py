@@ -1,10 +1,9 @@
 from django.core.management.base import BaseCommand, CommandParser
 from core.models import JournalType
-import os
 
 
 class Command(BaseCommand):
-    help = "Creates a journal type non-interactively"
+    help = "Неинтерактивное создание базы журнала"
 
     def handle(self, *args, **options):
         if not JournalType.objects.filter(name=options["name"]).exists():
@@ -12,11 +11,11 @@ class Command(BaseCommand):
                 name=options["name"],
             )
             self.stdout.write(
-                self.style.SUCCESS(f"Journal type {options['name']} created successfully")
+                self.style.SUCCESS(f"База журнала {options['name']} успешно создана")
             )
         else:
             self.stdout.write(
-                self.style.WARNING(f"Journal type {options['name']} already exists")
+                self.style.WARNING(f"База журнала {options['name']} уже существует")
             )
 
     def add_arguments(self, parser: CommandParser) -> None:

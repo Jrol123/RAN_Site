@@ -4,15 +4,17 @@ from dataclasses import dataclass
 from typing import Callable, Dict
 
 from dal import autocomplete
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.db.models.query import QuerySet
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from langchain_core.messages import HumanMessage
-
+from django.template.loader import render_to_string
 from conferences_presentations.models import (
     Conference,
     EducationalScientificPresentation,
@@ -28,8 +30,27 @@ from publications.models import Article, Collection, Monograph
 from reviews.models import DegreeWork, MastersWork, ScientificWork
 from scientific_guidance.models import ScientificGuidance
 
-from .models import ChatMessage, ChatSession, Journal, JournalTypeLevel
+from .models import Author, ChatMessage, ChatSession, Journal, JournalTypeLevel
 from .services.llm import Context, get_agent, get_model
+
+# LIST_MODELS: list[Type[Model]] = [
+#     Expertise,
+#     FieldStudy,
+#     OrganizationalWork,
+#     ScientificWork,
+#     ScientificGuidance,
+#     DegreeWork,
+#     MastersWork,
+#     Conference,
+#     MediaPresentation,
+#     EducationalScientificPresentation,
+#     ScientificPresentation,
+#     PopScientificPresentation,
+#     Article,
+#     Monograph,
+#     FieldResearchReport,
+#     Collection,
+# ]
 
 
 @dataclass
@@ -226,6 +247,10 @@ def send_message(request, session_id):
         session=session, role="assistant", content=assistant_content
     )
 
+    # print(result["messages"])
+    # print("---")
+    # print(result)
+
     # Собираем команды от вызовов open_page
     # commands = []
     # for msg in result["messages"]:
@@ -394,3 +419,35 @@ def journal_details(request, journal_id) -> JsonResponse:
                 "level": "",
             }
         )
+
+
+def get_user_unread_works(request) -> HttpResponse:
+    user_id = request.GET.get("user_id")
+    if not user_id:
+        return HttpResponse("")
+
+    try:
+        user = get_user_model().objects.get(pk=user_id)
+    except get_user_model().DoesNotExist:
+        return HttpResponse("")
+
+    objects = Author.objects.filter(employee=user, has_read=False)
+
+    filtered_objects = []
+
+    for obj in objects:
+        object_ct = obj.content_type
+        object_m = obj.content_object
+        app_label = object_ct.app_label
+        model_name = object_ct.model
+        url = reverse(f"admin:{app_label}_{model_name}_change", args=[object_m.pk])
+
+        filtered_objects.append((object_m, url))
+
+    context = {
+        "filtered_objects": filtered_objects,
+    }
+    html = render_to_string(
+        "admin/coauthors_list.html", context, request=request
+    )
+    return HttpResponse(html)

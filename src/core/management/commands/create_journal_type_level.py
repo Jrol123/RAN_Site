@@ -1,33 +1,34 @@
 from django.core.management.base import BaseCommand, CommandParser
 from core.models import JournalType, JournalTypeLevel
-import os
 
 
 class Command(BaseCommand):
-    help = "Creates a journal type non-interactively"
+    help = "Неинтерактивное создание уровня журнала"
 
     def handle(self, *args, **options):
         found_jt = JournalType.objects.filter(name=options["journal_type"]).first()
         if not found_jt:
             self.stdout.write(
-                self.style.WARNING(f"Journal type {options['journal_type']} not found")
+                self.style.WARNING(f"База журнала {options['journal_type']} не найдена")
             )
         else:
             if not JournalTypeLevel.objects.filter(
                 name=options["name"], journal_type=found_jt
             ).exists():
                 JournalTypeLevel.objects.create(
-                    name=options["name"], journal_type=found_jt, order=int(options["order"])
+                    name=options["name"],
+                    journal_type=found_jt,
+                    order=int(options["order"]),
                 )
                 self.stdout.write(
                     self.style.SUCCESS(
-                        f"Journal type level {options['name']} for journal type {options['journal_type']} created successfully"
+                        f"Уровень журнала {options['name']} для базы {options['journal_type']} успешно создан"
                     )
                 )
             else:
                 self.stdout.write(
                     self.style.WARNING(
-                        f"Journal type level {options['name']} for journal type {options['journal_type']} already exists"
+                        f"Уровень журнала {options['name']} для базы {options['journal_type']} уже существует"
                     )
                 )
 

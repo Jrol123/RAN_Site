@@ -1,6 +1,8 @@
 {% extends 'admin/base_site.html' %}
-{% load i18n static %}
-{% block title %}Статистика | Внутренний сайт ИИАЭ ДВО РАН{% endblock %}
+{% load i18n static qol %}
+{% block title %}
+  Статистика {{ block.super }}
+{% endblock %}
 
 {% block extrastyle %}
   {{ block.super }}
@@ -26,53 +28,59 @@
   <div id="content-main">
     <h1>Статистика</h1>
     <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Показать статистику</button>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Показать статистику</button>
     </form>
 
     {% if statistics_data %}
-        <h2>Результаты</h2>
-        {% if statistics_data.type == 'dep' %}
-            <p><strong>Подразделение:</strong> {{ statistics_data.department.name }}</p>
-        {% else %}
-            <p><strong>Пользователь:</strong> {{ statistics_data.user.full_name|default:statistics_data.user.username }}</p>
-        {% endif %}
-        <p><strong>Всего объектов за период:</strong> {{ statistics_data.total_objects }}</p>
+      <h2>Результаты</h2>
+      {% if statistics_data.type == 'department' %}
+        <p>
+          <strong>Подразделение:</strong> {{ statistics_data.department.name }}
+        </p>
+      {% else %}
+        <p>
+          <strong>Пользователь:</strong> {{ statistics_data.user.full_name|default:statistics_data.user.username }}
+        </p>
+      {% endif %}
+      <p>
+        <strong>Всего объектов за период с {{statistics_data.dates.0}} по {{statistics_data.dates.1}}:</strong> {{ statistics_data.total_objects }}
+      </p>
 
-        {% if statistics_data.objects %}
-            <h3>Список объектов:</h3>
-            <ul>
-                {% for object in statistics_data.objects %}
-                    <li>{% for author_obj in object.author.all %}{{ author_obj.employee.full_name }}, {% endfor %}— {{ object }} ({{ object.date }})</li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>За выбранный период объектов нет.</p>
-        {% endif %}
+      {% if statistics_data.objects %}
+        <h3>Список объектов:</h3>
+        <ul>
+          {% for object, url in statistics_data.objects %}
+            <li>{% join_by_attr object.author.all "employee.full_name" ", " %} — <a href="{{url}}">{{ object }} ({{ object.date }})</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>За выбранный период с {{statistics_data.dates.0}} по {{statistics_data.dates.1.}} объектов нет.</p>
+      {% endif %}
     {% endif %}
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const typeSelect = document.getElementById('id_statistic_type');
-            const deptField = document.getElementById('id_department').closest('p');
-            const userField = document.getElementById('id_user').closest('p');
+      document.addEventListener('DOMContentLoaded', function () {
+        const typeSelect = document.getElementById('id_statistic_type')
+        const deptField = document.getElementById('id_department').closest('p')
+        const userField = document.getElementById('id_user').closest('p')
 
-            function toggleFields() {
-                if (typeSelect.value === 'dep') {
-                    deptField.style.display = 'block';
-                    userField.style.display = 'none';
-                } else {
-                    deptField.style.display = 'none';
-                    userField.style.display = 'block';
-                }
-            }
+        function toggleFields() {
+          if (typeSelect.value === 'department') {
+            deptField.style.display = 'block'
+            userField.style.display = 'none'
+          } else {
+            deptField.style.display = 'none'
+            userField.style.display = 'block'
+          }
+        }
 
-            // Инициализация при загрузке
-            toggleFields();
-            // Смена при изменении типа
-            typeSelect.addEventListener('change', toggleFields);
-        });
+        // Инициализация при загрузке
+        toggleFields()
+        // Смена при изменении типа
+        typeSelect.addEventListener('change', toggleFields)
+      })
     </script>
   </div>
 {% endblock %}

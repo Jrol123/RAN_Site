@@ -60,7 +60,6 @@ class TeachingActivities(CreatedByMixin, Model):
     )
 
     class Meta:
-        db_table = "schema_public.teaching_activities"
         verbose_name = "Преподавательская деятельность"
         verbose_name_plural = "Преподавательская деятельность"
 

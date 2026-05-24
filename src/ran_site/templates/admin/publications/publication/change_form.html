@@ -89,14 +89,14 @@
       modal.id = 'citationModal'
       modal.className = 'modal'
       modal.innerHTML = `
-                                                                                <div class="modal-content">
-                                                                                  <span class="close">&times;</span>
-                                                                                  <h3>Вставьте цитирование</h3>
-                                                                                  <textarea id="citationText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="Пример:&#10;Дальневост. матем. журн., 24:2 (2024), 193–199&#10;Оптимальное управление внутривенной лазерной абляцией"></textarea>
-                                                                                  <button id="parseBtn" class="button" style="margin-right:10px;">Извлечь и заполнить</button>
-                                                                                  <button id="cancelBtn" class="button">Отмена</button>
-                                                                                </div>
-                                                                              `
+                        <div class="modal-content">
+                          <span class="close">&times;</span>
+                          <h3>Вставьте цитирование</h3>
+                          <textarea id="citationText" rows="4" style="width:100%; margin-bottom:10px;" placeholder="Пример:&#10;Дальневост. матем. журн., 24:2 (2024), 193–199&#10;Оптимальное управление внутривенной лазерной абляцией"></textarea>
+                          <button id="parseBtn" class="button" style="margin-right:10px;">Извлечь и заполнить</button>
+                          <button id="cancelBtn" class="button">Отмена</button>
+                        </div>
+                      `
       document.body.appendChild(modal)
 
       var modalElem = document.getElementById('citationModal')

@@ -24,5 +24,12 @@ class ExpertiseAdmin(AbstractAdmin):
         "work_name",
     )
     inlines = [AuthorOnlyInline]
-    
-    fields=["work_name", "material_type", "year", "quarter", "client_type", "is_commercial_base"]
+
+    fields = [
+        "work_name",
+        "material_type",
+        "year",
+        "quarter",
+        "client_type",
+        "is_commercial_base",
+    ]

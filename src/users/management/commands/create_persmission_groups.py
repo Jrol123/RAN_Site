@@ -37,7 +37,7 @@ class Command(BaseCommand):
                 "users.*:view",
                 "reports.individualreport:*",
                 "reports.cppsreport:*",
-                "reports.cppsreport:CPPSArbitrary",
+                "reports.cppsreport:cppsarbitrary",
             ]
         },
         "Руководитель грантов": {

@@ -136,6 +136,7 @@ class StatisticsService:
         input_dates: str | tuple[str, int] | tuple[date, date],
         user: "User | None" = None,  # type: ignore
         department: Department | None = None,
+        is_global: bool = False
     ) -> list[Model]:
         filters: list[Q] = []
 
@@ -178,14 +179,14 @@ class StatisticsService:
         # endregion
 
         # region User/Department assign
-        if user is None and department is None:
-            raise ValidationError("Укажите пользователя или департамент")
+        if user is None and department is None and not is_global:
+            raise ValidationError("Укажите пользователя или подразделение")
         elif user is not None and department is not None:
             raise ValidationError(
-                "Фильтрация не должна идти одновременно и по пользователю и по департаменту"
+                "Фильтрация не должна идти одновременно и по пользователю и по подразделению"
             )
 
-        if department is None:
+        if user is not None:
             filters.append(cls.user_filter(user))  # pyright: ignore[reportArgumentType]
         else:
             filters.append(cls.department_filter(department))

@@ -4,3 +4,4 @@
 *.tmp
 /ollama
 /.mypy_cache
+~$*.docx
