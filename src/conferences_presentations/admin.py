@@ -235,19 +235,18 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
         if request.method == "POST":
             publication_type = request.POST.get("publication_type")
             if publication_type == "conference":
-                return [
+                filtered_formsets = [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
-                    if isinstance(inline, ConferenceInline)
-                    or isinstance(inline, AuthorWithoutRoleInline)
+                    if isinstance(inline, (ConferenceInline, AuthorWithoutRoleInline))
                 ]
             elif publication_type == "oral":
-                return [
+                filtered_formsets = [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
-                    if isinstance(inline, PresentationInline)
-                    or isinstance(inline, AuthorWithoutRoleInline)
+                    if isinstance(inline, (PresentationInline, AuthorWithoutRoleInline))
                 ]
+            return filtered_formsets
 
         return formsets_with_inlines
 
