@@ -7,7 +7,7 @@ from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 from psycopg2.extras import DateRange
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, AffiliationMixin
 from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorWithoutRoleInline
 
@@ -48,11 +48,23 @@ class ConferencePresentationForm(forms.ModelForm):
                 )
 
 
+class ConferenceForm(forms.ModelForm):
+    class Meta:
+        model = Conference
+        fields = "__all__"
+
+    def has_changed(self):
+        # Если у объекта ещё нет pk (новый), считаем форму изменённой
+        if not self.instance.pk:
+            return True
+        return super().has_changed()
+
+
 class ConferenceInline(RLSInlineMixin, admin.StackedInline):
     model = Conference
-    extra = 1
+    form = ConferenceForm
+    min_num = 1
     can_delete = False
-    fields = ()  # Нет дополнительных полей у Conference
 
     classes = ("conference-inline",)
 
@@ -146,7 +158,7 @@ class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
 
 
 @admin.register(ConferencePresentation)
-class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
+class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin, AffiliationMixin):
     form = ConferencePresentationForm
 
     list_display = (
@@ -235,19 +247,18 @@ class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
         if request.method == "POST":
             publication_type = request.POST.get("publication_type")
             if publication_type == "conference":
-                return [
+                filtered_formsets = [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
-                    if isinstance(inline, ConferenceInline)
-                    or isinstance(inline, AuthorWithoutRoleInline)
+                    if isinstance(inline, (ConferenceInline, AuthorWithoutRoleInline))
                 ]
             elif publication_type == "oral":
-                return [
+                filtered_formsets = [
                     (formset, inline)
                     for formset, inline in formsets_with_inlines
-                    if isinstance(inline, PresentationInline)
-                    or isinstance(inline, AuthorWithoutRoleInline)
+                    if isinstance(inline, (PresentationInline, AuthorWithoutRoleInline))
                 ]
+            return filtered_formsets
 
         return formsets_with_inlines
 

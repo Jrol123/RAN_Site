@@ -8,13 +8,10 @@ from django.db.models import (
     CharField,
     CheckConstraint,
     DateField,
-    FloatField,
     Model,
     OneToOneField,
-    PositiveIntegerField,
     Q,
 )
-from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
@@ -67,6 +64,9 @@ class FieldStudy(GenericReportItemMixin, CreatedByMixin, Model):
 
         super().save(*args, **kwargs)
 
+    def __str__(self):
+        return f"Полевое исследование ({str(self.pk)})"
+
     class Meta:
         verbose_name = "Полевое исследование"
         verbose_name_plural = "Полевые исследования"
@@ -98,26 +98,6 @@ class FieldResearchReport(CreatedByMixin, GenericReportItemMixin, DateMixin, Mod
         help_text="URL / архив",
     )
     date: DateField = DateField(default=BAD_DATE)
-    total_affiliation: FloatField = FloatField(
-        verbose_name="Общая аффиляция",
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0,
-        # editable=False
-    )
-
-    foreign_work: ArrayField = ArrayField(
-        CharField(max_length=255),
-        blank=True,
-        null=True,
-        verbose_name="Участники из других институтов",
-        db_comment="Участники не из нашего института (с нулевой аффиляцией)",
-    )
-    count_foreign_work: PositiveIntegerField = PositiveIntegerField(
-        default=0,
-        verbose_name="Количество участников из других институтов",
-        # editable=False,
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-    )
 
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:

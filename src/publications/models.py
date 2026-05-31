@@ -7,7 +7,6 @@ from django.db.models import (
     BooleanField,
     CharField,
     DateField,
-    FloatField,
     ForeignKey,
     OneToOneField,
     PositiveIntegerField,
@@ -18,6 +17,7 @@ from django_jsonform.models.fields import ArrayField
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
+    AffiliationModelMixin,
     CreatedByMixin,
     GenericReportItemMixin,
     current_year,
@@ -35,7 +35,7 @@ from core.models import (
 )
 
 
-class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
+class Publication(GenericReportItemMixin, CreatedByMixin, AffiliationModelMixin, models.Model):
     TYPES = {
         "article": "Статья",
         "monograph": "Монография",
@@ -44,40 +44,12 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
     PUBLICATION_TYPE_CHOICES = list(TYPES.items())
 
     def _get_authors(self) -> QuerySet[Author, Author]:
-        return Author.objects.filter(
-            content_type__model="publication", object_id=self.id
-        )
-
-    def calculate_total_affiliation(self) -> float:
-        """Высчитывание `float` аффиляции
-
-        Returns:
-            float: Настоящая аффиляция объекта
-        """
-        authors = self._get_authors()
-
-        authors_count = len(authors)
-
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
-
-        result = self_authors_part * (
-            authors_count / (authors_count + self.count_foreign_work)
-        )
-
-        return result
+        return self.author.all()
 
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
 
     name_publication: CharField = CharField(verbose_name="Название публикации")
-
-    total_affiliation: FloatField = FloatField(
-        verbose_name="Общая аффиляция",
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0,
-        # editable=False
-    )
     foreign_work = ArrayField(
         models.CharField(max_length=255),
         blank=True,
@@ -138,7 +110,6 @@ class Publication(GenericReportItemMixin, CreatedByMixin, models.Model):
             self.date = date_for_quartile(
                 self.year_publication, self.quarter_publication
             )
-        # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
     class Meta:

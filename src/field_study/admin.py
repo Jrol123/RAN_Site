@@ -5,11 +5,12 @@ from django.contrib.postgres.forms import RangeWidget
 from psycopg2.extras import DateRange
 
 from core.abstraction.abstractForms import DatesFormMixin
-from core.abstraction.abstractInlines import DatesInlineMixin, RLSInlineMixin
+from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorOnlyInline, AuthorWithoutAffiliationInline
 from core.abstraction.abstractAdmin import AbstractAdmin
 
 from .models import FieldResearchReport, FieldStudy
+
 
 class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
 
@@ -20,13 +21,14 @@ class FieldResearchReportForm(DatesFormMixin, forms.ModelForm):
 
 
 @admin.register(FieldResearchReport)
-class FieldResearchReportInline(AbstractAdmin):
+class FieldResearchReportAdmin(AbstractAdmin):
     model = FieldResearchReport
     form = FieldResearchReportForm
-    
+
     inlines = [AuthorOnlyInline]
 
     fields = ["dates", "place", "place_with_report"]
+
 
 class FieldStudyForm(RLSInlineMixin, forms.ModelForm):
     # dates = DateRangeField(widget=RangeWidget(AdminDateWidget()))
@@ -45,12 +47,12 @@ class FieldStudyForm(RLSInlineMixin, forms.ModelForm):
                 self.initial["dates"] = DateRange(
                     self.instance.single_date, self.instance.single_date
                 )
-                
-                
+
+
 @admin.register(FieldStudy)
 class FieldStudyAdmin(AbstractAdmin):
     form = FieldStudyForm
-    
+
     inlines = [AuthorWithoutAffiliationInline]
-    
-    fields = ["goal", "region", "dates", "financing_type", "grant"]
+
+    fields = ["goal", "region", "dates", "financing_type", "grant",]
