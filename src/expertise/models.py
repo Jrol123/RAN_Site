@@ -30,27 +30,6 @@ class Expertise(GenericReportItemMixin, CreatedByMixin, Model):
         ("other", "Другое"),
     ]
 
-    # def calculate_total_affiliation(self) -> float:
-    #     """Высчитывание `float` аффиляции
-
-    #     Returns:
-    #         float: Настоящая аффиляция объекта
-    #     """
-    #     authors = Author.objects.filter(
-    #         content_type__model="publication", object_id=self.id
-    #     )
-
-    #     authors_count = len(authors)
-
-    #     sum_authors = sum(author.int_affiliation for author in authors)
-    #     self_authors_part = authors_count / sum_authors
-
-    #     result = self_authors_part * (
-    #         authors_count / (authors_count + self.count_foreign_work)
-    #     )
-
-    #     return result
-
     id: AutoField = AutoField(primary_key=True)
     author = GenericRelation(Author)
 
@@ -77,7 +56,6 @@ class Expertise(GenericReportItemMixin, CreatedByMixin, Model):
     def save(self, *args, **kwargs):
         if self.year and self.quarter:
             self.date = date_for_quartile(self.year, self.quarter)
-        # self.total_affiliation = self.calculate_total_affiliation()
         super().save(*args, **kwargs)
 
     class Meta:

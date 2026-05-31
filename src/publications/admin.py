@@ -2,7 +2,7 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, AffiliationMixin
 from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import (
     AuthorInlineFormset,
@@ -75,7 +75,7 @@ class CollectionInline(RLSInlineMixin, admin.StackedInline):
 
 
 @admin.register(Publication)
-class PublicationAdmin(AbstractAdmin):
+class PublicationAdmin(AbstractAdmin, AffiliationMixin):
 
     list_display = ("id", "publication_type", "display_authors", "total_affiliation")
     list_filter = ["publication_type"]
@@ -172,16 +172,16 @@ class PublicationAdmin(AbstractAdmin):
 
         formset.save()
 
-    def save_related(self, request, form, formsets, change):
-        """
-        Вызывается после сохранения всех инлайнов (авторов).
-        """
-        form.save_m2m()
-        for formset in formsets:
-            self.save_formset(request, form, formset, change=change)
+    # def save_related(self, request, form, formsets, change):
+    #     """
+    #     Вызывается после сохранения всех инлайнов (авторов).
+    #     """
+    #     form.save_m2m()
+    #     for formset in formsets:
+    #         self.save_formset(request, form, formset, change=change)
 
-        form.instance.total_affiliation = form.instance.calculate_total_affiliation()
-        form.instance.save(update_fields=["total_affiliation"])
+    #     form.instance.total_affiliation = form.instance.calculate_total_affiliation()
+    #     form.instance.save(update_fields=["total_affiliation"])
 
     def get_formsets_with_inlines(self, request, obj=None):
         formsets_with_inlines = super().get_formsets_with_inlines(request, obj)

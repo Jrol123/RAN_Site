@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.contrib.admin.decorators import display
 from django.contrib.contenttypes.fields import GenericRelation
-from django.db.models import SET_NULL, DateField, ForeignKey, Model
+from django.db.models import SET_NULL, DateField, FloatField, ForeignKey, Model
 from django.utils import timezone
 
 if TYPE_CHECKING:
@@ -66,6 +66,19 @@ class CreatedByMixin(Model):
         verbose_name="Создатель",
         related_name="%(class)s_creator",
         help_text="Пользователь, создавший запись",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class AffiliationModelMixin(Model):
+    """Миксин для добавления и высчитывания поля `total_affiliation`"""
+
+    total_affiliation: FloatField = FloatField(
+        verbose_name="Общая аффиляция",
+        default=0,
+        # editable=False
     )
 
     class Meta:

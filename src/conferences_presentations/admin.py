@@ -7,7 +7,7 @@ from django.forms import ValidationError
 from polymorphic.admin import PolymorphicInlineSupportMixin, StackedPolymorphicInline
 from psycopg2.extras import DateRange
 
-from core.abstraction.abstractAdmin import AbstractAdmin
+from core.abstraction.abstractAdmin import AbstractAdmin, AffiliationMixin
 from core.abstraction.abstractInlines import RLSInlineMixin
 from core.authorAdmin import AuthorWithoutRoleInline
 
@@ -158,7 +158,7 @@ class PresentationInline(RLSInlineMixin, StackedPolymorphicInline):
 
 
 @admin.register(ConferencePresentation)
-class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin):
+class ConferencePresentationAdmin(PolymorphicInlineSupportMixin, AbstractAdmin, AffiliationMixin):
     form = ConferencePresentationForm
 
     list_display = (

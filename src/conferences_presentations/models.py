@@ -1,7 +1,6 @@
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import DateRangeField
 from django.db.models import (
-    FloatField,
     Model,
     OneToOneField,
     AutoField,
@@ -14,6 +13,7 @@ from polymorphic.models import PolymorphicModel
 
 from core.abstraction.abstractModels import (
     BAD_DATE,
+    AffiliationModelMixin,
     CreatedByMixin,
     DateMixin,
     GenericReportItemMixin,
@@ -22,22 +22,9 @@ from core.fields import Uint2Field
 from core.models import Author
 
 
-class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, Model):
-    # def calculate_total_affiliation(self) -> float:
-    #     authors = Author.objects.filter(
-    #         content_type__model="publication", object_id=self.id
-    #     )
-
-    #     authors_count = len(authors)
-
-    #     sum_authors = sum(author.int_affiliation for author in authors)
-    #     self_authors_part = authors_count / sum_authors
-
-    #     result = self_authors_part * (
-    #         authors_count / (authors_count + self.count_foreign_work)
-    #     )
-
-    #     return result
+class ConferencePresentation(
+    GenericReportItemMixin, DateMixin, CreatedByMixin, AffiliationModelMixin, Model
+):
 
     STATUS_CHOICES = [
         ("Международная", "Международная"),
@@ -101,13 +88,6 @@ class ConferencePresentation(GenericReportItemMixin, DateMixin, CreatedByMixin, 
     )
     date: DateField = DateField(default=BAD_DATE)
 
-    total_affiliation: FloatField = FloatField(
-        verbose_name="Общая аффиляция",
-        db_comment="ВЫСЧИТЫВАЕТСЯ АВТОМАТИЧЕСКИ",
-        default=0,
-        # editable=False
-    )
-
     def save(self, *args, **kwargs):
         if self.dates and self.dates.upper is not None:
             self.date = self.dates.upper
@@ -156,15 +136,8 @@ class Conference(Model):
     def author(self):
         return self.publication.author
 
-    def save(self, *args, **kwargs):
-        authors = self.author.all()
-        authors_count = len(authors)
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (authors_count / (authors_count))
-        self.publication.total_affiliation = result
-
-        super().save(*args, **kwargs)
+    def __str__(self) -> str:
+        return f"Конференция '{self.publication.conference_name}'"
 
     class Meta:
         verbose_name = "Конференция"
@@ -186,16 +159,6 @@ class Presentation(PolymorphicModel):
     @property
     def author(self):
         return self.publication.author
-
-    def save(self, *args, **kwargs):
-        authors = self.author.all()
-        authors_count = len(authors)
-        sum_authors = sum(author.int_affiliation for author in authors)
-        self_authors_part = authors_count / sum_authors
-        result = self_authors_part * (authors_count / (authors_count))
-        self.publication.total_affiliation = result
-
-        super().save(*args, **kwargs)
 
     PRESENTATION_CHOICES = [
         ("media", "Медиа"),
@@ -247,7 +210,7 @@ class EducationalScientificPresentation(Presentation):
 
 class ScientificPresentation(Presentation):
     def __str__(self) -> str:
-        return f"Научное выступление в {self.publication.conference}"
+        return f"Научное выступление на {self.publication.conference_name}"
 
     class Meta:
         verbose_name = "Научное выступление"
@@ -259,7 +222,7 @@ class PopScientificPresentation(Presentation):
     auditory: CharField = CharField(max_length=255)
 
     def __str__(self) -> str:
-        return f"Научно-популярное выступление на {self.publication.conference} от {self.organizer} для {self.auditory}"
+        return f"Научно-популярное выступление на {self.publication.conference_name} от {self.organizer} для {self.auditory}"
 
     class Meta:
         verbose_name = "Научно-популярное выступление"

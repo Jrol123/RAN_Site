@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 from django.contrib.admin import ModelAdmin
 
+from core.abstraction.abstractFunctions import calculate_total_affiliation
 from core.managers import RLSManagerPermissions, RLSManagerQuerySets
 
 if TYPE_CHECKING:
@@ -74,3 +75,20 @@ class DatesMixin(AbstractAdmin):
                 fields.insert(idx, "formatted_dates")
 
         return fields
+
+
+class AffiliationMixin(ModelAdmin):
+    """Миксин для добавления и высчитывания поля `total_affiliation`"""
+
+    def save_related(self, request, form, formsets, change):
+        form.save_m2m()
+        for formset in formsets:
+            self.save_formset(request, form, formset, change=change)
+
+        count_foreign_work: int = 0
+        if hasattr(form.instance, "count_foreign_work"):
+            count_foreign_work = form.instance.count_foreign_work
+        form.instance.total_affiliation = calculate_total_affiliation(
+            form.instance.author.all(), count_foreign_work
+        )
+        form.instance.save(update_fields=["total_affiliation"])
