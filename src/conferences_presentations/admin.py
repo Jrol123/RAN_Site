@@ -48,11 +48,23 @@ class ConferencePresentationForm(forms.ModelForm):
                 )
 
 
+class ConferenceForm(forms.ModelForm):
+    class Meta:
+        model = Conference
+        fields = "__all__"
+
+    def has_changed(self):
+        # Если у объекта ещё нет pk (новый), считаем форму изменённой
+        if not self.instance.pk:
+            return True
+        return super().has_changed()
+
+
 class ConferenceInline(RLSInlineMixin, admin.StackedInline):
     model = Conference
-    extra = 1
+    form = ConferenceForm
+    min_num = 1
     can_delete = False
-    fields = ()  # Нет дополнительных полей у Conference
 
     classes = ("conference-inline",)
 
