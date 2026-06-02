@@ -19,7 +19,7 @@
           url: "{% url 'user-unread-works' %}",
           data: { user_id: '{{ request.user.id }}' },
           success: function (html) {
-            customBlock.innerHTML = html
+            customBlock.innerHTML = customBlock.innerHTML + html
           },
           error: function () {
             customBlock.innerHTML = customBlock.innerHTML + '<p class="errornote">Ошибка загрузки данных.</p>'
