@@ -35,7 +35,9 @@ from core.models import (
 )
 
 
-class Publication(GenericReportItemMixin, CreatedByMixin, AffiliationModelMixin, models.Model):
+class Publication(
+    GenericReportItemMixin, CreatedByMixin, AffiliationModelMixin, models.Model
+):
     TYPES = {
         "article": "Статья",
         "monograph": "Монография",
@@ -333,6 +335,9 @@ class Monograph(models.Model):
     def date(self) -> DateField:
         return self.publication.date
 
+    def __str__(self):
+        return f"Монография {self.isbn} ({str(self.pk)})"
+
     class Meta:
         verbose_name = "Монография"
         verbose_name_plural = "Монографии"
@@ -353,6 +358,9 @@ class Collection(models.Model):
     # )
     # count_pages = Uint2Field(verbose_name="Количество страниц в сборнике")
     pages: CharField = CharField(verbose_name="Страницы доклада в сборнике")
+
+    def __str__(self):
+        return f"Сборник {self.name_object} ({str(self.pk)})"
 
     class Meta:
         verbose_name = "Сборник"

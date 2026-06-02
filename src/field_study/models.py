@@ -107,6 +107,9 @@ class FieldResearchReport(CreatedByMixin, GenericReportItemMixin, DateMixin, Mod
                 self.date = self.dates.upper - timedelta(days=1)
         super().save(*args, **kwargs)
 
+    def __str__(self):
+        return f"Отчёт о полевом исследовании ({str(self.pk)})"
+
     class Meta:
         verbose_name = "Отчёт о полевом исследовании"
         verbose_name_plural = "Отчёты о полевых исследованиях"
