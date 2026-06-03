@@ -166,7 +166,7 @@
         <button class="close-btn" id="aiChatClose">×</button>
       </div>
       <div class="ai-chat-messages" id="aiChatMessages">
-        <div class="message assistant">Здравствуйте! Я ваш ИИ-помощник. На данный момент я могу помочь вас найти нужный раздел сайта.Для этого просто попросите открыть нужный раздел, например,  «Статьи».</div>
+        <div class="message assistant">Здравствуйте! Я ваш ИИ-помощник. На данный момент я могу помочь вас найти нужный раздел сайта.Для этого просто попросите открыть нужный раздел, например, «Статьи».</div>
       </div>
       <div class="typing-indicator" id="typingIndicator" style="display: none;">Ассистент печатает...</div>
       <div class="ai-chat-input">
@@ -207,10 +207,26 @@
       }
 
       // Добавление сообщения в окно чата
+      {% comment %} function addMessage(role, text) {
+        const div = document.createElement('div')
+        div.className = `message ${role}`
+        // Обрабатываем переносы строк и вставляем как HTML
+        const formattedText = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\n/g, '<br>')
+          // Разрешаем только определённые теги (a, b, i, strong, em, br, code, pre)
+          .replace(/&lt;(a\s+[^>]+|\/a|b|\/b|i|\/i|strong|\/strong|em|\/em|br|code|\/code|pre|\/pre)&gt;/g, '<$1>')
+
+        div.innerHTML = formattedText
+        messagesContainer.appendChild(div)
+        messagesContainer.scrollTop = messagesContainer.scrollHeight
+      } {% endcomment %}
       function addMessage(role, text) {
         const div = document.createElement('div')
         div.className = `message ${role}`
-        div.textContent = text
+        div.innerHTML = text.replace(/\n/g, '<br>')
         messagesContainer.appendChild(div)
         messagesContainer.scrollTop = messagesContainer.scrollHeight
       }
