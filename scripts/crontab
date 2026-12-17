@@ -1,1 +1,1 @@
-39 22 * * * cd /app && /opt/venv/bin/python src/manage.py get_journals_whitelist --silent-run
+30 20 * * * /usr/local/bin/send-job get_journals_whitelist

@@ -23,21 +23,12 @@ COPY pyproject.toml poetry.lock ./
 RUN --mount=type=cache,target=/root/.cache/pypoetry \
     poetry install --only main --extras postgres --no-root --no-interaction --no-ansi
 
-FROM base AS app
+FROM base AS web
 
 ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 COPY --from=builder /opt/venv /opt/venv
 COPY src/ ./src/
-
-FROM app AS cron
-
-COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
-COPY scripts/start-cron.sh scripts/crontab ./scripts/
-CMD ["/bin/sh", "./scripts/start-cron.sh"]
-
-FROM app AS web
-
-COPY scripts/ServerLaunch.sh ./scripts/
+COPY scripts/ServerLaunch.sh scripts/run-cron-jobs.sh ./scripts/
 EXPOSE 8000
 CMD ["/bin/bash", "./scripts/ServerLaunch.sh"]

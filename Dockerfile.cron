@@ -1,0 +1,10 @@
+FROM busybox:1.37.0-musl
+
+# Use the same timezone rules as web. Only the zoneinfo file is copied.
+ENV TZ=Asia/Vladivostok
+COPY --from=python:3.11-slim-bookworm /usr/share/zoneinfo/Asia/Vladivostok /usr/share/zoneinfo/Asia/Vladivostok
+
+WORKDIR /app
+COPY scripts/start-cron.sh scripts/crontab ./scripts/
+COPY --chmod=0755 scripts/send-job.sh /usr/local/bin/send-job
+CMD ["/bin/sh", "./scripts/start-cron.sh"]
