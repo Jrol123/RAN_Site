@@ -1,28 +1,22 @@
 services:
   llm:
-    build:
-      context: .
-      dockerfile: Dockerfile.ollama
+    image: ollama/ollama:0.24.0
     container_name: ran_site-llm
+    entrypoint: ["/bin/bash", "/ollama_main.sh"]
     volumes:
       - ./ollama:/root/.ollama
+      - ./scripts/ollama_scripts/ollama_main.sh:/ollama_main.sh:ro
     ports:
-      - 11434:11434
+      - "11434:11434"
     environment:
       OLLAMA_KEEP_ALIVE: -1
       OLLAMA_MODEL: ${OLLAMA_MODEL}
-    env_file:
-      - .env
     runtime: nvidia
     restart: unless-stopped
-    # command: run ${OLLAMA_MODEL}
 
   db:
-    build:
-      context: .
-      dockerfile: Dockerfile.postgres
+    image: postgres:18
     container_name: ran_site-db
-    # image: postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DATABASE_NAME}
@@ -32,66 +26,62 @@ services:
       - "5432:5432"
     volumes:
       - db:/var/lib/postgresql
-    env_file:
-      - .env
-    # command: psql -U ${DATABASE_USERNAME} -d ${DATABASE_NAME} -c "CREATE EXTENSION uint;"
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   web:
     build:
       context: .
       dockerfile: Dockerfile.python
     container_name: ran_site-web
+    init: true
     restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
-      - .:/app/
-      - .:/instance:/app/instance
+      - ./src:/app/src
+      - cron-jobs:/run/cron
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
-      DEBUG: ${DEBUG}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
       DJANGO_LOGLEVEL: ${DJANGO_LOGLEVEL}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
       DATABASE_ENGINE: ${DATABASE_ENGINE}
       DATABASE_NAME: ${DATABASE_NAME}
       DATABASE_USERNAME: ${DATABASE_USERNAME}
-
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       DATABASE_HOST: ${DATABASE_HOST}
       DATABASE_PORT: ${DATABASE_PORT}
     env_file:
       - .env
-    # command: /bin/sh ./scripts/ServerLaunch.sh
-    # command: sh -c ServerLaunch.sh && exec "$@"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      start_period: 10m
+      start_interval: 5s
+      interval: 30s
+      timeout: 5s
 
   cron:
     build:
       context: .
-      dockerfile: Dockerfile.python
+      dockerfile: Dockerfile.cron
     container_name: ran_site-cron
+    init: true
+    network_mode: none
     restart: unless-stopped
-    command: ./scripts/start-cron.sh
     volumes:
-      - .:/app/              # чтобы код был доступен
-      - .:/instance:/app/instance
+      - cron-jobs:/run/cron:ro
+      - ./scripts/crontab:/app/scripts/crontab:ro
     depends_on:
-      - db
-      - web
-    environment:
-      # Все переменные, необходимые Django
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
-      DEBUG: ${DEBUG}
-      DJANGO_LOGLEVEL: ${DJANGO_LOGLEVEL}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
-      DATABASE_ENGINE: ${DATABASE_ENGINE}
-      DATABASE_NAME: ${DATABASE_NAME}
-      DATABASE_USERNAME: ${DATABASE_USERNAME}
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
-      DATABASE_HOST: ${DATABASE_HOST}
-      DATABASE_PORT: ${DATABASE_PORT}
-    env_file:
-      - .env
+      web:
+        condition: service_healthy
+
 volumes:
-  db: # django_data:
+  db:
+  cron-jobs:

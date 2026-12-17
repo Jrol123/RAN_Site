@@ -1,1 +1,1 @@
-39 22 * * * /usr/local/bin/python /app/src/manage.py get_journals_whitelist --silent-run >> /var/log/cron.log 2>&1
+30 20 * * * /usr/local/bin/send-job get_journals_whitelist

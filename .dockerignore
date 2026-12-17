@@ -1,5 +1,9 @@
-/.venv
-# poetry.lock
-.vscode
-.mypy_cache
-/ollama
+*
+!pyproject.toml
+!poetry.lock
+!src/
+!scripts/
+**/.env*
+**/__pycache__/
+**/*.pyc
+**/~$*

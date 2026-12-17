@@ -1,8 +1,5 @@
 #!/bin/bash
 
-source .env
-
-# poetry install --only-root --no-cache
 python src/manage.py makemigrations
 python src/manage.py migrate
 python src/manage.py create_persmission_groups
@@ -22,6 +19,12 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 # python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Входит в ВАК" -o 1
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
-python src/manage.py get_journals_whitelist
-# python src/manage.py crontab add
-python -u src/manage.py runserver 0.0.0.0:8000
+# python src/manage.py get_journals_whitelist
+
+# Restart the container if either the server or the job listener exits.
+bash ./scripts/run-cron-jobs.sh &
+jobs_pid=$!
+python -u src/manage.py runserver 0.0.0.0:8000 &
+web_pid=$!
+trap 'kill "$web_pid" "$jobs_pid" 2>/dev/null || true' EXIT
+wait -n "$web_pid" "$jobs_pid"

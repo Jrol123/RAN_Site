@@ -1,11 +1,10 @@
-FROM ran_site-web
+FROM busybox:1.37.0-musl
 
-RUN apt-get install cron
+# Use the same timezone rules as web. Only the zoneinfo file is copied.
+ENV TZ=Asia/Vladivostok
+COPY --from=python:3.11-slim-bookworm /usr/share/zoneinfo/Asia/Vladivostok /usr/share/zoneinfo/Asia/Vladivostok
 
-COPY ./scripts/crontab /etc/cron.d/ran_cron
-
-RUN chmod +x /etc/cron.d/ran_cron && chmod +x /etc/cron.d/ran_cron/* && crontab /etc/cron.d/ran_cron
-# Создаём файл для логов cron
-RUN touch /var/log/cron.log
-
-CMD ["./scripts/start-cron.sh"]
+WORKDIR /app
+COPY scripts/start-cron.sh scripts/crontab ./scripts/
+COPY --chmod=0755 scripts/send-job.sh /usr/local/bin/send-job
+CMD ["/bin/sh", "./scripts/start-cron.sh"]
