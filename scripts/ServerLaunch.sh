@@ -1,8 +1,5 @@
 #!/bin/bash
 
-source .env
-
-# poetry install --only-root --no-cache
 python src/manage.py makemigrations
 python src/manage.py migrate
 python src/manage.py create_persmission_groups
@@ -23,5 +20,4 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
 python src/manage.py get_journals_whitelist
-# python src/manage.py crontab add
-python -u src/manage.py runserver 0.0.0.0:8000
+exec python -u src/manage.py runserver 0.0.0.0:8000

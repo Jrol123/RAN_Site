@@ -1,8 +1,11 @@
 #!/bin/bash
-source .env
 
-./scripts/ollama_start.sh &
-OLLAMA_PID=$!
-./scripts/model_start.sh &
+(
+    until ollama list &>/dev/null; do
+        sleep 1
+    done
+    echo "Launching ${OLLAMA_MODEL} model"
+    exec ollama run "$OLLAMA_MODEL"
+) &
 
-wait $OLLAMA_PID
+exec ollama serve

@@ -1,1 +1,1 @@
-39 22 * * * /usr/local/bin/python /app/src/manage.py get_journals_whitelist --silent-run >> /var/log/cron.log 2>&1
+39 22 * * * cd /app && /opt/venv/bin/python src/manage.py get_journals_whitelist --silent-run

@@ -1,10 +1,6 @@
-#!/bin/bash
-# Если crontab примонтирован из volume, установим его
-if [ -f /app/scripts/crontab ]; then
-  cp /app/scripts/crontab /etc/cron.d/ran_cron
-  chmod +x /etc/cron.d/ran_cron
-  crontab /etc/cron.d/ran_cron
-fi
-printenv > /etc/environment
-crontab -l
-exec cron -f
+#!/bin/sh
+set -eu
+
+# BusyBox reads one file per user. A bind mount can have a different owner.
+install -D -m 0600 /app/scripts/crontab /etc/crontabs/root
+exec busybox crond -f -d 8 -c /etc/crontabs
