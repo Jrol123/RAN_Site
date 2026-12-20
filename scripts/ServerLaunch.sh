@@ -5,7 +5,6 @@ python src/manage.py migrate
 python src/manage.py create_persmission_groups
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
 python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
-python src/manage.py create_user --super -u "${SUPERUSER_S_USERNAME}" -p "${SUPERUSER_S_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_S_FIRSTNAME}" -l "${SUPERUSER_S_LASTNAME}" -t "${SUPERUSER_S_PATRONYMIC}"
 python src/manage.py create_department --name "Подразделение 1"
 python src/manage.py create_user -u "U1" -p "123" -d "Подразделение 1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
 python src/manage.py create_user -u "U2" -p "123" -d "Подразделение 1" -f "Герасим" -l "Шевчено" -t "Дмитриевич" -g Ученый "Руководитель грантов" "Руководитель подразделения"
@@ -19,7 +18,7 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 # python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Входит в ВАК" -o 1
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
-# python src/manage.py get_journals_whitelist
+python src/manage.py get_journals_whitelist
 
 # Restart the container if either the server or the job listener exits.
 bash ./scripts/run-cron-jobs.sh &

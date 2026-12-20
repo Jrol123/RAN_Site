@@ -47,18 +47,20 @@
 значения для полей публикации. Их стоит проверить перед сохранением.
 Учёт работ и отчётность доступны без модели.
 
+### Устройство сервисов
+
 ## Локальный запуск
 
-Для локальной проверки используйте отдельную копию исходников без каталога `.git`
-и пустую базу данных. Нужны Docker с Linux-контейнерами и Docker Compose с поддержкой
-[`!override` и `!reset`](https://docs.docker.com/reference/compose-file/merge/).
+  Нужны Docker с Linux-контейнерами <!-- и Docker Compose с поддержкой
+[`!override` и `!reset`](https://docs.docker.com/reference/compose-file/merge/). -->
 
 > [!WARNING]
-> [Скрипт запуска](scripts/ServerLaunch.sh) включает сервер разработки Django
-> и создаёт тестовые учётные записи с фиксированными паролями. Используйте только
-> вымышленные данные. Перед запуском выполните оба шага ниже.
+> [Скрипт запуска](scripts/ServerLaunch.sh) включает сервер разработки Django,
+> создаёт тестовые учётные записи с фиксированными паролями и проводит получение журналов
+> из белого списка.
+> Перед запуском выполните шаги ниже.
 
-<details>
+<!--<details>
 <summary><strong>1. Настроить доступ только с этого компьютера</strong></summary>
 
 Рядом с [docker-compose.yml](docker-compose.yml) создайте `docker-compose.override.yml`.
@@ -75,15 +77,13 @@ services:
     ports: !reset []
 ```
 
-</details>
+</details> -->
 
 <details>
-<summary><strong>2. Подготовить локальный .env</strong></summary>
+<summary><strong>Подготовка .env</strong></summary>
 
-Подготовьте `.env` в корне проекта по образцу ниже. Замените четыре значения
-в угловых скобках разными случайными строками. Чтобы получить одну такую строку,
-выполните `python -c "import secrets; print(secrets.token_hex(32))"`.
-Не отправляйте файл с секретами в Git.
+Замените четыре значения в угловых скобках разными случайными строками.
+Чтобы получить одну такую строку, выполните `python -c "import secrets; print(secrets.token_hex(32))"` или её аналог.
 
 ```dotenv
 DJANGO_SECRET_KEY=<django-key>
@@ -103,42 +103,40 @@ SUPERUSER_PASSWORD=<first-password>
 SUPERUSER_FIRSTNAME=Alex
 SUPERUSER_LASTNAME=Demo
 SUPERUSER_PATRONYMIC=
-SUPERUSER_S_USERNAME=demo_editor
-SUPERUSER_S_PASSWORD=<second-password>
-SUPERUSER_S_FIRSTNAME=Sam
-SUPERUSER_S_LASTNAME=Demo
-SUPERUSER_S_PATRONYMIC=
 
 OLLAMA_BASE_URL=http://llm:11434
 OLLAMA_MODEL=qwen3:8b
 ```
 
-Оба набора переменных `SUPERUSER_*` нужны для создания двух администраторов.
+Наборы переменных `SUPERUSER_*` нужны для создания администраторов при инициализации приложения.
 Для локального HTTP в этой конфигурации используется `DJANGO_DEBUG=True`.
-[Настройки Django](src/ran_site/settings.py) при отключённой отладке требуют HTTPS
+[Настройки Django](src/ran_site/settings.py) при отключённой отладке (`DJANGO_DEBUG=False`) требуют HTTPS
 для передачи файлов cookie сессии и CSRF.
 
 </details>
 
-### 3. Запустить приложение без Ollama
+<details>
+<summary><strong>Настройка cron</strong></summary>
+Настройка cron осуществляется через [crontab](scripts/crontab).
+
+</details>
+
+### Запуск без LLM
 
 После настройки обоих файлов выполните команды из корня проекта.
 
 ```sh
-docker compose config --quiet
 docker compose up -d --build web cron
-docker compose ps
-docker compose exec web python src/manage.py check
 ```
 
-Compose запустит PostgreSQL. Контейнер `web` создаст и применит миграции,
+Compose запустит `db`. Контейнер `web` создаст и применит миграции,
 затем добавит группы, пользователей, типы журналов и их уровни. Планировщик `cron`
 запустится после готовности `web`. Первичная настройка может занять несколько минут.
 
 Откройте [панель управления](http://127.0.0.1:8000/admin/) и войдите с логином
 `SUPERUSER_USERNAME` и паролем `SUPERUSER_PASSWORD` из локального `.env`.
 
-### Что проверить после входа
+<!-- ### Что проверить после входа
 
 1. Создайте тестовое госзадание. В разделе «Публикации» добавьте запись вида «Сборник»
    за текущий год. Укажите задание, квартал, название сборника, доклад и страницы.
@@ -150,23 +148,19 @@ Compose запустит PostgreSQL. Контейнер `web` создаст и 
    В DOCX появятся раздел «Сборник» и ваше имя.
 4. В «Настройках КБПР» добавьте на текущий год один критерий «Имеет параметр».
    Выберите тип «Сборник», поле «Страницы доклада в сборнике» и задайте 8 баллов.
-   Создайте отчёт КБПР для себя. За эту работу должны отобразиться все 8 баллов.
+   Создайте отчёт КБПР для себя. За эту работу должны отобразиться все 8 баллов. -->
 
 **Ограничения текущей версии.** В индивидуальном и сводном DOCX выводятся типы работ
 и авторы. Раздел главных результатов в этих шаблонах пока не заполнен.
 Для проверки статистики используйте администратора. У руководителя подразделения
 форма статистики пока не открывается.
 
-<details>
-<summary><strong>Ollama, расписание и управление контейнерами</strong></summary>
-
 ### Локальная модель
 
 Для запуска всех сервисов, включая `llm`, нужен NVIDIA Container Runtime.
 
 ```sh
-docker compose up -d --build
-docker compose logs -f llm
+docker compose up -d --build llm
 ```
 
 [Скрипт Ollama](scripts/ollama_scripts/ollama_main.sh) запускает модель `OLLAMA_MODEL`.
@@ -208,8 +202,6 @@ docker compose logs -f cron web
   `docker compose up -d` для комплекта с Ollama. Перезапуск с новыми переменными
   не меняет пароли существующих пользователей в БД.
 - `docker compose down` остановит и удалит контейнеры, сохранив том с данными PostgreSQL.
-
-</details>
 
 ## Условия использования
 
