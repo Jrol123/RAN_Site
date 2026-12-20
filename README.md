@@ -116,6 +116,8 @@ SUPERUSER_PATRONYMIC=
 OLLAMA_BASE_URL=http://llm:11434
 OLLAMA_MODEL=qwen3:8b
 
+TZ='Asia/Vladivostok'
+
 ```
 
 Наборы переменных `SUPERUSER_*` нужны для создания администраторов при инициализации приложения.
@@ -131,6 +133,7 @@ OLLAMA_MODEL=qwen3:8b
 Настройка cron осуществляется через [crontab](scripts/crontab).
 ```sh:scripts/crontab
 30 20 * * * /usr/local/bin/send-job get_journals_whitelist
+
 ```
 
 `send-job` — скрипт по отправке задания в контейнер `web` через поток FIFO.
