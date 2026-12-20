@@ -119,6 +119,9 @@ OLLAMA_MODEL=qwen3:8b
 <summary><strong>Настройка cron</strong></summary>
 Настройка cron осуществляется через [crontab](scripts/crontab).
 
+ ```sh:scripts/crontab
+ ```
+
 </details>
 
 ### Запуск без LLM
