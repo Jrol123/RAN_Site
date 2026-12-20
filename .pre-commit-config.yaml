@@ -9,3 +9,9 @@ repos:
     hooks:
       - id: flake8
         additional_dependencies: [flake8-print, flake8-pyproject]
+  - repo: local
+    hooks:
+      - id: code-embedder
+        name: Code Embedder
+        language: python
+        entry: code-embedder run
