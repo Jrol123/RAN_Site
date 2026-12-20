@@ -57,7 +57,7 @@
 
 В качестве передаваемых названий функий используются заранее обозначенные названия из [run-cron-jobs.sh](scripts/run-cron-jobs.sh).
 
-Подробнее о взаимодействии можно прочесть в разделе ['Настройка cron']([[README#^u4v67m]]).
+Подробнее о взаимодействии можно прочесть в разделе ['Настройка cron'](#настройка-cron).
 
 #### `db`
 Сервис с базой данных. Используется PostgreSQL 18.
@@ -134,7 +134,8 @@ TZ='Asia/Vladivostok'
 </details>
 
 <details>
-<summary><strong>Настройка cron</strong></summary> ^u4v67m
+<summary><a name="настройка-cron"><strong>Настройка cron</strong></a></summary>
+
 
 Настройка cron осуществляется через [crontab](scripts/crontab).
 ```sh:scripts/crontab
