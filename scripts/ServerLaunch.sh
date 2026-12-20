@@ -4,7 +4,9 @@
 python src/manage.py makemigrations
 python src/manage.py migrate
 # code_embedder:migrations end
+# code_embedder:permission_groups start
 python src/manage.py create_persmission_groups
+# code_embedder:permission_groups end
 # code_embedder:users start
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
 python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
@@ -23,8 +25,10 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 # python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Входит в ВАК" -o 1
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
-# code_embedder:journals end
+# code_embedder:get_journals start
 python src/manage.py get_journals_whitelist
+# code_embedder:get_journals end
+# code_embedder:journals end
 
 # Restart the container if either the server or the job listener exits.
 bash ./scripts/run-cron-jobs.sh &

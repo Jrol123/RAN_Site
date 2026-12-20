@@ -160,7 +160,9 @@ TZ='Asia/Vladivostok'
 python src/manage.py makemigrations
 python src/manage.py migrate
 # code_embedder:migrations end
+# code_embedder:permission_groups start
 python src/manage.py create_persmission_groups
+# code_embedder:permission_groups end
 # code_embedder:users start
 python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
 python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
@@ -179,8 +181,10 @@ python src/manage.py create_journal_type_level --journal_type "Белый спи
 # python src/manage.py create_journal_type_level --journal_type "ВАК" -n "Входит в ВАК" -o 1
 python src/manage.py create_journal_type --name "РИНЦ"
 python src/manage.py create_journal_type_level --journal_type "РИНЦ" -n "Входит в РИНЦ" -o 1
-# code_embedder:journals end
+# code_embedder:get_journals start
 python src/manage.py get_journals_whitelist
+# code_embedder:get_journals end
+# code_embedder:journals end
 
 # Restart the container if either the server or the job listener exits.
 bash ./scripts/run-cron-jobs.sh &
@@ -193,6 +197,41 @@ wait -n "$web_pid" "$jobs_pid"
 ```
 
 Он состоит из следующих элементов:
+
+<details>
+<summary>Миграции</summary>
+
+```sh:scripts/ServerLaunch.sh:s:migrations
+python src/manage.py makemigrations
+python src/manage.py migrate
+```
+</details>
+<details>
+<summary>Создание групп доступа</summary>
+
+Группы пользователей с различными правами в системе. Само создание прав происходит в файле [create_persmission_groups.py](src/users/management/commands/create_persmission_groups.py).
+
+```sh:scripts/ServerLaunch.sh:s:permission_groups
+python src/manage.py create_persmission_groups
+```
+</details>
+<details>
+<summary>Создание пользователей</summary>
+
+Происходит создание подразделений и начальных пользователей.
+
+Для теста пользователей можно создавать через команду `create_user`, задавая сразу группу и подразделение, но это можно делать и на самом сайте через аккаунт суперпользователя или человека, с правами создания новых пользователей.
+
+```sh:scripts/ServerLaunch.sh:s:users
+python src/manage.py create_department --name "${SUPERDEPARTMENT_NAME}"
+python src/manage.py create_user --super -u "${SUPERUSER_USERNAME}" -p "${SUPERUSER_PASSWORD}" -d "${SUPERDEPARTMENT_NAME}" -f "${SUPERUSER_FIRSTNAME}" -l "${SUPERUSER_LASTNAME}" -t "${SUPERUSER_PATRONYMIC}"
+python src/manage.py create_department --name "Подразделение 1"
+python src/manage.py create_user -u "U1" -p "123" -d "Подразделение 1" -f "Антон" -l "Авраменко" -t "Анатольевич" -g Ученый
+python src/manage.py create_user -u "U2" -p "123" -d "Подразделение 1" -f "Герасим" -l "Шевчено" -t "Дмитриевич" -g Ученый "Руководитель грантов" "Руководитель подразделения"
+python src/manage.py create_user -u "U3" -p "123" -d "Подразделение 1" -f "Виктор" -l "Виолентьев" -t "Витальевич" -g Ученый
+```
+</details>
+
 </details>
 
 ## Минимальный запуск
@@ -203,9 +242,7 @@ wait -n "$web_pid" "$jobs_pid"
 docker compose up -d --build web cron
 ```
 
-Compose запустит `web` и его зависимость в лице `db`. Контейнер `web` создаст и применит миграции, затем добавит группы, пользователей, типы журналов и их уровни.
-
-Если было
+Compose запустит `web` и его зависимость в лице `db`.
 
 ## Запуск без LLM
 
