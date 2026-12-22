@@ -36,6 +36,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.python
+      args:
+        - TZ=${TZ}
     container_name: ran_site-web
     init: true
     restart: unless-stopped
@@ -71,6 +73,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.cron
+      args:
+        - TZ=${TZ}
     container_name: ran_site-cron
     init: true
     network_mode: none

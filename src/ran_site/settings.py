@@ -140,7 +140,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "ru-RU"
 USE_I18N = True
 
-TIME_ZONE = "Asia/Vladivostok"
+TIME_ZONE = getenv("TZ")
 
 
 USE_TZ = True
